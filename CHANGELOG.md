@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.8](https://github.com/golyshevskii/tooprolix/compare/v0.5.7...v0.5.8) - 2026-11-30
+
+### Added
+
+- *(config)* add per-file volume limits ([#83](https://github.com/golyshevskii/tooprolix/pull/83))
+
+### Fixed
+
+- *(extract)* measure trailing comments ([#81](https://github.com/golyshevskii/tooprolix/pull/81))
+
 ## [0.5.7](https://github.com/golyshevskii/tooprolix/compare/v0.5.6...v0.5.7) - 2026-11-07
 
 ### Fixed
