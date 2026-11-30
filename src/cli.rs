@@ -205,7 +205,8 @@ const HELP_AFTER_RULES: &str = "
   Blank lines do not reset TPX001 either: own-line comments separated by nothing that
   carries content — whitespace, or a lone `\\` line join with any line ending — are ONE
   comment block. Code, a trailing comment, an excluded machine directive or an opt-out
-  marker between them starts a new one.
+  marker between them starts a new one. A trailing comment (`x = 1  # why`) is its own
+  one-line block.
   Punctuation splits normalised words, including inside `path/to/file.py:42` references.
   TPX003 alone requires at least two physical lines AND eight normalised words.
 
