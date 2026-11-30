@@ -286,15 +286,27 @@ impl Finding {
         // the literal, inside the body, not above the `def`. Naming the marker at all is a
         // requirement — without it the cheapest way to go green is to split one docstring into
         // three, which is the behaviour the rule exists to prevent.
-        let message = format!(
-            "{at}: {} {} is {} words long, over the {}-word limit \u{2014} shorten it, or mark \
-             it with `# !{}` on the line above it",
-            code.code(),
-            overrun.block.kind.as_str(),
-            overrun.words,
-            overrun.max_volume,
-            code.code(),
-        );
+        //
+        // A limit of zero is a ban: "shorten it" to zero words means delete it, so say that.
+        let message = if overrun.max_volume == 0 {
+            format!(
+                "{at}: {} {}s are not allowed here \u{2014} delete this one, or mark it with \
+                 `# !{}` on the line above it",
+                code.code(),
+                overrun.block.kind.as_str(),
+                code.code(),
+            )
+        } else {
+            format!(
+                "{at}: {} {} is {} words long, over the {}-word limit \u{2014} shorten it, or \
+                 mark it with `# !{}` on the line above it",
+                code.code(),
+                overrun.block.kind.as_str(),
+                overrun.words,
+                overrun.max_volume,
+                code.code(),
+            )
+        };
 
         Self {
             code,
@@ -620,6 +632,35 @@ mod tests {
         assert_eq!(finding.code, Rule::DocstringVolume);
         assert_eq!(finding.at.prose_kind, ProseKind::Docstring);
         assert_eq!(finding.at.end_line, 2);
+    }
+
+    /// A limit of zero is a ban, and the message says so instead of asking to shorten to nothing.
+    ///
+    /// The JSON detail still carries the measured numbers; only the sentence a human acts on
+    /// changes.
+    #[test]
+    fn a_zero_limit_finding_says_the_kind_is_not_allowed() {
+        let blocks = blocks_of("api.py", "\"\"\"Overview.\"\"\"\nx = 1  # why\n");
+        let banned = Limits {
+            comment_max_volume: 0,
+            docstring_max_volume: 0,
+        };
+
+        let messages: Vec<String> = volume(&blocks, banned)
+            .overruns
+            .iter()
+            .map(|overrun| Finding::from_overrun(overrun).to_string())
+            .collect();
+
+        assert_eq!(
+            messages,
+            vec![
+                "api.py:1: TPX002 docstrings are not allowed here \u{2014} delete this one, or \
+                 mark it with `# !TPX002` on the line above it",
+                "api.py:2: TPX001 comments are not allowed here \u{2014} delete this one, or \
+                 mark it with `# !TPX001` on the line above it",
+            ]
+        );
     }
 
     /// A cluster line carries every address and the weakest edge, because a component asserts a

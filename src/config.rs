@@ -1,4 +1,4 @@
-//! `[tool.tooprolix]` in `pyproject.toml`: four keys, and every way of getting them wrong.
+//! `[tool.tooprolix]` in `pyproject.toml`: six keys, and every way of getting them wrong.
 //!
 //! ```toml
 //! [tool.tooprolix]
@@ -6,11 +6,15 @@
 //! exclude = ["tests/fixtures", "vendor"]
 //! comment-max-volume = 150
 //! docstring-max-volume = 200
+//!
+//! [tool.tooprolix.per-file-comment-max-volume]
+//! "src/strict/" = 0
 //! ```
 //!
-//! That is the whole surface. `select`/`extend-select`, per-file settings and any other
-//! per-repository calibration remain out of scope; the scope guard is lifted for these four keys and
-//! for nothing else. Without a configuration file the behaviour is exactly
+//! That is the whole surface. `select`/`extend-select`, per-file `ignore` and any other
+//! per-repository calibration remain out of scope; the scope guard is lifted for these six keys and
+//! for nothing else. The two `per-file-*-max-volume` tables exist because a limit of `0` is how a
+//! project bans a kind of prose, and a ban is usually wanted in some files only. Without a configuration file the behaviour is exactly
 //! [`Limits::default`] with nothing ignored and nothing excluded, and that is pinned by a test
 //! rather than left to coincidence.
 //!
@@ -60,6 +64,8 @@
 //! | an `exclude` entry starting with `/` | **exit 2**, naming `./x` — the entry as written, minus the slash — unless a later guard would refuse that too, in which case it only says to remove it | measured against ruff 0.16.0, a leading `/` is not one behaviour there but two opposite ones: `/vendor` excludes NOTHING, `/*.py` and `/**/*.py` exclude EVERYTHING. There is no single interpretation to copy, so the class is refused rather than guessed at |
 //! | a limit that is not an integer, or is negative | **exit 2**, naming the key and what was found | `docstring-max-volume = "200"` silently falling back to the default is the same defect one type further out |
 //! | a limit of `0` | **accepted**: every block of that kind is a finding | `0` is the literal meaning of the key — "no words allowed" — and the core is already fail-closed there. `ignore` is how a rule is switched off; a limit that quietly meant "off" would be the trap |
+//! | a `per-file-*-max-volume` value that is not a table, a glob `exclude` would refuse or that starts with `!`, or a limit that is not a whole number | **exit 2**, naming the key and the entry | the same fail-open classes as `exclude` and the global limits: a glob that matches nothing looks exactly like one that works |
+//! | two `per-file-*-max-volume` globs match one file | the **smallest** limit applies | last-match-wins would make table order decide, and a broad glob written later could quietly lift a ban |
 //! | `ignore` naming every shipping code | **accepted**, and [`crate::cli`] prints a diagnostic | the exit code is honestly 0 — there really are no findings — but a run that measured nothing must not be silent about it |
 //!
 //! There is deliberately no way to *enable* a rule that `ignore` disabled. See [`crate::rules`] for
@@ -68,10 +74,12 @@
 use std::collections::{HashMap, hash_map::Entry};
 use std::path::{Path, PathBuf};
 
+use ignore::gitignore::GitignoreBuilder;
 use ignore::overrides::{Override, OverrideBuilder};
 use thiserror::Error as ThisError;
 
 use crate::detect::volume::Limits;
+use crate::extract::ProseKind;
 use crate::rules::{Rule, shipping_codes};
 
 #[cfg(test)]
@@ -96,11 +104,13 @@ const TABLE_PATH: [&str; 2] = ["tool", "tooprolix"];
 /// reads, so the two *are* two places — which is exactly how a known-key list drifts until the
 /// newest key is reported as unknown. `every_known_key_is_actually_accepted` walks this array
 /// through the parser and closes that by test rather than by hope.
-const KNOWN_KEYS: [&str; 4] = [
+const KNOWN_KEYS: [&str; 6] = [
     "ignore",
     "exclude",
     "comment-max-volume",
     "docstring-max-volume",
+    "per-file-comment-max-volume",
+    "per-file-docstring-max-volume",
 ];
 
 /// Everything `[tool.tooprolix]` can say.
@@ -120,6 +130,22 @@ pub struct Config {
     pub exclude: Vec<String>,
     /// The file these settings came from, or `None` when nothing was found and the defaults apply.
     pub source: Option<PathBuf>,
+    /// `per-file-comment-max-volume` and `per-file-docstring-max-volume` entries, in file order.
+    /// [`Config::limits_for`] is the only reader.
+    pub per_file_limits: Vec<PerFileLimit>,
+}
+
+/// One `"glob" = words` entry of a `per-file-*-max-volume` table.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct PerFileLimit {
+    /// Which limit the entry sets: `per-file-comment-…` or `per-file-docstring-…`.
+    pub kind: ProseKind,
+    /// The glob, normalised exactly as an `exclude` entry is, relative to [`Config::source`]'s
+    /// own directory.
+    pub glob: String,
+    /// The word limit for blocks of [`Self::kind`] in the files the glob matches.
+    pub max_volume: usize,
 }
 
 impl Default for Config {
@@ -130,6 +156,7 @@ impl Default for Config {
             ignore: Vec::new(),
             exclude: Vec::new(),
             source: None,
+            per_file_limits: Vec::new(),
         }
     }
 }
@@ -148,6 +175,56 @@ impl Config {
     #[must_use]
     pub fn ignores_everything(&self) -> bool {
         Rule::ALL.iter().all(|rule| self.ignores(*rule))
+    }
+
+    /// The limits that apply to `file`: [`Self::limits`], with each kind replaced by the smallest
+    /// `per-file-*-max-volume` entry whose glob matches the file — lower or higher than the global
+    /// limit.
+    ///
+    /// Smallest rather than last, so the answer does not depend on table order and a ban (`0`)
+    /// cannot be widened away by a broader glob written after it. Globs match like `exclude`: a
+    /// directory glob covers everything under it.
+    #[must_use]
+    pub fn limits_for(&self, file: &Path) -> Limits {
+        let mut limits = self.limits;
+        if self.per_file_limits.is_empty() {
+            return limits;
+        }
+        let (Some(base), Ok(file)) = (
+            self.source.as_deref().and_then(Path::parent),
+            std::fs::canonicalize(file),
+        ) else {
+            return limits;
+        };
+        // `matched_path_or_any_parents` panics on a path outside its root.
+        if !file.starts_with(base) {
+            return limits;
+        }
+        // shortcut: one matcher is compiled per entry per file; tables hold a handful of globs.
+        // Cache compiled matchers next to `Prepared::excluded` if a table ever grows large.
+        let matches = |glob: &str| {
+            let mut builder = per_file_matcher(base);
+            builder.add_line(None, glob).is_ok()
+                && builder.build().is_ok_and(|matcher| {
+                    matcher
+                        .matched_path_or_any_parents(&file, false)
+                        .is_ignore()
+                })
+        };
+        let smallest = |kind: ProseKind| {
+            self.per_file_limits
+                .iter()
+                .filter(|entry| entry.kind == kind && matches(&entry.glob))
+                .map(|entry| entry.max_volume)
+                .min()
+        };
+        if let Some(limit) = smallest(ProseKind::Comment) {
+            limits.comment_max_volume = limit;
+        }
+        if let Some(limit) = smallest(ProseKind::Docstring) {
+            limits.docstring_max_volume = limit;
+        }
+        limits
     }
 }
 
@@ -369,6 +446,14 @@ fn from_document(document: &toml::Table, path: PathBuf) -> Result<Prepared, Erro
             }
             "docstring-max-volume" => {
                 config.limits.docstring_max_volume = read_limit(value, key, &path)?;
+            }
+            "per-file-comment-max-volume" => {
+                let entries = read_per_file(value, key, ProseKind::Comment, &path)?;
+                config.per_file_limits.extend(entries);
+            }
+            "per-file-docstring-max-volume" => {
+                let entries = read_per_file(value, key, ProseKind::Docstring, &path)?;
+                config.per_file_limits.extend(entries);
             }
             _ => {
                 return Err(Error::UnknownKey {
@@ -715,6 +800,60 @@ pub(crate) fn exclude_matcher(config: &Config) -> Result<Override, Error> {
     })
 }
 
+/// A matcher builder that reads globs the way `exclude`'s [`OverrideBuilder`] does: an unclosed
+/// `[` is an error, where plain gitignore would read `a[` as a literal name that matches nothing.
+fn per_file_matcher(base: &Path) -> GitignoreBuilder {
+    let mut builder = GitignoreBuilder::new(base);
+    builder.allow_unclosed_class(false);
+    builder
+}
+
+/// Reads one `per-file-*-max-volume` table: `"glob" = words`, in file order.
+///
+/// Each glob is normalised by [`normalise_glob`], the function `exclude` uses, so one spelling means
+/// one set of files under both keys. The two guards [`read_exclude`] adds for its own reasons are
+/// kept for the same reason here: a leading `!` and a `\` both compile into a glob that silently
+/// matches nothing, and a limit that applies to no file looks exactly like one that works.
+fn read_per_file(
+    value: &toml::Value,
+    key: &str,
+    kind: ProseKind,
+    path: &Path,
+) -> Result<Vec<PerFileLimit>, Error> {
+    let bad = |problem: String| Error::BadValue {
+        path: path.to_path_buf(),
+        key: key.to_owned(),
+        problem,
+    };
+    let table = value.as_table().ok_or_else(|| {
+        bad(format!(
+            "expected a table of `\"glob\" = words`, found {}",
+            value.type_str()
+        ))
+    })?;
+
+    let mut entries = Vec::with_capacity(table.len());
+    for (raw, limit) in table {
+        let glob =
+            normalise_glob(raw.trim()).map_err(|problem| bad(format!("`{raw}` {problem}")))?;
+        if glob.trim_start_matches('/').starts_with('!') || glob.contains('\\') {
+            return Err(bad(format!(
+                "`{raw}` starts with `!` or contains a backslash, so it would match no file; \
+                 write a plain glob with `/` separators"
+            )));
+        }
+        per_file_matcher(Path::new("."))
+            .add_line(None, &glob)
+            .map_err(|error| bad(format!("`{raw}` is not a valid glob: {error}")))?;
+        entries.push(PerFileLimit {
+            kind,
+            glob,
+            max_volume: read_limit(limit, key, path)?,
+        });
+    }
+    Ok(entries)
+}
+
 /// Reads one of the two `*-max-volume` keys, **in words**.
 ///
 /// `0` is accepted and means what it says: no prose of that kind may carry any words at all, so
@@ -903,6 +1042,9 @@ mod tests {
             let value = match key {
                 "ignore" => "[\"TPX003\"]",
                 "exclude" => "[\"vendor\"]",
+                "per-file-comment-max-volume" | "per-file-docstring-max-volume" => {
+                    "{ \"vendor\" = 0 }"
+                }
                 _ => "10",
             };
 
@@ -1143,6 +1285,46 @@ mod tests {
                 "[tool.tooprolix]\nignore = [1]\n",
                 "integer",
                 "a non-string code",
+            ),
+            (
+                "[tool.tooprolix]\nper-file-comment-max-volume = 0\n",
+                "integer",
+                "a per-file key that is not a table",
+            ),
+            (
+                "[tool.tooprolix.per-file-comment-max-volume]\n\"z.py\" = -1\n",
+                "-1",
+                "a negative per-file limit",
+            ),
+            (
+                "[tool.tooprolix.per-file-docstring-max-volume]\n\"z.py\" = \"0\"\n",
+                "string",
+                "a quoted per-file limit",
+            ),
+            (
+                "[tool.tooprolix.per-file-comment-max-volume]\n\"!z.py\" = 0\n",
+                "!z.py",
+                "a negated per-file glob",
+            ),
+            (
+                "[tool.tooprolix.per-file-comment-max-volume]\n\"src\\\\z.py\" = 0\n",
+                "backslash",
+                "a backslash per-file glob",
+            ),
+            (
+                "[tool.tooprolix.per-file-comment-max-volume]\n\"/z.py\" = 0\n",
+                "./z.py",
+                "a slash-anchored per-file glob",
+            ),
+            (
+                "[tool.tooprolix.per-file-comment-max-volume]\n\"../z.py\" = 0\n",
+                "..",
+                "a per-file glob that escapes the tree",
+            ),
+            (
+                "[tool.tooprolix.per-file-comment-max-volume]\n\"a[\" = 0\n",
+                "a[",
+                "an uncompilable per-file glob",
             ),
         ];
 
