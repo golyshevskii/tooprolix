@@ -367,8 +367,75 @@ fn a_zero_comment_limit_reaches_trailing_comments() {
     assert_eq!(stderr_of(&output), "", "{output:?}");
     assert_eq!(
         stdout_of(&output),
-        "./a.py:1: TPX001 comment is 4 words long, over the 0-word limit — shorten it, or mark it \
-         with `# !TPX001` on the line above it\nFound 1 findings (TPX001: 1).\n"
+        "./a.py:1: TPX001 comments are not allowed here — delete this one, or mark it with \
+         `# !TPX001` on the line above it\nFound 1 findings (TPX001: 1).\n"
+    );
+}
+
+/// `per-file-*-max-volume` tables set a limit for the files a glob matches, so one project can
+/// ban comments in some files and keep the word limit everywhere else.
+///
+/// Globs read like `exclude`: relative to the configuration file, a bare name at any depth, a
+/// trailing `/` for a directory and everything under it. Overlapping globs take the smallest
+/// limit, so the answer does not depend on table order and a ban cannot be widened away; a
+/// table may also raise a limit. The same answer holds when the check runs from a subdirectory.
+#[test]
+fn per_file_tables_set_the_limit_for_the_files_they_match() {
+    // Arrange
+    let scratch = Scratch::new("per-file-limits");
+    scratch.write(
+        "pyproject.toml",
+        "[tool.tooprolix]\n\
+         comment-max-volume = 150\n\
+         [tool.tooprolix.per-file-comment-max-volume]\n\
+         \"strict/\" = 0\n\
+         \"z.py\" = 0\n\
+         \"both/**\" = 5\n\
+         \"b.py\" = 1\n\
+         \"legacy/\" = 300\n\
+         [tool.tooprolix.per-file-docstring-max-volume]\n\
+         \"./api.py\" = 0\n",
+    );
+    scratch.write(
+        "x.py",
+        "# a short why that the default limit allows\nx = 1\n",
+    );
+    scratch.write("strict/s.py", "x = 1  # why\n");
+    scratch.write("deep/z.py", "# why\nx = 1\n");
+    scratch.write("both/b.py", "# two words\nx = 1\n");
+    scratch.write("api.py", "\"\"\"Overview.\"\"\"\n");
+    let long = format!("# {}\nx = 1\n", "word ".repeat(200));
+    scratch.write("legacy/l.py", &long);
+    scratch.write("l.py", &long);
+    scratch.write("deep/api.py", "\"\"\"Overview.\"\"\"\n");
+
+    // Act
+    let from_root = scratch.check(&[]);
+    let from_strict = scratch.check_from("strict", ".");
+
+    // Assert
+    assert_eq!(stderr_of(&from_root), "", "{from_root:?}");
+    assert_eq!(from_root.status.code(), Some(1), "{from_root:?}");
+    assert_eq!(
+        stdout_of(&from_root),
+        "./api.py:1: TPX002 docstrings are not allowed here \u{2014} delete this one, or mark it \
+         with `# !TPX002` on the line above it\n\
+         ./both/b.py:1: TPX001 comment is 2 words long, over the 1-word limit \u{2014} shorten \
+         it, or mark it with `# !TPX001` on the line above it\n\
+         ./deep/z.py:1: TPX001 comments are not allowed here \u{2014} delete this one, or mark \
+         it with `# !TPX001` on the line above it\n\
+         ./l.py:1: TPX001 comment is 200 words long, over the 150-word limit \u{2014} shorten \
+         it, or mark it with `# !TPX001` on the line above it\n\
+         ./strict/s.py:1: TPX001 comments are not allowed here \u{2014} delete this one, or mark \
+         it with `# !TPX001` on the line above it\n\
+         Found 5 findings (TPX001: 4, TPX002: 1).\n"
+    );
+    assert_eq!(from_strict.status.code(), Some(1), "{from_strict:?}");
+    assert_eq!(
+        stdout_of(&from_strict),
+        "./s.py:1: TPX001 comments are not allowed here \u{2014} delete this one, or mark it \
+         with `# !TPX001` on the line above it\n\
+         Found 1 findings (TPX001: 1).\n"
     );
 }
 

@@ -102,7 +102,7 @@ use thiserror::Error as ThisError;
 
 use crate::config::{self, Config};
 use crate::detect::duplicate::duplicates;
-use crate::detect::volume::volume;
+use crate::detect::volume::{Limits, volume};
 use crate::extract::{self, ProseBlock, is_python_source};
 use crate::finding::{Finding, Report, Skipped};
 use crate::rules::{self, Rule, Suppression, parse_marker};
@@ -241,6 +241,13 @@ Opt out of a rule for the whole project, in pyproject.toml:
   exclude = [\"tests/fixtures\", \"vendor\"]
   comment-max-volume = 150
   docstring-max-volume = 200
+
+  [tool.tooprolix.per-file-comment-max-volume]
+  \"src/strict/\" = 0
+
+  `per-file-comment-max-volume` and `per-file-docstring-max-volume` set the limit
+  for the files a glob matches; globs read like `exclude` below. When globs
+  overlap, the smallest limit wins. A limit of 0 bans that kind of prose.
 
   The nearest pyproject.toml at or above each selected path is found, and every path
   must resolve to the same configuration source. No pyproject.toml means the shared
@@ -434,10 +441,10 @@ pub enum Error {
 /// marker on one file would silently rewrite the score reported for another.
 ///
 /// Deliberately **not** `#[non_exhaustive]`, unlike almost every other public type here, and for
-/// the same reason [`crate::detect::volume::Limits`] is not: this is a type a caller **builds**, in
+/// the same reason [`Limits`] is not: this is a type a caller **builds**, in
 /// order to call [`findings`]. `#[non_exhaustive]` forbids the struct literal across crates, so
 /// adding it would not harden the API — it would delete the only way to reach the one pure function
-/// this module exposes. The price is that a third field is a breaking change, which is the honest
+/// this module exposes. The price is that a new field is a breaking change, which is the honest
 /// trade for an input type.
 #[derive(Debug, Clone)]
 pub struct Source {
@@ -445,6 +452,8 @@ pub struct Source {
     pub block: ProseBlock,
     /// What the marker on the line above it silences, if there was one.
     pub suppressed: Suppression,
+    /// The word limits for this block's file: [`Config::limits_for`] of its path.
+    pub limits: Limits,
 }
 
 /// Runs the command line and returns the process exit code.
@@ -692,7 +701,7 @@ pub fn execute<I: IntoIterator<Item = OsString>>(arguments: I) -> Result<ExitSta
     // The walk's refusals and the read's are one list from here on. They are the same fact — this
     // file was not measured — and the exit code, the document and the stderr block all read the one
     // list, so none of them can disagree about whether the tree was complete.
-    let (sources, mut skipped, mut warnings) = read(&files);
+    let (sources, mut skipped, mut warnings) = read(&files, &config);
     skipped.extend(unwalkable);
     report_unknown_marker_codes(&sources, &config, &mut warnings);
     warn_sorted(warnings);
@@ -1403,7 +1412,7 @@ fn reroot(typed: &Path, walked: &Path, path: PathBuf) -> PathBuf {
 ///
 /// Plural, as the error it replaces was: reporting only the first failure makes fixing a repository
 /// an exercise in re-running the tool once per broken file.
-fn read(files: &[PathBuf]) -> (Vec<Source>, Vec<Skipped>, Vec<String>) {
+fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<String>) {
     let mut sources = Vec::new();
     let mut skipped = Vec::new();
     // Collected rather than printed, because this loop runs in walk order and the walk is
@@ -1416,7 +1425,12 @@ fn read(files: &[PathBuf]) -> (Vec<Source>, Vec<Skipped>, Vec<String>) {
     for file in files {
         match extract::read_source(file).and_then(|text| {
             let blocks = extract::extract(file, &text)?;
-            Ok(sources_of(blocks, &text, &mut warnings))
+            Ok(sources_of(
+                blocks,
+                &text,
+                config.limits_for(file),
+                &mut warnings,
+            ))
         }) {
             Ok(read) => sources.extend(read),
             // Both halves of the `and_then` land here, and that is the point: an io failure
@@ -1456,7 +1470,12 @@ fn warn_sorted(mut warnings: Vec<String>) {
 ///
 /// Near-misses are appended to `warnings` rather than printed, so that [`warn_sorted`] can order
 /// them: this function is called once per file from a loop running in walk order.
-fn sources_of(blocks: Vec<ProseBlock>, text: &str, warnings: &mut Vec<String>) -> Vec<Source> {
+fn sources_of(
+    blocks: Vec<ProseBlock>,
+    text: &str,
+    limits: Limits,
+    warnings: &mut Vec<String>,
+) -> Vec<Source> {
     // Most files in a real repository yield no blocks at all, and indexing their lines to look
     // above zero of them is pure cost. The measured shape of the corpus is the argument: 663 files
     // on the reference checkout against 10 findings.
@@ -1499,7 +1518,11 @@ fn sources_of(blocks: Vec<ProseBlock>, text: &str, warnings: &mut Vec<String>) -
                     ));
                 }
             }
-            Source { block, suppressed }
+            Source {
+                block,
+                suppressed,
+                limits,
+            }
         })
         .collect()
 }
@@ -1521,7 +1544,7 @@ fn report_unknown_marker_codes(sources: &[Source], config: &Config, warnings: &m
     for source in sources {
         let volume_rule = Rule::volume_for(source.block.kind);
         let relevant_to_volume = !config.ignores(volume_rule)
-            && config
+            && source
                 .limits
                 .exceeds(source.block.kind, source.block.size_words());
         let relevant_to_old_floor = source.block.is_large_enough();
@@ -1560,24 +1583,19 @@ fn report_unknown_marker_codes(sources: &[Source], config: &Config, warnings: &m
 pub fn findings(sources: Vec<Source>, config: &Config) -> Vec<Finding> {
     let mut findings = Vec::new();
 
-    let volume_blocks: Vec<ProseBlock> = sources
-        .iter()
-        .filter(|source| {
-            let rule = Rule::volume_for(source.block.kind);
-            !config.ignores(rule) && !source.suppressed.silences(rule)
-        })
-        // ponytail: one extra copy of the visible blocks, because `volume` and `duplicates` both
-        // want an owned slice and only one of them can have the original. Measured scale: the
-        // largest corpus checkout is 3 314 blocks. If that ever matters, the fix is for the
-        // detectors to take `&[&ProseBlock]`, not a cleverer clone here.
-        .map(|source| source.block.clone())
-        .collect();
-    findings.extend(
-        volume(&volume_blocks, config.limits)
-            .overruns
-            .iter()
-            .map(Finding::from_overrun),
-    );
+    // Each block against its own file's limits, so `per-file-*-max-volume` reaches the detector.
+    for source in &sources {
+        let rule = Rule::volume_for(source.block.kind);
+        if config.ignores(rule) || source.suppressed.silences(rule) {
+            continue;
+        }
+        findings.extend(
+            volume(std::slice::from_ref(&source.block), source.limits)
+                .overruns
+                .iter()
+                .map(Finding::from_overrun),
+        );
+    }
 
     if !config.ignores(Rule::DuplicateProse) {
         let duplicate_blocks: Vec<ProseBlock> = sources
@@ -1617,6 +1635,7 @@ mod tests {
             .map(|block| Source {
                 block,
                 suppressed: marker.and_then(parse_marker).unwrap_or_default(),
+                limits: Limits::default(),
             })
             .collect()
     }
@@ -2013,31 +2032,29 @@ mod tests {
         assert_eq!(at_a, vec![Rule::CommentVolume, Rule::DuplicateProse]);
     }
 
-    /// The configured limits are the ones the detector runs with, and the boundary is `>`.
+    /// A block's own limits are the ones the detector runs with, and the boundary is `>`.
     #[test]
     fn the_configured_limit_is_the_last_size_still_allowed() {
         let text = format!("\"\"\"Overview.\n{}\"\"\"\n", "word ".repeat(9));
-        let at_the_limit = Config {
-            limits: Limits {
-                docstring_max_volume: 10,
-                ..Limits::default()
-            },
-            ..Config::default()
-        };
-        let one_lower = Config {
-            limits: Limits {
-                docstring_max_volume: 9,
-                ..Limits::default()
-            },
-            ..Config::default()
+        let limited = |docstring_max_volume: usize| -> Vec<Source> {
+            source("api.py", &text, None)
+                .into_iter()
+                .map(|source| Source {
+                    limits: Limits {
+                        docstring_max_volume,
+                        ..Limits::default()
+                    },
+                    ..source
+                })
+                .collect()
         };
 
         assert!(
-            findings(source("api.py", &text, None), &at_the_limit).is_empty(),
+            findings(limited(10), &Config::default()).is_empty(),
             "a block of exactly the limit fired"
         );
         assert_eq!(
-            findings(source("api.py", &text, None), &one_lower).len(),
+            findings(limited(9), &Config::default()).len(),
             1,
             "a block one word over the limit stayed silent"
         );

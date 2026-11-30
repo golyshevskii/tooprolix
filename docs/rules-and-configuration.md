@@ -163,7 +163,22 @@ ignore = ["TPX003"]
 exclude = ["tests/fixtures", "vendor", "*_pb2.py"]
 comment-max-volume = 150
 docstring-max-volume = 200
+
+[tool.tooprolix.per-file-comment-max-volume]
+"src/strict/" = 0
+"legacy/**" = 300
+
+[tool.tooprolix.per-file-docstring-max-volume]
+"tests/**" = 0
 ```
+
+A limit of `0` bans that kind of prose: every comment or docstring is a finding, reported as
+`comments are not allowed here` or `docstrings are not allowed here`. The `per-file-*-max-volume`
+tables set a limit for the files a glob matches, lower or higher than the global one. Their globs
+read exactly like `exclude` entries (see the path shapes below), and a directory glob covers
+everything under it. When several globs match one file, the **smallest** limit applies, so table
+order never decides and a broader glob cannot lift a ban. An opt-out marker silences a banned block
+like any other finding.
 
 A rule listed in `ignore` **cannot** be switched back on by a marker — configuration wins over an
 in-file annotation, so disabling a rule centrally really disables it.
