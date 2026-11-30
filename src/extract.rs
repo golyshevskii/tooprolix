@@ -38,10 +38,14 @@
 //!   do not end a run: a word limit a user can escape by pressing Enter is not a limit. A line of
 //!   code, a trailing comment or an excluded comment DOES end it, because the gap then carries
 //!   content — the tokens this grouping drops still leave their bytes in the source it reads.
-//! * **A trailing comment (`x = 1  # why`) never joins a run.** It is prose about one statement,
-//!   not about the lines below it. It is intentionally skipped rather than emitted as its own
-//!   block: the observable half of this rule is that it does not *glue*, and that is what
-//!   `a_trailing_comment_is_not_glued_to_the_following_comment_run` pins.
+//! * **A trailing comment (`x = 1  # why`) is its own one-line block and never joins a run.** It
+//!   is prose about one statement, not about the lines below it, so it does not *glue*
+//!   (`a_trailing_comment_is_not_glued_to_the_following_comment_run`). It is still emitted, so
+//!   `comment-max-volume = 0` bans it like any other comment
+//!   (`a_trailing_comment_is_its_own_one_line_block`). Being one line, it never reaches `TPX003`.
+//!   Another tool's directive in that position (`# pragma: no cover`, `# fmt: skip`, `# ty:`,
+//!   `# pyright:`, `# mypy:`, `# nosec`, `# ruff:`, `# isort:`, `# pylint:`) is not prose and is
+//!   dropped; see `is_trailing_tool_directive` (private) for why that list is trailing-only.
 //!   Own-line versus trailing is decided by `ruff_python_trivia::has_leading_content`, the same
 //!   function ruff uses for the same question.
 //! * **Not prose, excluded** — five machine directives: a `#!` shebang on **line 1** (keyed on the
@@ -1088,9 +1092,12 @@ fn comment_blocks(
         if is_pragma(&source[range], line) {
             continue;
         }
-        // A trailing comment is prose about one statement; it must not join the run below it and
-        // is intentionally not emitted as a standalone block.
+        // A trailing comment is prose about one statement: its own one-line block, never part of
+        // a run. The code before it is content, so the gap to the next comment ends the run anyway.
         if has_leading_content(range.start(), source) {
+            if !is_trailing_tool_directive(&source[range]) {
+                blocks.push(comment_run(path, source, index, range, range));
+            }
             continue;
         }
 
@@ -1144,6 +1151,33 @@ fn is_blank_gap(gap: &str) -> bool {
             .replace("\\\n", "")
             .trim()
             .is_empty()
+}
+
+/// Whether a trailing comment is another tool's directive: coverage, formatter, type checker,
+/// linter or security scanner.
+///
+/// Trailing only, on purpose. An own-line `# fmt: off` stays prose, because dropping it would
+/// split a comment run and hide its volume; a trailing comment never joins a run, so nothing can
+/// be hidden here. Measured on `openai-agents-python`: without this, 81 of the 785 comments the
+/// trailing change newly reaches under `comment-max-volume = 0` were these directives, mostly
+/// `# pragma: no cover`.
+///
+/// A prefix without its own `:` must be a whole word: `# pragmatic choice` is prose.
+fn is_trailing_tool_directive(text: &str) -> bool {
+    const WORDS: [&str; 2] = ["pragma", "nosec"];
+    const KEYS: [&str; 7] = [
+        "fmt:", "ty:", "pyright:", "mypy:", "ruff:", "isort:", "pylint:",
+    ];
+    let lowered = text
+        .trim_start_matches('#')
+        .trim_start()
+        .to_ascii_lowercase();
+    KEYS.iter().any(|key| lowered.starts_with(key))
+        || WORDS.iter().any(|word| {
+            lowered
+                .strip_prefix(word)
+                .is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphanumeric()))
+        })
 }
 
 /// Whether a comment is a machine directive rather than prose.
@@ -1806,14 +1840,93 @@ mod tests {
 
         let extracted = blocks("a.py", source);
 
-        assert_eq!(extracted.len(), 1, "got {extracted:?}");
-        assert_eq!(extracted[0].line_start, 2);
-        assert_eq!(extracted[0].line_end, 3);
+        assert_eq!(extracted.len(), 2, "got {extracted:?}");
+        assert_eq!((extracted[0].line_start, extracted[0].line_end), (1, 1));
+        assert_eq!((extracted[1].line_start, extracted[1].line_end), (2, 3));
         assert!(
-            !extracted[0].normalized.contains("trailing"),
+            !extracted[1].normalized.contains("trailing"),
             "the trailing comment leaked into the own-line run: {}",
-            extracted[0].normalized
+            extracted[1].normalized
         );
+    }
+
+    /// A trailing comment is its own one-line block, so `comment-max-volume = 0` bans it too.
+    ///
+    /// Measured on the pinned corpus: 3 062 trailing comments, about 9% of all comments, that no
+    /// rule saw. The longest is 22 words, so the default 150-word limit flags none of them, and a
+    /// one-line block never reaches `TPX003`, whose candidate floor is two lines.
+    #[test]
+    fn a_trailing_comment_is_its_own_one_line_block() {
+        let source = "x = 1  # why this is one\n\
+                      # an own-line note\n\
+                      y = 2\n";
+
+        let extracted = blocks("a.py", source);
+
+        let addresses: Vec<(usize, usize, &str)> = extracted
+            .iter()
+            .map(|block| (block.line_start, block.line_end, block.normalized.as_str()))
+            .collect();
+        assert_eq!(
+            addresses,
+            vec![(1, 1, "why this is one"), (2, 2, "an own line note")]
+        );
+        assert!(
+            extracted
+                .iter()
+                .all(|block| block.kind == ProseKind::Comment)
+        );
+    }
+
+    /// A machine directive written after code is still a directive, not a trailing comment.
+    #[test]
+    fn a_trailing_directive_or_marker_is_not_a_block() {
+        let source =
+            "import os  # noqa: F401\nx = 1  # type: ignore[assignment]\ny = 2  # !TPX001\n";
+
+        assert!(blocks("a.py", source).is_empty());
+    }
+
+    /// Another tool's directive after code is not prose, so a comment ban does not flag it.
+    ///
+    /// Trailing only: a trailing comment never joins a run, so dropping one cannot split a run and
+    /// hide its volume — the reason own-line `# fmt: off` stays prose
+    /// (`new_tool_directive_prefixes_do_not_hide_comment_volume` in `tests/cli.rs`).
+    #[test]
+    fn a_trailing_tool_directive_is_not_a_block() {
+        for directive in [
+            "# pragma: no cover",
+            "# pragma: no cover - optional extra",
+            "# PRAGMA NO COVER",
+            "# fmt: skip",
+            "# fmt:skip",
+            "# ty: ignore[unresolved-import]",
+            "# pyright: ignore[reportAttributeAccessIssue]",
+            "# mypy: ignore-errors",
+            "# nosec",
+            "# nosec B101",
+            "# ruff: noqa: E501",
+            "# isort: skip",
+            "# pylint: disable=invalid-name",
+        ] {
+            let source = format!("x = 1  {directive}\n");
+
+            assert!(blocks("a.py", &source).is_empty(), "{directive}");
+        }
+    }
+
+    /// The directive test reads a whole word: prose that merely starts like one stays prose, and an
+    /// own-line directive keeps its existing meaning.
+    #[test]
+    fn a_tool_directive_needs_its_whole_word_and_a_trailing_position() {
+        let source = "x = 1  # pragmatic choice\ny = 2  # nosecurity here\n# pragma: no cover\n";
+
+        let lines: Vec<usize> = blocks("a.py", source)
+            .iter()
+            .map(|block| block.line_start)
+            .collect();
+
+        assert_eq!(lines, vec![1, 2, 3]);
     }
 
     /// A statement between two comment runs ends the first one: the gap between them holds
@@ -1873,7 +1986,12 @@ mod tests {
                 "# alpha beta gamma delta epsilon zeta\n\n{separator}\n\n# eta theta iota kappa lambda mu\n"
             );
 
-            let extracted = blocks("a.py", &source);
+            // The trailing separator is a block of its own on line 3; the runs around it are the
+            // subject here.
+            let extracted: Vec<ProseBlock> = blocks("a.py", &source)
+                .into_iter()
+                .filter(|block| block.line_start != 3)
+                .collect();
 
             assert_eq!(extracted.len(), 2, "{separator}: {extracted:?}");
             assert_eq!(

@@ -33,6 +33,13 @@ writing `# !TPX001`. A line of code, a trailing comment (`x = 1  # why`), an exc
 directive (`# noqa`, `# type:`) or an opt-out marker between two groups still ends the block and
 starts a new one.
 
+A trailing comment (`x = 1  # why`) is its own one-line comment block: it never joins a run, and
+`comment-max-volume = 0` reaches it like any other comment. Its opt-out marker goes on the line
+above the statement it trails. Another tool's directive in that position — `# pragma`, `# fmt:`,
+`# ty:`, `# pyright:`, `# mypy:`, `# nosec`, `# ruff:`, `# isort:`, `# pylint:` — is not prose and
+is not measured. On its own line the same text stays prose, so it cannot split a comment block and
+hide its volume.
+
 Normalisation replaces punctuation with spaces before counting. That includes punctuation inside
 source references: `path/to/file.py:42` counts as five normalised words (`path`, `to`, `file`, `py`,
 `42`). This is the existing calibrated word unit, not a path-, URL-, or module-specific tokenizer.

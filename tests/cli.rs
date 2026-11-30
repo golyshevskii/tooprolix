@@ -342,6 +342,36 @@ fn new_tool_directive_prefixes_do_not_hide_comment_volume() {
     }
 }
 
+/// `comment-max-volume = 0` reaches a trailing comment, and the marker above its line silences it.
+///
+/// Zero is how a project bans comments; before trailing comments were blocks, `x = 1  # why`
+/// passed that ban in silence.
+#[test]
+fn a_zero_comment_limit_reaches_trailing_comments() {
+    // Arrange
+    let scratch = Scratch::new("trailing-comment-ban");
+    scratch.write(
+        "pyproject.toml",
+        "[tool.tooprolix]\ncomment-max-volume = 0\n",
+    );
+    scratch.write(
+        "a.py",
+        "x = 1  # why this is one\n# !TPX001\ny = 2  # silenced on purpose\n",
+    );
+
+    // Act
+    let output = scratch.check(&[]);
+
+    // Assert
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert_eq!(stderr_of(&output), "", "{output:?}");
+    assert_eq!(
+        stdout_of(&output),
+        "./a.py:1: TPX001 comment is 4 words long, over the 0-word limit — shorten it, or mark it \
+         with `# !TPX001` on the line above it\nFound 1 findings (TPX001: 1).\n"
+    );
+}
+
 /// Whitespace between own-line comments cannot reset accumulated `TPX001` volume.
 ///
 /// The same prose, written four ways under a ten-word limit: adjacent lines, one blank line, a

@@ -165,15 +165,39 @@ done
 # **3 -> 35** and `langgraph` `TPX002` **74 -> 79**, because an operator that survives is an operator
 # the 150/200 limits suddenly count. Splitting the counting form from the comparison form is what
 # holds those columns still, and this table is what would catch them moving again.
+#
+# ## 2026-11-30 — re-recorded after blank-line gluing (#72), which never updated this table
+#
+# `fix: prevent blank lines from bypassing comment volume limits` (#72, 2026-08-19) glued own-line
+# comments across blank lines, so comment blocks grew. Bisected over every build from #40 to #77:
+# the rows match through `9453334` and move at `6df6484`, nowhere else. Four rows move:
+#
+#   repo                  TPX001 before -> after   TPX003 before -> after   exact before -> after
+#   OpenHands                      3 -> 3                 64 -> 65               43 -> 44
+#   langgraph                      2 -> 2                260 -> 261             213 -> 214
+#   pydantic                       1 -> 1                123 -> 124              94 -> 95
+#   requests                       0 -> 2                  6 -> 6                 3 -> 3
+#
+# `requests` gains `docs/conf.py:207-229` (154 words) and `:321-358` (217): runs that blank lines
+# used to cut below 150. `OpenHands` keeps 3 `TPX001` but `org_store.py` grows from 682-707 (213
+# words) to 676-707 (257). Near columns and `TPX002` do not move. Trailing comments (#81) became
+# blocks in the same commit as this record and move nothing at the default limits: every JSON in
+# `corpus/runs/` is byte-identical with and without them.
+#
+# **The committed `corpus/runs/*.json` are deliberately NOT regenerated with this table.**
+# `corpus/dry_run_classification.json` pins their SHA-256 hashes: they are the runs its 30
+# hand-labelled clusters were classified on, produced by detector `32dfb82`. Re-recording them would
+# claim that labelling for findings nobody labelled. So a green run of this script now leaves them
+# modified in the worktree; do not commit that diff without re-running the classification protocol.
 # name | walk root | checkout | exit | .py walked | skipped | TPX001 | TPX002 | TPX003 | near | exact
 readonly EXPECTED=(
-	"OpenHands|OpenHands|OpenHands|1|914|0|3|12|64|21|43"
+	"OpenHands|OpenHands|OpenHands|1|914|0|3|12|65|21|44"
 	"crewAI-full|crewAI|crewAI|1|1269|5|0|21|128|74|54"
 	"crewAI|crewAI/lib/crewai|crewAI|1|754|0|0|16|94|51|43"
-	"langgraph|langgraph|langgraph|1|445|0|2|74|260|47|213"
+	"langgraph|langgraph|langgraph|1|445|0|2|74|261|47|214"
 	"openai-agents-python|openai-agents-python|openai-agents-python|1|834|0|2|14|72|12|60"
-	"pydantic|pydantic|pydantic|1|404|0|1|46|123|29|94"
-	"requests|requests|requests|1|37|0|0|3|6|3|3"
+	"pydantic|pydantic|pydantic|1|404|0|1|46|124|29|95"
+	"requests|requests|requests|1|37|0|2|3|6|3|3"
 )
 
 # The five files `crewAI` ships as `.py` and the parser rejects — Jinja templates. Asserted by name
