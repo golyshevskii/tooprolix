@@ -3169,43 +3169,6 @@
     {
       "code": "TPX003",
       "path": "pydantic/pydantic/mypy.py",
-      "line": 815,
-      "end_line": 816,
-      "prose_kind": "comment",
-      "message": "pydantic/pydantic/mypy.py:815-816: TPX003 same explanation in 2 places: pydantic/pydantic/v1/mypy.py:411-412 (weakest pydantic/pydantic/mypy.py:815-816 ~ pydantic/pydantic/v1/mypy.py:411-412, similarity 1.000)",
-      "locations": [
-        {
-          "path": "pydantic/pydantic/mypy.py",
-          "line": 815,
-          "end_line": 816,
-          "prose_kind": "comment"
-        },
-        {
-          "path": "pydantic/pydantic/v1/mypy.py",
-          "line": 411,
-          "end_line": 412,
-          "prose_kind": "comment"
-        }
-      ],
-      "weakest": {
-        "first": {
-          "path": "pydantic/pydantic/mypy.py",
-          "line": 815,
-          "end_line": 816,
-          "prose_kind": "comment"
-        },
-        "second": {
-          "path": "pydantic/pydantic/v1/mypy.py",
-          "line": 411,
-          "end_line": 412,
-          "prose_kind": "comment"
-        },
-        "similarity": 1.0
-      }
-    },
-    {
-      "code": "TPX003",
-      "path": "pydantic/pydantic/mypy.py",
       "line": 922,
       "end_line": 925,
       "prose_kind": "docstring",
@@ -4825,6 +4788,79 @@
     {
       "code": "TPX003",
       "path": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py",
+      "line": 107,
+      "end_line": 109,
+      "prose_kind": "comment",
+      "message": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py:107-109: TPX003 same explanation in 8 places: pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail_baseConfig.py:119-121, pydantic/tests/mypy/outputs/mypy-plugin_ini/plugin_fail.py:107-109, pydantic/tests/mypy/outputs/mypy-plugin_ini/plugin_fail_baseConfig.py:119-121, pydantic/tests/mypy/outputs/pyproject-plugin-strict_toml/plugin_fail.py:107-109, pydantic/tests/mypy/outputs/pyproject-plugin-strict_toml/plugin_fail_baseConfig.py:119-121, pydantic/tests/mypy/outputs/pyproject-plugin_toml/plugin_fail.py:107-109, pydantic/tests/mypy/outputs/pyproject-plugin_toml/plugin_fail_baseConfig.py:119-121 (weakest pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py:107-109 ~ pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail_baseConfig.py:119-121, similarity 1.000)",
+      "locations": [
+        {
+          "path": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py",
+          "line": 107,
+          "end_line": 109,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail_baseConfig.py",
+          "line": 119,
+          "end_line": 121,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/mypy-plugin_ini/plugin_fail.py",
+          "line": 107,
+          "end_line": 109,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/mypy-plugin_ini/plugin_fail_baseConfig.py",
+          "line": 119,
+          "end_line": 121,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/pyproject-plugin-strict_toml/plugin_fail.py",
+          "line": 107,
+          "end_line": 109,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/pyproject-plugin-strict_toml/plugin_fail_baseConfig.py",
+          "line": 119,
+          "end_line": 121,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/pyproject-plugin_toml/plugin_fail.py",
+          "line": 107,
+          "end_line": 109,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/pyproject-plugin_toml/plugin_fail_baseConfig.py",
+          "line": 119,
+          "end_line": 121,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py",
+          "line": 107,
+          "end_line": 109,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail_baseConfig.py",
+          "line": 119,
+          "end_line": 121,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py",
       "line": 120,
       "end_line": 124,
       "prose_kind": "comment",
@@ -4890,6 +4926,79 @@
           "path": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail_baseConfig.py",
           "line": 132,
           "end_line": 136,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py",
+      "line": 140,
+      "end_line": 142,
+      "prose_kind": "comment",
+      "message": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py:140-142: TPX003 same explanation in 8 places: pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail_baseConfig.py:152-154, pydantic/tests/mypy/outputs/mypy-plugin_ini/plugin_fail.py:140-142, pydantic/tests/mypy/outputs/mypy-plugin_ini/plugin_fail_baseConfig.py:152-154, pydantic/tests/mypy/outputs/pyproject-plugin-strict_toml/plugin_fail.py:140-142, pydantic/tests/mypy/outputs/pyproject-plugin-strict_toml/plugin_fail_baseConfig.py:152-154, pydantic/tests/mypy/outputs/pyproject-plugin_toml/plugin_fail.py:140-142, pydantic/tests/mypy/outputs/pyproject-plugin_toml/plugin_fail_baseConfig.py:152-154 (weakest pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py:140-142 ~ pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail_baseConfig.py:152-154, similarity 1.000)",
+      "locations": [
+        {
+          "path": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py",
+          "line": 140,
+          "end_line": 142,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail_baseConfig.py",
+          "line": 152,
+          "end_line": 154,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/mypy-plugin_ini/plugin_fail.py",
+          "line": 140,
+          "end_line": 142,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/mypy-plugin_ini/plugin_fail_baseConfig.py",
+          "line": 152,
+          "end_line": 154,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/pyproject-plugin-strict_toml/plugin_fail.py",
+          "line": 140,
+          "end_line": 142,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/pyproject-plugin-strict_toml/plugin_fail_baseConfig.py",
+          "line": 152,
+          "end_line": 154,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/pyproject-plugin_toml/plugin_fail.py",
+          "line": 140,
+          "end_line": 142,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "pydantic/tests/mypy/outputs/pyproject-plugin_toml/plugin_fail_baseConfig.py",
+          "line": 152,
+          "end_line": 154,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py",
+          "line": 140,
+          "end_line": 142,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "pydantic/tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail_baseConfig.py",
+          "line": 152,
+          "end_line": 154,
           "prose_kind": "comment"
         },
         "similarity": 1.0

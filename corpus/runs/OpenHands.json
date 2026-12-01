@@ -985,11 +985,11 @@
     {
       "code": "TPX001",
       "path": "OpenHands/enterprise/storage/org_store.py",
-      "line": 682,
+      "line": 676,
       "end_line": 707,
       "prose_kind": "comment",
-      "message": "OpenHands/enterprise/storage/org_store.py:682-707: TPX001 comment is 213 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
-      "words": 213,
+      "message": "OpenHands/enterprise/storage/org_store.py:676-707: TPX001 comment is 257 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 257,
       "max_volume": 150
     },
     {
@@ -1025,6 +1025,43 @@
           "line": 30,
           "end_line": 42,
           "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "OpenHands/enterprise/tests/unit/server/routes/test_jira_dc_integration_routes.py",
+      "line": 692,
+      "end_line": 695,
+      "prose_kind": "comment",
+      "message": "OpenHands/enterprise/tests/unit/server/routes/test_jira_dc_integration_routes.py:692-695: TPX003 same explanation in 2 places: OpenHands/enterprise/tests/unit/server/routes/test_jira_integration_routes.py:341-344 (weakest OpenHands/enterprise/tests/unit/server/routes/test_jira_dc_integration_routes.py:692-695 ~ OpenHands/enterprise/tests/unit/server/routes/test_jira_integration_routes.py:341-344, similarity 1.000)",
+      "locations": [
+        {
+          "path": "OpenHands/enterprise/tests/unit/server/routes/test_jira_dc_integration_routes.py",
+          "line": 692,
+          "end_line": 695,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "OpenHands/enterprise/tests/unit/server/routes/test_jira_integration_routes.py",
+          "line": 341,
+          "end_line": 344,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "OpenHands/enterprise/tests/unit/server/routes/test_jira_dc_integration_routes.py",
+          "line": 692,
+          "end_line": 695,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "OpenHands/enterprise/tests/unit/server/routes/test_jira_integration_routes.py",
+          "line": 341,
+          "end_line": 344,
+          "prose_kind": "comment"
         },
         "similarity": 1.0
       }

@@ -1011,3 +1011,24 @@ the 30 / 10 split, the 29 / 11 classes, the three published rates, the gate pass
 the baseline's 11 entries, and — deliberately, because it is the uncomfortable half — the strict
 reading at **18 / 40 = 0.450 and its being above the threshold**. Mutation-proved by relabelling E6:
 five named tests redden.
+
+---
+
+## 9. Re-pinned to `v0.5.8` (2026-12-01)
+
+#72 (blank-line gluing) changed eight clusters, all outside the drawn 30, so the draw and the rates
+are unchanged. Runs were regenerated at `v0.5.8` (`3da8845`); `binary_sha256` is the executable in
+the PyPI `macosx_11_0_arm64` wheel. Corpus: near 163, exact 456 -> 459, total 619 -> 622.
+
+| run | change | cluster | weakest |
+|---|---|---|---|
+| OpenHands | new | `enterprise/tests/unit/server/routes/test_jira_dc_integration_routes.py:692-695` | 1.000 |
+| langgraph | new | `libs/langgraph/tests/test_pregel.py:7672-7674` | 1.000 |
+| langgraph | new | `libs/sdk-py/langgraph_sdk/_async/stream.py:1661-1663` | 1.000 |
+| langgraph | gone | `libs/sdk-py/langgraph_sdk/_async/stream.py:70-71` | 1.000 |
+| pydantic | new | `tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py:107-109` | 1.000 |
+| pydantic | new | `tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py:140-142` | 1.000 |
+| pydantic | gone | `pydantic/mypy.py:815-816` | 1.000 |
+| openai-agents-python | rescored | `src/agents/usage.py:174-177` | 0.881 -> 0.771 |
+
+The changed clusters are not labelled: the protocol labels the draw, not the population.

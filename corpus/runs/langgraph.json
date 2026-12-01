@@ -5505,6 +5505,43 @@
     {
       "code": "TPX003",
       "path": "langgraph/libs/langgraph/tests/test_pregel.py",
+      "line": 7672,
+      "end_line": 7674,
+      "prose_kind": "comment",
+      "message": "langgraph/libs/langgraph/tests/test_pregel.py:7672-7674: TPX003 same explanation in 2 places: langgraph/libs/langgraph/tests/test_pregel.py:7837-7839 (weakest langgraph/libs/langgraph/tests/test_pregel.py:7672-7674 ~ langgraph/libs/langgraph/tests/test_pregel.py:7837-7839, similarity 1.000)",
+      "locations": [
+        {
+          "path": "langgraph/libs/langgraph/tests/test_pregel.py",
+          "line": 7672,
+          "end_line": 7674,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "langgraph/libs/langgraph/tests/test_pregel.py",
+          "line": 7837,
+          "end_line": 7839,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "langgraph/libs/langgraph/tests/test_pregel.py",
+          "line": 7672,
+          "end_line": 7674,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "langgraph/libs/langgraph/tests/test_pregel.py",
+          "line": 7837,
+          "end_line": 7839,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "langgraph/libs/langgraph/tests/test_pregel.py",
       "line": 7676,
       "end_line": 7678,
       "prose_kind": "comment",
@@ -9311,43 +9348,6 @@
     {
       "code": "TPX003",
       "path": "langgraph/libs/sdk-py/langgraph_sdk/_async/stream.py",
-      "line": 70,
-      "end_line": 71,
-      "prose_kind": "comment",
-      "message": "langgraph/libs/sdk-py/langgraph_sdk/_async/stream.py:70-71: TPX003 same explanation in 2 places: langgraph/libs/sdk-py/langgraph_sdk/stream/controller.py:71-72 (weakest langgraph/libs/sdk-py/langgraph_sdk/_async/stream.py:70-71 ~ langgraph/libs/sdk-py/langgraph_sdk/stream/controller.py:71-72, similarity 1.000)",
-      "locations": [
-        {
-          "path": "langgraph/libs/sdk-py/langgraph_sdk/_async/stream.py",
-          "line": 70,
-          "end_line": 71,
-          "prose_kind": "comment"
-        },
-        {
-          "path": "langgraph/libs/sdk-py/langgraph_sdk/stream/controller.py",
-          "line": 71,
-          "end_line": 72,
-          "prose_kind": "comment"
-        }
-      ],
-      "weakest": {
-        "first": {
-          "path": "langgraph/libs/sdk-py/langgraph_sdk/_async/stream.py",
-          "line": 70,
-          "end_line": 71,
-          "prose_kind": "comment"
-        },
-        "second": {
-          "path": "langgraph/libs/sdk-py/langgraph_sdk/stream/controller.py",
-          "line": 71,
-          "end_line": 72,
-          "prose_kind": "comment"
-        },
-        "similarity": 1.0
-      }
-    },
-    {
-      "code": "TPX003",
-      "path": "langgraph/libs/sdk-py/langgraph_sdk/_async/stream.py",
       "line": 111,
       "end_line": 116,
       "prose_kind": "docstring",
@@ -10138,6 +10138,43 @@
           "prose_kind": "comment"
         },
         "similarity": 0.7931034482758621
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "langgraph/libs/sdk-py/langgraph_sdk/_async/stream.py",
+      "line": 1661,
+      "end_line": 1663,
+      "prose_kind": "comment",
+      "message": "langgraph/libs/sdk-py/langgraph_sdk/_async/stream.py:1661-1663: TPX003 same explanation in 2 places: langgraph/libs/sdk-py/langgraph_sdk/stream/controller.py:270-272 (weakest langgraph/libs/sdk-py/langgraph_sdk/_async/stream.py:1661-1663 ~ langgraph/libs/sdk-py/langgraph_sdk/stream/controller.py:270-272, similarity 1.000)",
+      "locations": [
+        {
+          "path": "langgraph/libs/sdk-py/langgraph_sdk/_async/stream.py",
+          "line": 1661,
+          "end_line": 1663,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "langgraph/libs/sdk-py/langgraph_sdk/stream/controller.py",
+          "line": 270,
+          "end_line": 272,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "langgraph/libs/sdk-py/langgraph_sdk/_async/stream.py",
+          "line": 1661,
+          "end_line": 1663,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "langgraph/libs/sdk-py/langgraph_sdk/stream/controller.py",
+          "line": 270,
+          "end_line": 272,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
       }
     },
     {
