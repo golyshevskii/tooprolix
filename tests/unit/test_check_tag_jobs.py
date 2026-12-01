@@ -1,11 +1,7 @@
 """
 The publish precondition: every expected job of a `v*` tag ran, and every one RAW-concluded success.
 
-Each test names a way a weaker check passes while the guarantee is broken — a conclusion flipped to
-`cancelled`, an expected job absent from the run, the expectation reduced to `[]`, and a run that
-carries every expected name but belongs to another commit.
-
-Run: make test
+Each test names a way a weaker check passes while the guarantee is broken.
 """
 
 from __future__ import annotations
@@ -19,12 +15,11 @@ import check_tag_jobs
 import pytest
 from check_tag_jobs import main
 
-#: The tag being published, and a commit that is not it.
 TAG_SHA: str = "a1" * 20
 OTHER_SHA: str = "b2" * 20
 TAG_NAME: str = "v0.4.8"
 
-#: The workflow the fixture jobs belong to. A tag fires two; `CI` is the one most tests need.
+#: A tag fires two workflows; `CI` is the one most tests need.
 WORKFLOW: str = "CI"
 
 #: A tag run in which everything the manifest names ran and succeeded.
@@ -38,11 +33,9 @@ COMPLETE: tuple[tuple[str, str], ...] = (
 
 def concluding(name: str, conclusion: Any) -> tuple[tuple[str, Any], ...]:
     """
-    Return `COMPLETE` with exactly one job's conclusion replaced, and nothing else moved.
+    Return `COMPLETE` with exactly one job's conclusion replaced, by name.
 
-    By name, not by index: `(("ci-rust", "skipped"), *COMPLETE[1:])` prepends a job and drops
-    `ci-python`, so the fixture is short one expected job and the test then goes red through the
-    set-equality guard even with the raw-conclusion check deleted.
+    Replacing by index would also drop a job, so the test would go red via set equality instead.
     """
     replaced = tuple((job, conclusion if job == name else result) for job, result in COMPLETE)
     assert replaced != COMPLETE, f"{name} is not in COMPLETE, so this fixture mutates nothing"
@@ -133,47 +126,31 @@ def test_a_tag_whose_every_expected_job_succeeded_is_publishable(tmp_path: Path)
 
 
 def test_a_cancelled_job_blocks_publication(tmp_path: Path) -> None:
-    """
-    Treating "not failed" as "passed" is how PR #37 shipped a green-looking release: all four
-    artifact checks came back `cancel` and the only surviving build was of a commit that PR does not
-    propose.
-    """
+    """`cancelled` is not a failure, and still not a pass."""
     assert grade(tmp_path, concluding("ci-python", "cancelled"), names()) == 1
 
 
 def test_a_skipped_job_blocks_publication(tmp_path: Path) -> None:
-    """
-    The failure mode a path filter or a job `if:` introduces: a conclusion that is not a failure
-    over work that never ran. Graded the same as `cancelled`.
-    """
+    """A path filter or job `if:` yields a non-failure over work that never ran."""
     assert grade(tmp_path, concluding("ci-rust", "skipped"), names()) == 1
 
 
 def test_an_expected_job_that_never_ran_blocks_publication(tmp_path: Path) -> None:
-    """
-    Set equality, never "contains": a job deleted from CI leaves every remaining job green, so a
-    check that only inspects what ran cannot see the deletion.
-    """
+    """Set equality, never "contains": a job deleted from CI leaves the rest green."""
     assert grade(tmp_path, COMPLETE[1:], names()) == 1
 
 
 def test_an_empty_expectation_blocks_publication(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """
-    The vacuous-guard hole: shrink the workflow and the manifest together and a set-equality check
-    passes having verified that no jobs equal no jobs. No populated-set mutation can reach it.
-
-    The DIAGNOSIS is asserted because the payload reader also refuses a run with no jobs, so an
-    exit-code-only assertion stayed green with the manifest check deleted.
+    Set equality over nothing verifies nothing. The message is asserted because the payload reader
+    also refuses a run with no jobs.
     """
     assert grade(tmp_path, (), ()) == 1
     assert "expects no jobs at all" in capsys.readouterr().err
 
 
 def test_an_unexpected_job_blocks_publication(tmp_path: Path) -> None:
-    """
-    A superset must fail as loudly as a subset: a job nobody declared is either a stale manifest or
-    a workflow someone else added, and both are answers a human owes the release.
-    """
+    """A superset fails like a subset: an undeclared job means a stale manifest or a foreign workflow."""
     assert grade(tmp_path, (*COMPLETE, ("mystery", "success")), names()) == 1
 
 
@@ -248,32 +225,23 @@ def test_a_job_that_has_not_finished_blocks_publication(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------------------------
-# The binding to the tag. Without it the check grades a SHAPE, and any green run has that shape.
+# The binding to the tag. Without it the check grades a shape any green run has.
 # ---------------------------------------------------------------------------------------------
 
 
 def test_a_run_of_another_commit_blocks_publication(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """
-    Every expected name, every conclusion `success`, and the run is of a different commit — the
-    bypass the first version accepted, certifying a tag from two old green feature-branch runs.
-    """
+    """Every expected job succeeded, but in a run of another commit."""
     assert grade(tmp_path, COMPLETE, names(), head_sha=OTHER_SHA) == 1
     assert OTHER_SHA in capsys.readouterr().err
 
 
 def test_a_payload_that_names_no_commit_at_all_blocks_publication(tmp_path: Path) -> None:
-    """
-    Every expected job, no `head_sha` key anywhere — the exact payload that exited 0 under review.
-    A missing field is "not the tag", never "nothing to object to".
-    """
+    """A missing `head_sha` is "not the tag", never "nothing to object to"."""
     assert grade(tmp_path, COMPLETE, names(), head_sha=None) == 1
 
 
 def test_a_payload_stitched_from_two_runs_blocks_publication(tmp_path: Path) -> None:
-    """
-    `--paginate` walks the pages of ONE run, so jobs disagreeing about `run_id` were assembled by
-    hand — and pooling them lets a green job from another run stand in for a missing one.
-    """
+    """Pooling runs would let a green job from another run stand in for a missing one."""
 
     def job(name: str, run_id: int) -> dict[str, Any]:
         return {
@@ -294,19 +262,12 @@ def test_a_payload_stitched_from_two_runs_blocks_publication(tmp_path: Path) -> 
 
 
 def test_a_run_of_another_workflow_blocks_publication(tmp_path: Path) -> None:
-    """
-    The same commit does not establish that the TAG-PUSH workflows ran. Before the manifest carried
-    workflow names, a payload with `workflow_name: Some other workflow` dispatched on `main` and
-    every expected job name exited 0.
-    """
+    """The right commit and job names do not establish that the tag-push workflows ran."""
     assert grade(tmp_path, COMPLETE, names(), workflow_name="Some other workflow") == 1
 
 
 def test_a_run_of_a_branch_at_the_same_commit_blocks_publication(tmp_path: Path) -> None:
-    """
-    A tag and a branch can point at the same commit, and a run of the branch is not a run of the
-    tag. On a real tag-push run `head_branch` is the tag: `v0.4.7`, run 30703436113.
-    """
+    """On a real tag-push run `head_branch` is the tag; a branch at the same commit is not."""
     assert grade(tmp_path, COMPLETE, names(), head_branch="main") == 1
 
 
@@ -323,9 +284,8 @@ def test_a_manifest_listing_a_job_before_any_workflow_header_is_refused(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """
-    A job with no workflow above it has no binding at all, so it must not be attached to whatever
-    section follows. The DIAGNOSIS is asserted: a version that quietly attached the orphan to `CI`
-    still exited 1 through the set-equality check downstream and left this test green.
+    An orphan job must not attach to the next section. The message is asserted because set
+    equality would fail anyway.
     """
     broken = tmp_path / "expected.txt"
     broken.write_text("ci-python\n[CI]\nci-rust\n", encoding="utf-8")
@@ -345,10 +305,8 @@ def test_a_tag_sha_that_is_not_a_full_commit_is_refused(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], given: str
 ) -> None:
     """
-    An abbreviated `--tag-sha` matches no `head_sha`, so it fails for the wrong reason today and
-    would pass for the wrong one if the comparison were loosened. The DIAGNOSIS is asserted:
-    without the shape check the `head_sha` comparison fails instead, blaming the run for a fault
-    that is in the argument.
+    The message is asserted: without the shape check the `head_sha` comparison fails instead,
+    blaming the run for a fault in the argument.
     """
     assert grade(tmp_path, COMPLETE, names(), tag_sha=given) == 1
     assert "--tag-sha" in capsys.readouterr().err
@@ -356,12 +314,8 @@ def test_a_tag_sha_that_is_not_a_full_commit_is_refused(
 
 def test_the_documented_runbook_command_parses(tmp_path: Path) -> None:
     """
-    The docstring IS the publication runbook, so it must be executable, not illustrative: before
-    `--tag-name` was added to it the documented line exited 2 on
-    `error: the following arguments are required`. The command is parsed out of the module docstring
-    so the two cannot drift. `$(…)` is substituted with a real SHA because this grades the ARGUMENT
-    LIST: exit 1 means argparse accepted it and the missing payloads were refused; exit 2 would mean
-    the documented arguments are wrong.
+    The module docstring is the runbook. Exit 1 means argparse accepted the documented arguments and
+    the missing payloads were refused; exit 2 would mean the arguments are wrong.
     """
     documented = next(
         line.strip() for line in (check_tag_jobs.__doc__ or "").splitlines() if "check_tag_jobs.py --" in line
@@ -406,12 +360,8 @@ def test_a_payload_that_is_not_a_jobs_response_blocks_publication(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], document: str, diagnosis: str
 ) -> None:
     """
-    An API error body or an empty document must not read as "no jobs, nothing wrong":
-    `{"message": "Not Found"}` is what a wrong run id returns, valid JSON with no `jobs` key.
-
-    The DIAGNOSIS is asserted because a lenient reader that collected nothing would still exit 1
-    through the set-equality check downstream — measured, an exit-code-only version stayed GREEN
-    with the shape check deleted.
+    An API error body (`{"message": "Not Found"}`) or empty document is not "no jobs, nothing wrong".
+    The message is asserted because set equality would fail anyway.
     """
     broken = tmp_path / "jobs.json"
     broken.write_text(document, encoding="utf-8")
@@ -430,10 +380,7 @@ def test_a_payload_that_is_not_a_jobs_response_blocks_publication(
 
 
 def test_the_two_workflows_a_tag_fires_are_graded_together(tmp_path: Path) -> None:
-    """
-    A `v*` tag fires `CI` and `Build artifacts`, so the expectation spans both runs and both
-    payloads must be given at once — one at a time, each is a superset failure against the other.
-    """
+    """The expectation spans both runs, so both payloads must be given at once."""
     ci = payload(tmp_path / "ci.json", COMPLETE, run_id=111)
     artifacts = payload(
         tmp_path / "artifacts.json",

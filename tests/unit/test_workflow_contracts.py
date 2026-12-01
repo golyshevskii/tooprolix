@@ -1,11 +1,8 @@
 """
 Guards for promises that live in `.github/workflows/` rather than in code.
 
-A workflow file is not documentation: it decides which commit gets built, and a wrong key in it
-fails silently — as a `cancel`, which reads as "not red" and blocks nothing. This file pins the
-workflow settings whose breakage would otherwise be invisible until a release.
-
-Run: make test
+A wrong workflow key fails silently (often as a `cancel`, which blocks nothing), so these settings
+are pinned here rather than discovered at release time.
 """
 
 from __future__ import annotations
@@ -35,8 +32,7 @@ README: Path = REPO / "README.md"
 
 CONCURRENCY_GROUP = re.compile(r"^concurrency:\n\s+group:\s*(?P<group>.+)$", re.MULTILINE)
 
-#: The steps whose shell IS the guard. The tests below execute that shell rather than
-#: re-implementing it, so a mutation to the workflow is what they grade.
+#: Steps whose shell is the guard; tests execute it rather than re-implement it.
 STALE_TREE_GUARD_STEP = "Refuse to tag a tree that is not main's"
 AGGREGATE_STEP = "Every required job must have concluded success"
 COMMIT_ASSERTION_STEP = "The gates above ran on the commit this event names"
@@ -44,9 +40,7 @@ ASSEMBLE_RELEASE_STEP = "Assemble the immutable PyPI release candidate"
 VERIFY_RELEASE_STEP = "Verify the approved PyPI release candidate"
 PYPI_PUBLISH_ACTION = "pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33"
 
-#: Every `make` target `ci.yml` ran before the eight jobs were consolidated into four. The
-#: consolidation's one real risk is dropping a gate while the run still goes green, and a job count
-#: cannot see that — only the target list can.
+#: Every `make` target `ci.yml` ran before eight jobs became four; a job count cannot see a dropped gate.
 EXPECTED_MAKE_TARGETS: frozenset[str] = frozenset(
     {"lint.check", "type", "test", "rust.fmt.check", "rust.lint", "rust.build", "rust.test", "rust.doc", "cov"}
 )
@@ -54,9 +48,8 @@ EXPECTED_MAKE_TARGETS: frozenset[str] = frozenset(
 #: An ordinary (non-release) PR's manifest: a readable version that never moves.
 VERSIONED_MANIFEST: str = '[package]\nname = "fixture"\nversion = "0.3.4"\n'
 
-#: `(tag, the merge commit that landed it on main, whether invariant A holds)`. Invariant A: the
-#: tag's tree equals that merge commit's tree. The FALSE rows are real releases that shipped a tree
-#: `main` never had.
+#: `(tag, merge commit that landed it on main, whether the tag's tree equals that commit's tree)`.
+#: The False rows are real releases that shipped a tree `main` never had.
 RELEASE_MERGES: tuple[tuple[str, str, bool], ...] = (
     ("v0.4.2", "3ee7001", True),
     ("v0.4.3", "fbe760a", False),
@@ -68,12 +61,7 @@ RELEASE_MERGES: tuple[tuple[str, str, bool], ...] = (
 
 
 def uncommented(path: Path) -> str:
-    """
-    Read a workflow with its whole-line `#` comments removed.
-
-    The comments in these files quote the very keys the tests below forbid, so a substring search
-    over the raw text would grade the prose describing a rule instead of the YAML obeying it.
-    """
+    """Read a workflow without whole-line `#` comments, which quote the very keys tests forbid."""
     return "\n".join(
         line for line in path.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#")
     )
@@ -123,10 +111,9 @@ def make_targets(job: str) -> set[str]:
 
 def step_scripts(workflow: Path, step: str) -> list[str]:
     """
-    Extract a step's `run: |` shell, so the tests EXECUTE the shipped artifact instead of matching it.
+    Extract a step's `run: |` shell, so tests execute it instead of matching tokens.
 
-    A token assertion cannot tell `!= "success"` from `== "success"`, and that inversion turns the
-    aggregate into "fail if any job passed" — measured, it left all 25 workflow tests green.
+    A token assertion cannot tell `!= "success"` from `== "success"`.
     """
     # `(?: +[^\n]*\n)*?` skips `id:`/`env:` between the name and the script; non-greedy and
     # anchored on the first `run: |`, so it cannot run past this step.
@@ -234,18 +221,15 @@ def succeeded(*jobs: str) -> dict[str, dict[str, Any]]:
 
 def evaluate(expression: str, event_name: str, ref: str, head_ref: str) -> bool:
     """
-    Evaluate a SHIPPED GitHub `if:` expression against a context.
+    Evaluate a shipped GitHub `if:` expression against a context.
 
-    Asserting the string merely contains `refs/tags/v` cannot distinguish `||` from `&&`, and
-    flipping the first `||` — which stops the tag matrix running — left every wheel assertion green.
-    The accepted subset is whitelisted below, so an expression growing a construct this cannot
-    translate fails loudly instead of being mistranslated into a passing answer.
+    Only a whitelisted subset is accepted, so an untranslatable construct fails loudly instead of
+    being mistranslated into a passing answer.
     """
     # `if: >-` is a folded scalar; YAML folds its newlines to single spaces, and so does this.
     expression = " ".join(expression.split())
 
-    # `''` in a single-quoted GitHub literal is ONE escaped apostrophe; the regex below reads it as
-    # two adjacent strings. Refused rather than mistranslated — no shipped expression uses one.
+    # `''` is one escaped apostrophe, which the regex below would read as two strings.
     assert "''" not in expression, f"escaped apostrophes are not translated: {expression!r}"
 
     context = {"github.event_name": event_name, "github.ref": ref, "github.head_ref": head_ref}
@@ -255,13 +239,8 @@ def evaluate(expression: str, event_name: str, ref: str, head_ref: str) -> bool:
         f"expression uses {used - {'startsWith', *context}}, which is not translated"
     )
 
-    # GITHUB COMPARES STRINGS CASE-INSENSITIVELY — `==`, `!=`, `startsWith`, `endsWith`, `contains`.
-    # Python does not, so translating to Python's operators was PERMISSIVELY wrong:
-    # `|| startsWith(github.ref, 'REFS/HEADS/MAIN')` runs the wheel matrix on every push to `main`
-    # in real Actions and every fixture below passed. A translator that errs towards "the gate is
-    # fine" makes a green test certify a broken gate. Case-folding both sides restores GitHub's
-    # semantics for this subset, whose only operations are equality and prefix tests. `||`/`&&`
-    # become `or`/`and`, matching GitHub's precedence and short-circuit order.
+    # GitHub compares strings case-insensitively; Python does not, so both sides are case-folded.
+    # `||`/`&&` map to `or`/`and`, which share GitHub's precedence and short-circuiting.
     translated = re.sub(r"'([^']*)'", lambda literal: repr(literal.group(1).casefold()), expression)
     translated = translated.replace("||", " or ").replace("&&", " and ")
     for name, value in context.items():
@@ -271,12 +250,7 @@ def evaluate(expression: str, event_name: str, ref: str, head_ref: str) -> bool:
 
 @contextmanager
 def checkout_of(commit: str) -> Iterator[Path]:
-    """
-    Yield a worktree whose HEAD is `commit`, so the guard reads a real repository state.
-
-    `--no-checkout`: the guard only asks git plumbing questions, so materialising files would cost
-    seconds per historical release for nothing.
-    """
+    """Yield a `--no-checkout` worktree at `commit`: the guard asks only plumbing questions."""
     with tempfile.TemporaryDirectory() as tmp:
         worktree = Path(tmp) / "release"
         subprocess.run(
@@ -302,13 +276,8 @@ def checkout_of(commit: str) -> Iterator[Path]:
 
 def test_an_artifact_build_is_only_cancelled_by_the_same_event_and_commit() -> None:
     """
-    The artifact build must belong to the COMMIT it built, not to the branch it arrived on.
-
-    Keyed on `github.ref` with `cancel-in-progress`, a later push to the same ref kills the earlier
-    run on the assumption that later means newer. On PR #37 all four artifact checks came back
-    `cancel` and the only surviving build was of the base tip, a commit that PR does not propose.
-    Keyed on event plus `github.sha`, a build can only be cancelled by another run of the same event
-    and commit. A dispatch at a tag's SHA cannot cancel the authoritative tag-push run.
+    Keyed on `github.ref`, a later push cancels an earlier commit's build. Keyed on event plus
+    `github.sha`, only a run of the same event and commit can cancel it.
     """
     matched = CONCURRENCY_GROUP.search(BUILD_ARTIFACTS.read_text(encoding="utf-8"))
     assert matched is not None, "build-artifacts.yml declares no concurrency group"
@@ -331,11 +300,7 @@ def test_an_artifact_build_is_only_cancelled_by_the_same_event_and_commit() -> N
 
 
 def test_artifacts_are_built_for_main_v_tags_and_pull_requests_and_nothing_else() -> None:
-    """
-    A bare `push:` builds every ref: the `v0.4.6` cycle ran six full artifact matrices of which at
-    most two were load-bearing. The duplicates come from the BRANCH axis — GitHub delivers a
-    branch-CREATION push for every release-plz branch. The path axis must stay unfiltered.
-    """
+    """A bare `push:` also builds every release-plz branch on creation. Paths stay unfiltered."""
     triggers = top_level_block(uncommented(BUILD_ARTIFACTS), "on")
 
     assert set(keys_at(triggers, 2)) == {"workflow_dispatch", "pull_request", "push"}, (
@@ -348,9 +313,8 @@ def test_artifacts_are_built_for_main_v_tags_and_pull_requests_and_nothing_else(
 
 def test_the_wheel_matrix_is_gated_on_release_events_and_the_sdist_is_not_gated_at_all() -> None:
     """
-    The three wheel legs cost 29 of the 32 billed minutes an ordinary PR spends on artifacts, so
-    they run only on the events that precede a tag. The sdist is ungated: it grades the README
-    transform and the archive contents, which any code change can break.
+    The wheel legs are most of the artifact cost, so they run only before a tag. The sdist grades the
+    README transform and archive contents, which any change can break.
     """
     build = jobs(uncommented(BUILD_ARTIFACTS))
     assert job_condition(build["sdist"]) is None, "the sdist must run on every event this workflow accepts"
@@ -377,19 +341,13 @@ def test_required_licence_files_are_pinned_to_lf_in_every_checkout() -> None:
 
 
 def test_the_expression_translator_refuses_an_escaped_apostrophe() -> None:
-    """
-    `'it''s'` is ONE GitHub literal containing an apostrophe; the literal regex reads it as two. A
-    silent mistranslation is the failure mode this function exists to avoid, so it stops the test.
-    """
+    """`'it''s'` is one GitHub literal; refusing beats silently reading it as two."""
     with pytest.raises(AssertionError, match="escaped apostrophes"):
         evaluate("startsWith(github.ref, 'it''s')", "push", "refs/tags/v0.4.8", "")
 
 
 def test_the_expression_translator_folds_case_on_the_context_too() -> None:
-    """
-    Case-insensitivity has two sides: with the context left unfolded, every literal-side fixture
-    below still passed. An upper-cased ref must match a lower-case prefix, and still fail another.
-    """
+    """Case-folding must apply to the context too, not only to literals."""
     assert evaluate("startsWith(github.ref, 'refs/tags/v')", "PUSH", "REFS/TAGS/V0.4.8", "") is True
     assert evaluate("github.event_name == 'push'", "PUSH", "REFS/TAGS/V0.4.8", "") is True
     assert evaluate("startsWith(github.ref, 'refs/heads/')", "PUSH", "REFS/TAGS/V0.4.8", "") is False
@@ -398,15 +356,13 @@ def test_the_expression_translator_folds_case_on_the_context_too() -> None:
 @pytest.mark.parametrize(
     ("expression", "holds"),
     [
-        # Case-insensitively: `|| startsWith(github.ref, 'REFS/HEADS/MAIN')` runs the wheel matrix
-        # on every push to main in real Actions, and every fixture below still passed.
+        # GitHub string comparison is case-insensitive.
         ("startsWith(github.ref, 'refs/tags/v')", True),
         ("startsWith(github.ref, 'REFS/TAGS/V')", True),
         ("github.event_name == 'push'", True),
         ("github.event_name == 'PUSH'", True),
         ("startsWith(github.head_ref, 'release-plz-')", False),
-        # `&&` binds tighter than `||`, as `and` does over `or`. Under the wrong grouping —
-        # `A && (B || C)` — this would be false rather than true.
+        # `&&` binds tighter than `||`; grouped as `A && (B || C)` this would be false.
         (
             "github.event_name == 'pull_request' && startsWith(github.ref, 'refs/') || startsWith(github.ref, 'refs/tags/v')",
             True,
@@ -414,10 +370,7 @@ def test_the_expression_translator_folds_case_on_the_context_too() -> None:
     ],
 )
 def test_the_expression_translator_reproduces_github_semantics(expression: str, holds: bool) -> None:
-    """
-    The translator is itself a guard, so its semantics are pinned rather than assumed: the gate
-    below is only as trustworthy as this function.
-    """
+    """The gate tests below are only as trustworthy as the translator."""
     assert evaluate(expression, event_name="push", ref="refs/tags/v0.4.8", head_ref="") is holds
 
 
@@ -434,11 +387,7 @@ def test_the_expression_translator_reproduces_github_semantics(expression: str, 
 def test_the_shipped_wheel_gate_selects_the_release_events(
     event: str, event_name: str, ref: str, head_ref: str, builds_wheels: bool
 ) -> None:
-    """
-    The gate's SEMANTICS, by evaluating the shipped expression rather than reading tokens out of it.
-    No substring assertion can check that `startsWith` on an empty `head_ref` keeps the release-plz
-    clause out of push events, nor tell `||` from `&&`.
-    """
+    """Evaluated, not token-matched: substrings cannot tell `||` from `&&` or see an empty `head_ref`."""
     gate = job_condition(jobs(uncommented(BUILD_ARTIFACTS))["wheels"])
     assert gate is not None
     expression = gate.removeprefix(">-").strip()
@@ -624,11 +573,7 @@ def test_the_release_day_readme_no_longer_claims_the_project_is_unpublished() ->
 
 
 def test_ordinary_ci_runs_on_the_exact_v_tag() -> None:
-    """
-    Publication uploads from a `v*` tag; before this, five tags produced five runs and every one was
-    `Build artifacts`. The release PR's CI does not stand in for it — `pull_request` checks out
-    `refs/pull/N/merge`, tree `3a1f67fd` for `v0.4.6`, while the tag's was `5d0ceefb`.
-    """
+    """The release PR's CI grades `refs/pull/N/merge`, whose tree can differ from the tag's."""
     triggers = top_level_block(uncommented(CI), "on")
     push = top_level_block(triggers.replace("  push:", "push:"), "push")
 
@@ -640,18 +585,16 @@ def test_ordinary_ci_runs_on_the_exact_v_tag() -> None:
 
 def test_ci_reports_the_four_work_jobs_and_one_aggregate() -> None:
     """
-    A required check name that stops reporting stays required forever, so the names are pinned here.
-    Protection requires `ci-required`, so changing that name needs an atomic rules migration.
+    A required check that stops reporting stays required forever. Renaming `ci-required` needs an
+    atomic branch-protection migration.
     """
     assert set(jobs(uncommented(CI))) == {"ci-python", "ci-rust", "cargo-doc", "coverage", "ci-required"}
 
 
 def test_the_aggregate_is_unconditional_and_covers_every_required_job() -> None:
     """
-    Without `if: always()` the aggregate is itself skipped the moment a needed job does not succeed,
-    and protection accepts a skipped required job. `always()` makes the aggregate turn that result
-    into a real failure. `coverage` is outside `needs:` deliberately: it protects the measuring
-    instrument, not the shipped artifact.
+    Without `always()` the aggregate is skipped when a needed job fails, and protection accepts a
+    skipped check. `coverage` is outside `needs:` on purpose: it guards the instrument, not the artifact.
     """
     aggregate = jobs(uncommented(CI))["ci-required"]
 
@@ -669,11 +612,7 @@ def test_the_shipped_aggregate_passes_only_a_wholly_successful_run() -> None:
 
 @pytest.mark.parametrize("result", ["failure", "cancelled", "skipped", "neutral"])
 def test_the_shipped_aggregate_refuses_any_result_that_is_not_success(result: str) -> None:
-    """
-    Only `success` passes. `cancelled` and `skipped` are the ones that matter: reading them as "not
-    failed" is how PR #37's four cancelled artifact checks looked green. Executed, not matched — no
-    token assertion can tell `!= "success"` from `== "success"`.
-    """
+    """`cancelled` and `skipped` are not "not failed"."""
     needs = succeeded("ci-python", "ci-rust", "cargo-doc")
     needs["ci-rust"]["result"] = result
 
@@ -681,30 +620,20 @@ def test_the_shipped_aggregate_refuses_any_result_that_is_not_success(result: st
 
 
 def test_the_shipped_aggregate_refuses_an_empty_needs_list() -> None:
-    """
-    Deleting `needs:` would leave a job reporting success unconditionally, and a required check that
-    grades nothing is worse than none, because it is counted.
-    """
+    """A required check that grades nothing is worse than none, because it is counted."""
     assert run_aggregate({}).returncode == 1
 
 
 @pytest.mark.parametrize("workflow", [CI, BUILD_ARTIFACTS])
 def test_every_job_that_checks_out_proves_which_commit_it_graded(workflow: Path) -> None:
     """
-    The binding must reach the ARTIFACT workflow, where the publishable binaries are built: point
-    its checkout at `ref: main` and every leg builds the wrong tree while every REST job still
-    self-reports `head_sha=<tag>`. An aggregate cannot cover it — `needs:` does not cross workflows
-    and job outputs are not returned by the jobs REST endpoint.
-
-    LAST STEP, not first: recorded right after the checkout, a second checkout inserted afterwards
-    would change what the gates graded while the record stayed correct.
+    A job's REST `head_sha` is a self-report; only the job can prove what it checked out. Last step,
+    not first, so a later checkout cannot change what the gates graded.
     """
     for name, job in jobs(uncommented(workflow)).items():
         if "actions/checkout@" not in job:
             continue
-        # EVERY step, named or not. Matching `- name:` lines made "last" mean "last NAMED", and a
-        # bare `- run: git checkout main` after the assertion is the exact window it exists to
-        # close — measured: with one appended, this test still passed.
+        # Every step, named or not: a bare `- run: git checkout main` must not slip in after it.
         steps = re.findall(r"^ {6}- (\S.*)$", job, re.MULTILINE)
         assert steps[-1] == f"name: {COMMIT_ASSERTION_STEP}", (
             f"{name}'s last step is {steps[-1]!r}, so something can run after its checkout is graded"
@@ -712,23 +641,16 @@ def test_every_job_that_checks_out_proves_which_commit_it_graded(workflow: Path)
 
 
 def test_the_commit_assertion_is_one_script_and_not_seven_drifting_copies() -> None:
-    """
-    Seven jobs carry it, and the per-job test above checks placement, not content — so a fix applied
-    to one copy and not the others would leave a hole nothing else sees.
-    """
+    """The placement test above does not compare content, so copies could drift."""
     copies = step_scripts(CI, COMMIT_ASSERTION_STEP) + step_scripts(BUILD_ARTIFACTS, COMMIT_ASSERTION_STEP)
 
     assert len(copies) == 7, f"expected the assertion in all seven checkout-carrying jobs, found {len(copies)}"
-    # Stripped: the extractor swallows the blank line that separates a step from the next block, so
-    # a copy at the end of a job differs from one in the middle by trailing whitespace alone.
+    # Stripped: a copy at the end of a job differs from a mid-job one only by trailing whitespace.
     assert len({copy.strip() for copy in copies}) == 1, "the copies have drifted apart"
 
 
 def test_the_shipped_commit_assertion_accepts_only_the_commit_the_event_names() -> None:
-    """
-    Executed in a real checkout against the shipped shell: a job that graded another commit must go
-    red, and so must one whose event names nothing, rather than mismatching an empty string by luck.
-    """
+    """An empty event SHA must fail too, not mismatch by luck."""
     with checkout_of("bb327cc") as worktree:
         graded = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=worktree, capture_output=True, text=True, check=True
@@ -740,11 +662,7 @@ def test_the_shipped_commit_assertion_accepts_only_the_commit_the_event_names() 
 
 
 def test_only_the_aggregate_carries_a_job_condition() -> None:
-    """
-    The current aggregate rejects every skipped dependency, so no work job is conditional yet. The
-    path classifier that would define legitimate skips is deferred. The aggregate is the only job
-    allowed a condition, and `always()` can only ever add work.
-    """
+    """The aggregate rejects every skipped dependency, so no work job may be conditional."""
     conditional = {name: job_condition(job) for name, job in jobs(uncommented(CI)).items() if job_condition(job)}
     assert conditional == {"ci-required": "always()"}, conditional
 
@@ -765,20 +683,12 @@ def test_ci_explains_the_two_different_skipped_check_semantics() -> None:
 
 @pytest.mark.parametrize("workflow", [CI, BUILD_ARTIFACTS])
 def test_no_workflow_selects_jobs_by_changed_path(workflow: Path) -> None:
-    """
-    The old five-file allowlist on `build-artifacts.yml` skipped a README-only change — precisely
-    the change that breaks the README transformer. A longer allowlist only moves the boundary: the
-    next file nobody thought of has the same effect, and nothing tells you the list is short.
-    """
+    """A path allowlist always misses some file that matters (once, README.md)."""
     offending = re.findall(r"^\s*paths(?:-ignore)?:.*$", uncommented(workflow), re.MULTILINE)
     assert offending == [], f"{workflow.name} filters by path: {offending}"
 
 
 def test_every_make_target_that_ran_before_the_consolidation_still_runs() -> None:
-    """
-    Consolidating eight jobs into four is a green-to-green refactor, the shape that can silently
-    delete a gate: fewer red Xs looks like progress and the job count cannot see it.
-    """
     ran = set().union(*(make_targets(job) for job in jobs(uncommented(CI)).values()))
     assert ran == EXPECTED_MAKE_TARGETS, (
         f"missing {EXPECTED_MAKE_TARGETS - ran}, unexpected {ran - EXPECTED_MAKE_TARGETS}"
@@ -802,13 +712,8 @@ def test_contributing_names_the_job_that_actually_runs_each_documented_gate() ->
 
 def test_every_job_that_runs_the_python_tests_checks_out_the_full_history() -> None:
     """
-    `corpus/classification.py` resolves the commit each measurement names with `git cat-file`, and
-    a shallow checkout fails that lookup on a commit that genuinely exists: 16 tests go red for an
-    environment reason. NOT fixed by passing the check when the repository is shallow — that guard
-    would be disabled by the checkout depth of whoever ran it.
-
-    EVERY job running those tests needs it; `coverage` does too, and went red for the same reason
-    after the first job was fixed alone. This asks which jobs run them rather than naming them.
+    `corpus/classification.py` resolves measured commits with `git cat-file`, which fails on a
+    shallow checkout. Skipping when shallow would let the checkout depth disable the check.
     """
     for name, job in jobs(uncommented(CI)).items():
         if make_targets(job) & {"test", "cov"}:
@@ -816,12 +721,7 @@ def test_every_job_that_runs_the_python_tests_checks_out_the_full_history() -> N
 
 
 def test_the_job_that_runs_the_rust_tests_installs_uv() -> None:
-    """
-    Two Rust tests SHELL OUT to `uv`, unrelated to the deleted pyo3 boundary. Removing the uv setup
-    was reasoned from the build ("nothing compiles against an interpreter") and went red on PR #34
-    with `Os { code: 2, kind: NotFound }`. The rule is "does anything it EXECUTES shell out to uv?",
-    so the requirement is derived from the Rust sources rather than from a job name.
-    """
+    """Some Rust tests shell out to `uv`; derived from the sources, not from a job name."""
     shelling_out = [
         path.name
         for path in sorted((REPO / "tests").glob("*.rs"))
@@ -835,29 +735,17 @@ def test_the_job_that_runs_the_rust_tests_installs_uv() -> None:
 
 
 def test_no_ci_job_may_write_a_snapshot() -> None:
-    """
-    An insta snapshot that is NEW or CHANGED must FAIL the job, never be written. Without
-    `INSTA_UPDATE: "no"` insta stores a `.snap.new` beside the source, which is one `git add .` away
-    from an unreviewed snapshot committed as intent.
-    """
+    """Without `INSTA_UPDATE: "no"` insta writes `.snap.new`, one `git add .` from being committed."""
     for name, job in jobs(uncommented(CI)).items():
         if make_targets(job) & {"rust.test", "cov"}:
             assert 'INSTA_UPDATE: "no"' in job, f"{name} runs the snapshot tests and may rewrite them"
 
 
 def test_the_consolidation_kept_every_hardening_setting() -> None:
-    """
-    Four jobs' worth of steps were merged into two, and each of these settings is one line a merge
-    can drop while the run stays green: an unpinned action is a supply-chain hole, a persisted
-    credential outlives the checkout in `.git/config`, and a cache written from every branch lets a
-    PR poison the entry `main` reads.
-    """
+    """Each of these is one line a job merge can drop while the run stays green."""
     text = uncommented(CI)
 
-    # NOT anchored with `$`: every shipped `uses:` line carries a trailing ` # v7.0.1`, which
-    # `uncommented()` does not strip, so an anchored pattern matched zero of the 11 actions and
-    # `unpinned` was unconditionally empty. Measured: all four checkout pins replaced with
-    # `@v7 # v7.0.1` and this test still reported `1 passed`.
+    # Not anchored with `$`: `uses:` lines carry a trailing ` # v7.0.1` that `uncommented()` keeps.
     used = re.findall(r"^\s+uses:\s+(\S+)", text, re.MULTILINE)
     assert len(used) >= 11, f"only {len(used)} `uses:` lines found — the matcher has stopped seeing them"
     unpinned = [ref for ref in used if not re.search(r"@[0-9a-f]{40}$", ref)]
@@ -872,14 +760,9 @@ def test_the_consolidation_kept_every_hardening_setting() -> None:
 
 def test_the_expected_tag_job_manifest_names_every_ci_job() -> None:
     """
-    Graded by SET EQUALITY over `(workflow name, job name)` pairs, so a job added to `ci.yml` and
-    not here turns every future release red at the tag. This moves that discovery to the PR.
-
-    Read with the SHIPPED parser: a duplicate reader cannot see a `[workflow]` header going missing,
-    which silently reassigns four artifact jobs to `CI` — measured, it left this test green.
-
-    Only `ci.yml`'s names are checked from this direction; the wheel legs are matrix-expanded, so
-    their reported names are not readable out of the YAML.
+    A job missing here would fail every release at the tag; this catches it at the PR. Read with the
+    shipped parser so a lost `[workflow]` header shows. Wheel legs are matrix-expanded, so only
+    `ci.yml` names are read from YAML.
     """
     expected = read_manifest(REPO / ".github" / "expected-tag-jobs.txt")
 
@@ -916,10 +799,7 @@ def test_the_release_day_runbook_checks_preapproval_jobs_before_approval_and_pub
 
 
 def test_the_release_job_checks_the_tree_before_release_plz_can_tag() -> None:
-    """
-    A guard that runs after the tagging action has nothing left to refuse: the tag is not a proposal
-    and deleting one is a published-artifact problem, not a CI one.
-    """
+    """After the tag exists there is nothing left to refuse."""
     release = jobs(uncommented(RELEASE_PLZ))["release"]
 
     assert STALE_TREE_GUARD_STEP in release, "the release job tags with no tree check at all"
@@ -929,12 +809,7 @@ def test_the_release_job_checks_the_tree_before_release_plz_can_tag() -> None:
 
 
 def test_the_release_pr_is_opened_from_the_current_main_tip() -> None:
-    """
-    The staleness is created here, not at tag time: a `release-pr` run queued behind another checks
-    out the SHA of the push that triggered it and forks from that older tip. For `v0.4.6` the branch
-    was created at `0e1b710` while `main` was already `e9af7ed`. Configuration is not a guard, but
-    it is what stops the guard in the `release` job from having to fire.
-    """
+    """A queued `release-pr` run would otherwise fork from its triggering push's older tip."""
     release_pr = jobs(uncommented(RELEASE_PLZ))["release-pr"]
     assert re.search(r"^\s+ref: main$", release_pr, re.MULTILINE), "the release PR may fork from a stale main tip"
 
@@ -942,13 +817,8 @@ def test_the_release_pr_is_opened_from_the_current_main_tip() -> None:
 @pytest.mark.parametrize(("tag", "merge", "holds"), RELEASE_MERGES)
 def test_the_guard_reproduces_every_historical_release(tag: str, merge: str, holds: bool) -> None:
     """
-    Graded against the six releases this repository has actually cut. Invariant A holds for
-    `v0.4.2`, `v0.4.4` and `v0.4.7` and fails for `v0.4.3`, `v0.4.5` and `v0.4.6`, where the tag
-    shipped a tree `main` never had — `v0.4.6` misses PR #48 entirely, six files and +88/-83. A
-    guard that passes all six would prove nothing, which is why the FALSE rows are here.
-
-    It is NOT an ancestry claim: with a merge-commit release the tag target is an ancestor of `main`
-    on every release, good and bad alike.
+    Real releases, including the ones that shipped a tree `main` never had. Not an ancestry check:
+    with merge-commit releases the tag target is always an ancestor of `main`.
     """
     with checkout_of(merge) as worktree:
         result = run_guard(worktree)
@@ -960,10 +830,8 @@ def test_the_guard_reproduces_every_historical_release(tag: str, merge: str, hol
 
 def a_merge_that_is_not_a_release(root: Path, *, manifest: str | None, release_manifest: str | None = None) -> Path:
     """
-    Fork at A, `main` advances to B, land the PR as a merge commit.
-
-    `HEAD^{tree}` then holds both changes and `HEAD^2^{tree}` lacks B, so the trees differ exactly
-    as a stale release's do — while release-plz, with `release_always = false`, would tag nothing.
+    Fork at A, `main` advances to B, land the PR as a merge commit: the trees differ as a stale
+    release's do, yet release-plz would tag nothing.
     """
     repo = root / "repo"
     repo.mkdir()
@@ -977,15 +845,13 @@ def a_merge_that_is_not_a_release(root: Path, *, manifest: str | None, release_m
     git("config", "user.name", "fixture")
     (repo / "base.txt").write_text("base\n", encoding="utf-8")
     if manifest is not None:
-        # The guard identifies a release from the version in Cargo.toml, not from the commit
-        # subject, so the fixture carries one and never bumps it — an ordinary PR's shape.
+        # The guard spots a release by a Cargo.toml version change; this one never moves.
         (repo / "Cargo.toml").write_text(manifest, encoding="utf-8")
     git("add", "-A")
     git("commit", "-qm", "chore: base")
     git("checkout", "-qb", "feature")
     (repo / "feature.txt").write_text("feature\n", encoding="utf-8")
     if release_manifest is not None:
-        # Makes the branch commit a genuine RELEASE commit: the package version really moves.
         (repo / "Cargo.toml").write_text(release_manifest, encoding="utf-8")
     git("add", "-A")
     git("commit", "-qm", "feat: the feature this PR proposes")
@@ -1003,10 +869,8 @@ def a_merge_that_is_not_a_release(root: Path, *, manifest: str | None, release_m
 
 def test_a_non_release_merge_does_not_redden_main(tmp_path: Path) -> None:
     """
-    The guard must refuse RELEASES, not refuse MERGES: comparing unconditionally paints `main` red
-    for every merge-commit PR, none of which release-plz would have tagged. The release is
-    identified from the version in `Cargo.toml` — what release-plz acts on — rather than from a
-    commit subject it owns and could reword.
+    Refuse releases, not merges. A release is a `Cargo.toml` version change, not a commit subject
+    release-plz could reword.
     """
     result = run_guard(a_merge_that_is_not_a_release(tmp_path, manifest=VERSIONED_MANIFEST))
 
@@ -1017,19 +881,14 @@ def test_a_non_release_merge_does_not_redden_main(tmp_path: Path) -> None:
     ("manifest", "shape"),
     [
         (None, "no Cargo.toml at all"),
-        # A manifest that EXISTS and declares no readable `version` is the case `set -o pipefail`
-        # does NOT catch: `git show` succeeds and `sed` simply prints nothing. Measured — with the
-        # emptiness check deleted, the missing-file fixture alone still went red and proved nothing.
+        # `pipefail` misses this: `git show` succeeds and `sed` prints nothing.
         ('[package]\nname = "fixture"\nversion.workspace = true\n', "a version this guard cannot read"),
     ],
 )
 def test_a_merge_whose_package_version_cannot_be_read_is_refused(
     tmp_path: Path, manifest: str | None, shape: str
 ) -> None:
-    """
-    The classification itself must fail CLOSED: "I could not tell whether this is a release" has to
-    mean refuse, never "not a release, so nothing to check".
-    """
+    """Failing to classify a merge must refuse, never pass it as "not a release"."""
     result = run_guard(a_merge_that_is_not_a_release(tmp_path, manifest=manifest))
 
     assert result.returncode != 0, f"{shape} passed:\n{result.stdout}{result.stderr}"
@@ -1038,15 +897,8 @@ def test_a_merge_whose_package_version_cannot_be_read_is_refused(
 
 def test_an_ambiguous_package_version_is_refused(tmp_path: Path) -> None:
     """
-    The fail-open the lexical read had: a decoy `version = "…"` above `[package]`. The fixture is a
-    GENUINE release — version 0.3.4 -> 0.4.0, tree stale — carrying a `[workspace.package]` table
-    whose version never changes. Reading the first match graded 9.9.9 on both sides and skipped the
-    tree comparison: measured, exit 0 with `OK: … leaves the package version at 9.9.9`.
-
-    THE DIAGNOSIS IS ASSERTED, NOT ONLY THE EXIT CODE. This fixture's tree is also stale, so with
-    the ambiguity refusal disabled the guard still reaches the TREE comparison and exits 1 anyway —
-    measured, the exit-code-only version of this test reported `1 passed`. Only this guard can
-    produce the counts in the message.
+    A decoy `[workspace.package]` version above `[package]` must not be read as the package version.
+    The message is asserted because the stale tree would fail the guard anyway.
     """
     decoy = '[workspace.package]\nversion = "9.9.9"\n\n[package]\nname = "fixture"\nversion = "0.3.4"\n'
     released = decoy.replace('version = "0.3.4"', 'version = "0.4.0"')
@@ -1060,10 +912,7 @@ def test_an_ambiguous_package_version_is_refused(tmp_path: Path) -> None:
 
 
 def test_the_guard_fails_when_it_cannot_resolve_what_it_is_grading(tmp_path: Path) -> None:
-    """
-    The first version of this verifier ignored git's exit status, so two unresolvable refs produced
-    two empty strings, compared EQUAL, and it printed `OK` — certifying objects that do not exist.
-    """
+    """Two unresolvable refs yield two equal empty strings unless git's exit status is checked."""
     result = run_guard(tmp_path)
 
     assert result.returncode != 0, f"the guard passed outside a repository:\n{result.stdout}{result.stderr}"

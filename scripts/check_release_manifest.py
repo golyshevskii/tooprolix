@@ -14,7 +14,6 @@ class ManifestError(AssertionError):
 
 
 def expected_filenames(version: str) -> tuple[str, ...]:
-    """Return the only four distribution filenames supported for one version."""
     if not version or "/" in version or "\\" in version or version in {".", ".."}:
         raise ManifestError(f"unsafe version {version!r}")
     return (
@@ -38,7 +37,6 @@ def digest(path: Path) -> str:
 
 
 def verify(manifest: Path, directory: Path, version: str) -> None:
-    """Fail unless the manifest and directory describe the exact same supported release."""
     try:
         lines = manifest.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeError) as error:

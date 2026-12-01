@@ -1,32 +1,15 @@
 """
 Draw the annotation sample of `TPX003` clusters and print it with the prose to be judged.
 
-The precision figure the sample produces means nothing without the two decisions below, so this
-script owns both:
+* Near clusters only, by default: a cluster whose weakest edge is 1.0 holds identical text and
+  says nothing about the 0.75 near threshold. `weakest < 1.0` is conservative: a near edge scoring
+  exactly 1.0 counts as exact. `--population exact|all` reaches the rest, and the population used
+  is printed in the sample's heading.
+* Round-robin over repositories: a global prefix over `(repo, path, line)` never leaves `OpenHands`.
 
-* **Near clusters only, by default.** A cluster whose weakest edge is exactly 1.0 holds
-  definitionally identical text; asking whether one of two identical explanations should be merged
-  says nothing about a detector tuned around a 0.75 Jaccard threshold. `weakest_score < 1.0` is the
-  only operational signal available — `Cluster` carries no provenance field — and it is
-  *conservative*: a near edge that happens to score exactly 1.0 is counted as exact and dropped.
-  Measured on the runs in `corpus/runs/`, the population is large enough that the conservatism costs
-  nothing.
-
-  **This is a default, not a ceiling.** `--population exact|all` exists because the exact clusters
-  need measuring too — measured 2026-08-01 on `corpus/runs/` at `7757b20`, they are **456 of 619**
-  (they were 457 of 617 at `v0.4.0`; the runs moved after that tag, the shape did not). The
-  population actually used is printed
-  in the sample's own heading, so a number can never be read under the wrong one.
-* **Round-robin over repositories.** A global prefix over `(repo, path, line)` in ASCII order lies
-  entirely inside `OpenHands` and never reaches `langgraph` or `pydantic`.
-
-Input is `corpus/runs/<repo>.json`, written by `corpus/run_all.sh`. Output is Markdown on stdout:
-one section per cluster, with every member's source lines quoted, ready to be annotated in
-`corpus/annotations.md`. The verdict column is left blank on purpose — this script selects and
-displays, it does not judge.
-
-Stdlib only, like `corpus/measure.py`, so the sample cannot move because a dependency resolved
-differently.
+Input is `corpus/runs/<repo>.json` from `corpus/run_all.sh`. Output is Markdown on stdout, one
+section per cluster with every member's source quoted and the verdict left blank for
+`corpus/annotations.md`. Stdlib only, like `corpus/measure.py`.
 
 Usage:
     CORPUS_ROOT=/somewhere/outside uv run python3 corpus/sample_clusters.py [--per-repo 4]
@@ -79,15 +62,8 @@ def validate_run(name: str, report: Mapping[str, Any]) -> None:
     """
     Refuse a run document that is not shaped like one, naming the file.
 
-    **The container, not one more key.** A previous round made a missing `weakest` fatal, and the
-    document around it was left unvalidated — so renaming the top-level `findings` to `findings_v2`
-    dropped the sampled population from **586 to 501** and made `07-klavis` vanish entirely, with no
-    error, no warning and no exit code. Hardening the key that was exploited leaves its container
-    open, and that is the shape this epic keeps rediscovering.
-
-    Unknown top-level keys are refused rather than ignored: a document carrying `findings_v2`
-    alongside nothing else is exactly the forgery this guards, and silently tolerating unknown keys
-    is what let it through.
+    Unknown top-level keys are refused too: a renamed `findings` would otherwise drop findings from
+    the sample silently.
 
     # Raises
     `MalformedRun`, naming `name` and the offending root type or key.
@@ -158,24 +134,15 @@ def tpx003_clusters(repo: str, report: Mapping[str, Any], population: Population
     """
     Return the `TPX003` findings of `report` in `population`, ordered by address.
 
-    Findings whose `code` is not `TPX003` are volume findings and are not in this population at all.
-    A `TPX003` finding without a readable `weakest`, however, is a **hard error**: see below.
+    Other codes are volume findings and are skipped.
 
     # Raises
 
-    `ValueError` if `population` is not one of [`POPULATIONS`]. Falling back to the `near` default
-    would report a near-only number under an `exact` heading, which is the single failure mode the
-    exact population was added to prevent — so the guard fails closed.
+    `ValueError` if `population` is not one of [`POPULATIONS`]; falling back to `near` would report a
+    near-only number under another heading.
 
-    `MalformedFinding` if a `TPX003` finding has invalid similarity, members or coordinates.
-    Validation precedes population selection so a malformed finding cannot hide in another pool.
-
-    **This used to be `if weakest is None: continue`, and that is a guard a rename switches
-    off.** Measured on a copy of the corpus: renaming `weakest` to `weakest_v2` on six findings
-    dropped the sampled population from 618 to 612 with no error, no warning and no exit code — the
-    clusters simply stopped existing, and every rate computed from them would have been quietly
-    taken over a smaller denominator. A check that skips what it cannot interpret is a check that
-    can be disabled by editing a key, so it now names the address and stops.
+    `MalformedFinding` if a `TPX003` finding has invalid similarity, members or coordinates. It is
+    never skipped, and validation precedes population selection, so it cannot hide in another pool.
     """
     if population not in POPULATIONS:
         raise ValueError(f"unknown population {population!r}; expected one of {', '.join(POPULATIONS)}")
@@ -225,17 +192,12 @@ def round_robin(
     """
     Return the first `per_repo` clusters of each repository, repositories interleaved by name.
 
-    Interleaving rather than concatenating matters for reading, not for the set: a reviewer who
-    stops early has still seen every repository.
-
-    `limit` truncates the **interleaved** sequence, never the individual pools. That distinction is
-    the rule, not an implementation detail: cutting each pool first is the single-repository prefix
-    this function exists to avoid, wearing a different name.
+    Interleaving means a reviewer who stops early has still seen every repository. `limit` truncates
+    the interleaved sequence, never the individual pools: cutting pools first is the
+    single-repository prefix this function exists to avoid.
 
     # Raises
     `SampleTooSmall` if fewer than `minimum` clusters come out, counted after `limit` is applied.
-    Pools smaller than `per_repo` shrink the sample silently, and AC1's "at least 20 findings" would
-    then live only in prose with no red path in the tool that draws it.
     """
     ordered = sorted(pools)
     sampled: list[Cluster] = []

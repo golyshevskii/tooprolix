@@ -1,23 +1,9 @@
 """
 Grade a built wheel or sdist by opening it, not by re-reading the configuration that produced it.
 
-**This exists because three acceptance criteria were true only because somebody looked once.**
-AC3 (MIT metadata, physical project/third-party licence files, `docs/` in the sdist) and AC8 (the
-shipped description is the *transformed* README) were verified by hand and written into a report, and nothing in the
-repository asserted any of it. `twine check --strict` validates the METADATA envelope and the
-description's markup; it never asks what the licence says or which file the description came from.
-
-Measured 2026-07-31, all three exploits green under every gate that existed:
-
-  * `license-files = []` in `pyproject.toml` -> a wheel with **no** `License-File` header and **no**
-    `LICENSE` inside it. `twine check --strict`: PASSED. `install-smoke.sh`: OK.
-    The obvious exploit, *deleting* `license-files`, does NOT reproduce — maturin 1.14.1 finds
-    `LICENSE` on its own. The empty list is what actually strips it, which is precisely why the
-    check has to grade the archive rather than trust a key's presence in a manifest.
-  * `exclude = ["corpus/", "docs/"]` in `Cargo.toml` -> an sdist with 0 files under `docs/`.
-    `twine check --strict`: PASSED.
-  * an inline `readme = {text = "..."}` -> `scripts/transform_readme.py` still verifies README.md
-    happily while a completely different description ships.
+`twine check --strict` validates the metadata envelope and markup only; it never checks the licence
+files, `docs/` in the sdist, or which file the description came from. Each of those once broke with
+every other gate green (e.g. `license-files = []` strips `LICENSE`; deleting the key does not).
 
 Usage, once per built artifact, after the README has been transformed and before anything is
 uploaded:
@@ -35,16 +21,15 @@ import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 
-#: Metadata the project promises and PyPI shows. PEP 639 spellings, which is what maturin emits.
+#: PEP 639 spellings, as maturin emits them.
 #: `Requires-Python` is the distribution floor, not `MIN_INTERPRETER`; test_measure.py keeps them apart.
 REQUIRED_HEADERS: dict[str, str] = {"License-Expression": "MIT", "Requires-Python": ">=3.11"}
 
 #: PEP 639 paths that must be declared and physically present in both distribution archives.
 REQUIRED_LICENSE_FILES: tuple[str, ...] = ("LICENSE", "THIRD-PARTY-LICENSES.html")
 
-#: Documents `README.md` links to that must travel with the source. The README's own links are
-#: rewritten to GitHub URLs for the project page, so the sdist is the only place a consumer without
-#: network access can read them.
+#: Documents `README.md` links to. The shipped README points at GitHub URLs, so the sdist is the
+#: only offline copy.
 REQUIRED_SDIST_DOCUMENTS: tuple[str, ...] = ("docs/cli-contract.md", "docs/rules-and-configuration.md")
 
 
@@ -56,20 +41,9 @@ def tag_set(compressed: str) -> frozenset[str]:
     """
     Expand a PEP 425 compressed tag set into every `{python}-{abi}-{platform}` triple it names.
 
-    **The two representations differ by construction, and comparing them as strings was the bug
-    this replaced.** A wheel's FILENAME carries the compressed set — platforms joined with `.` —
-    while `.dist-info/WHEEL` carries one `Tag:` line per tag. Joining those lines with any separator
-    and comparing strings fails on every multi-tag wheel, which is what run 30613111390 showed on
-    the linux leg:
-
-        FAIL: the archive declares 'py3-none-manylinux_2_17_x86_64+py3-none-manylinux2014_x86_64',
-              the matrix promises 'py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64'
-
-    macOS and Windows wheels are single-tag, so both stayed green and only CI could find it.
-    Normalising to a set makes the representation stop being part of the question.
-
-    Each component may itself be a `.`-joined list, and the expansion is their CROSS PRODUCT rather
-    than a zip: `cp39.cp310-abi3-linux_x86_64` names four tags, not two.
+    A wheel's filename carries the compressed form while `.dist-info/WHEEL` has one `Tag:` line per
+    tag, so only sets compare correctly on multi-tag (linux) wheels. The expansion is a cross
+    product, not a zip: `cp39.cp310-abi3-linux_x86_64` names four tags, not two.
     """
     try:
         pythons, abis, platforms = compressed.split("-")
@@ -151,13 +125,10 @@ def _member_bytes(path: Path, member: str) -> bytes:
 
 def _normalise(text: str) -> str:
     """
-    Return `text` with line endings flattened and surrounding blank space removed.
+    Flatten line endings and strip surrounding blank space; nothing else is normalised.
 
-    **The one deliberate exception to "byte-identical", named because that was the promise.** Git
-    checks out CRLF on the Windows runner, so the description maturin embedded was byte-different
-    from the README on disk while being the same text — measured in run 30613111390:
-    `4927 vs 4827 characters` on a 99-line file, i.e. one carriage return per line plus the
-    payload's trailing newline. Nothing else is normalised: a difference in TEXT still fails.
+    The Windows runner checks out CRLF, so the embedded description differs from the README
+    byte-wise while being the same text.
     """
     return text.replace("\r\n", "\n").replace("\r", "\n").strip()
 
@@ -172,10 +143,8 @@ def _problems(path: Path, readme: Path, expect_tag: str | None) -> Iterator[str]
     for defect in message.defects:
         yield f"the metadata did not parse cleanly: {type(defect).__name__}"
 
-    # AC2. `expect_tag` comes from the matrix, so it is fixed independently of whatever the build
-    # produced; the archive and the filename are then both required to agree with it and therefore
-    # with each other. The in-archive read is the one a resolver honours — a filename is a label
-    # anybody can type — and the filename read is what catches a rename.
+    # `expect_tag` comes from the matrix, independent of the build. Resolvers read the in-archive
+    # tags; the filename check catches a rename.
     if expect_tag is not None and is_wheel:
         promised = tag_set(expect_tag)
         for source, actual in (("archive", _tags_inside(path)), ("filename", _tags_from_filename(path))):
@@ -188,8 +157,7 @@ def _problems(path: Path, readme: Path, expect_tag: str | None) -> Iterator[str]
         if actual != [expected]:
             yield f"{header}: expected exactly one {expected!r}, archive says {actual!r}"
 
-    # The header is the claim; the archive member is the fact. EVERY declared licence file is graded,
-    # by its declared PATH — which subsumes the old basename-only `LICENSE` check, now deleted.
+    # The header is the claim; the archive member is the fact. Every declared file is graded by path.
     declared_license_files = message.get_all("License-File") or []
     for required in REQUIRED_LICENSE_FILES:
         if required not in declared_license_files:
@@ -208,12 +176,8 @@ def _problems(path: Path, readme: Path, expect_tag: str | None) -> Iterator[str]
             if not any(n.endswith(f"/{document}") for n in names):
                 yield f"{document} is missing from the sdist"
 
-    # AC8, and the object graded is the ARCHIVE's description rather than the file on disk. The
-    # transformer verifies README.md; that says nothing about what maturin actually embedded, and
-    # `readme = {text = "..."}` would ship something else while every other check stayed green.
-    #
-    # `decode=True` and an explicit utf-8: `get_payload()` alone mangles the em-dashes and the
-    # comparison then measures the probe rather than the artifact.
+    # Grade the archive's description, not README.md: `readme = {text = "..."}` would ship something else.
+    # `decode=True` plus explicit utf-8: bare `get_payload()` mangles em-dashes.
     payload = message.get_payload(decode=True)
     shipped = payload.decode("utf-8") if isinstance(payload, bytes) else str(message.get_payload())
     wanted = readme.read_text(encoding="utf-8")

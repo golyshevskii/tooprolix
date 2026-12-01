@@ -1,22 +1,9 @@
 """
 Guards for `corpus/bench.py`, the AC3 benchmark harness.
 
-The harness this replaces lived as a heredoc in `corpus/REPORT.md` and ran every invocation with
-`check=False`, discarding the exit code, stdout and stderr. Review executed it against an
-**always-failing binary** and got a green **5.356 ms "benchmark"** — the release gate for
-"< 5 s on ~100k lines" measuring nothing while looking green, which the epic's verification policy
-calls RED, not green.
-
-So the one thing worth testing here is that a run which did not measure anything **stops the
-benchmark** instead of being timed. Three ways a run can fail to measure, one test each:
-
-  1. the binary exits with a code that is not the expected one (a crash, or exit 2 meaning the tree
-     could not be read);
-  2. the binary produces no findings at all, so the median describes an empty output — the same
-     "passed because the output was empty" class;
-  3. the binary is not there.
-
-Run: make test
+A run that measured nothing (unexpected exit code, no output, missing binary) must stop the
+benchmark instead of being timed: the harness this replaced reported a green 5.356 ms on an
+always-failing binary.
 """
 
 from __future__ import annotations
@@ -30,9 +17,7 @@ import pytest
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[2]
 
-#: The three things that run the shipped binary over the corpus. `run_all.sh` produces the
-#: artifacts, `determinism_check.sh` re-runs them, `bench.py` times them — so a substituted binary
-#: has to reach all three or the substitution proves nothing about the third.
+#: The shell runners; a substituted binary must reach them as well as `bench.py`.
 CORPUS_RUNNERS: tuple[Path, ...] = (REPO_ROOT / "corpus/run_all.sh", REPO_ROOT / "corpus/determinism_check.sh")
 
 
@@ -57,7 +42,6 @@ class TestARunThatDidNotMeasureIsFatal:
             bench.time_run(binary, "root", expect_exit=1)
 
     def test_an_always_failing_binary_aborts(self, tmp_path: Path) -> None:
-        """The exact mutation review executed: a binary that only fails, timed at 5.356 ms."""
         binary = fake(tmp_path, "false", "exit 127")
         with pytest.raises(RuntimeError, match="exit 127"):
             bench.time_run(binary, "root", expect_exit=1)
@@ -79,19 +63,10 @@ class TestTheBenchmarkStopsWhenARunFails:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """
-        The five tests above pin `time_run`; this one pins `main`.
+        Pins `main`, not `time_run`: replacing `return 1` with `continue` must turn this red.
 
-        Review re-armed the original defect by changing `main`'s `return 1` to `continue`: every
-        `time_run` test stayed green and the benchmark exited 0 on an always-failing binary. The
-        header always prints, so the distinguishing evidence is the *absence of a data row* — with
-        `continue` both assertions below flip.
-
-        **The binary arrives through `TOOPROLIX_BIN`, and that is load-bearing.** It used to be
-        passed as `main([str(binary)])`, and deleting the positional channel turned this test
-        VACUOUS without turning it red: `main` began returning 2 before printing anything, so
-        `code != 0` and `"ms" not in out` both held for a reason that has nothing to do with the
-        defect. Caught by re-running the `continue` mutation and finding that **this** test stayed
-        green while two others failed — the guard for a defect must be the thing that falls for it.
+        The header always prints, so the evidence is the absence of a data row. The binary goes through
+        `TOOPROLIX_BIN`: passed positionally, `main` returns 2 early and the test passes vacuously.
         """
         binary = fake(tmp_path, "false", "exit 127")
         monkeypatch.setenv("CORPUS_ROOT", str(tmp_path))
@@ -108,7 +83,7 @@ class TestTheBenchmarkVerifiesItsSubject:
     """AC3 is a release gate; it must not pass on a tree that is not the corpus."""
 
     def test_a_subject_whose_findings_differ_from_the_committed_run_aborts(self, tmp_path: Path) -> None:
-        """Fable's exploit: a substituted CORPUS_ROOT of trivial files, every root exit 1."""
+        """A substituted CORPUS_ROOT of trivial files, every root exit 1."""
         runs = tmp_path / "runs"
         runs.mkdir()
         (runs / "requests.json").write_text(
@@ -129,7 +104,6 @@ class TestTheBenchmarkVerifiesItsSubject:
         bench.verify_subject(binary, "requests", "requests", runs, cwd=tmp_path)
 
     def test_a_missing_run_artifact_aborts(self, tmp_path: Path) -> None:
-        """Timing against no recorded measurement is timing against nothing."""
         runs = tmp_path / "runs"
         runs.mkdir()
         binary = fake(tmp_path, "x", "echo '{}'\nexit 1")
@@ -145,20 +119,7 @@ class TestTheBenchmarkVerifiesItsSubject:
     def test_an_unreadable_run_artifact_aborts_instead_of_tracebacking(
         self, tmp_path: Path, recorded: str, why: str
     ) -> None:
-        """
-        The `# Raises` block promises `RuntimeError` when the artifact is "missing or unreadable".
-        Only the missing half was true.
-
-        `is_file()` covers missing; the read itself —
-        `json.loads(recorded.read_text(...))["findings"]` — sat outside every `try`, so a truncated
-        or schema-shifted `corpus/runs/<name>.json` raised `JSONDecodeError`/`KeyError`, `main`
-        catches only `RuntimeError`, and the harness tracebacked. A docstring promising behaviour
-        the code does not have is this epic's recurring defect, and this one was written by the
-        commit being reviewed — so the code moves to meet the docstring, not the other way round.
-
-        Both shapes are real: a run killed midway leaves the first, and a schema bump leaves the
-        second. `{why}` names which is which when one of them regresses alone.
-        """
+        """A truncated (killed run) or `findings`-less (schema bump) artifact aborts, not tracebacks."""
         runs = tmp_path / "runs"
         runs.mkdir()
         (runs / "requests.json").write_text(recorded, encoding="utf-8")
@@ -169,16 +130,7 @@ class TestTheBenchmarkVerifiesItsSubject:
 
 
 class TestAllThreeRunnersSelectTheBinaryTheSameWay:
-    """
-    One mechanism for "which binary is being measured", or a substitution proves nothing.
-
-    `run_all.sh` and `determinism_check.sh` have read `${TOOPROLIX_BIN:-…}` since they were
-    written. `bench.py` did not: it took the binary from `argv[0]` with a hard-coded fallback, so
-    `TOOPROLIX_BIN=/somewhere/else corpus/bench.py` was a **no-op** — it went on timing
-    `target/release/tooprolix` and reported a clean benchmark of a binary nobody had pointed it at.
-    A mutation that a tool ignores is not a proof about that tool, and AC3 of this task is exactly
-    the demand that the same mutation be visible to all three.
-    """
+    """One mechanism for "which binary is being measured", or a substitution proves nothing."""
 
     def test_tooprolix_bin_selects_the_binary_when_no_argument_is_given(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -197,13 +149,8 @@ class TestAllThreeRunnersSelectTheBinaryTheSameWay:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """
-        The Python half of the guard-vs-run divergence the two shells had.
-
-        `main` passes `cwd=CORPUS_ROOT` to `subprocess.run`, and a relative program path resolves
-        against the CHILD's cwd — so an unresolved relative `TOOPROLIX_BIN` would mean
-        `$CORPUS_ROOT/bin/tooprolix` here while the shells' `-x` guard judged
-        `$PWD/bin/tooprolix`. Resolving once, up front, against the caller's directory is what puts
-        all three runners on one file.
+        `main` runs with `cwd=CORPUS_ROOT`, so an unresolved relative path would name a different file than
+        the shells' `-x` guard judged.
         """
         monkeypatch.chdir(tmp_path)
         monkeypatch.setenv("TOOPROLIX_BIN", "bin/tooprolix")
@@ -216,22 +163,8 @@ class TestAllThreeRunnersSelectTheBinaryTheSameWay:
         """
         A positional argument is REFUSED, so `TOOPROLIX_BIN` is the only way to choose the binary.
 
-        This replaces `test_an_explicit_argument_outranks_the_variable`, which codified the
-        divergence AC3 exists to close: `TOOPROLIX_BIN=/A corpus/bench.py /B` measured B while both
-        shell runners measured A. The docstring defending it argued the shells "take no positional
-        binary, so nothing disagrees" — but they cannot *express* the choice, and one runner having
-        a channel the others lack is not agreement. Nothing in the repository passes a positional
-        (`git grep bench.py` → `corpus/REPORT.md:550` and the module docstring, both without one),
-        so the channel is deleted rather than re-ranked and AC3 holds by construction.
-
-        Refused, not ignored: silently dropping `bench.py /B` would time the default while the
-        operator believed they had selected B — the same "measured something else" this closes.
-        It also removes the `argv=[""]` → `Path("")` → `Path(".")` footgun the old branch carried.
-
-
-        `CORPUS_ROOT` is set deliberately: without it `main` returns 2 for a different reason
-        entirely, and the exit code alone would agree with a build that ignored the positional
-        silently.
+        Refused, not ignored: ignoring it would time the default while the operator believed they chose
+        another. `CORPUS_ROOT` is set so the exit 2 cannot come from its absence.
         """
         monkeypatch.setenv("CORPUS_ROOT", str(tmp_path))
         monkeypatch.setenv("TOOPROLIX_BIN", str(tmp_path / "from-the-environment"))
@@ -245,16 +178,9 @@ class TestAllThreeRunnersSelectTheBinaryTheSameWay:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """
-        The three tests above grade `binary_from`; this one grades the CALL SITE.
+        Grades the call site, not `binary_from`: the abort must name the substituted path.
 
-        Re-pointing `main` back at `Path(argv[0]) if argv else DEFAULT_BINARY` leaves every one of
-        them green while `TOOPROLIX_BIN` goes back to being the no-op this task exists to fix — a
-        guard connected to production by nothing, which is this epic's most-repeated defect. So the
-        evidence here is the abort message naming the SUBSTITUTED path: before the fix the same run
-        named `target/release/tooprolix` instead.
-
-        No checkouts are involved. The stub is never asked to walk anything; it is asked for a JSON
-        report and gives none, which is what `verify_subject` refuses.
+        The stub returns no JSON report, which `verify_subject` refuses; no checkouts are involved.
         """
         stub = fake(tmp_path, "substituted", "exit 9")
         monkeypatch.setenv("CORPUS_ROOT", str(tmp_path))
@@ -269,15 +195,7 @@ class TestAllThreeRunnersSelectTheBinaryTheSameWay:
         """
         A typo in `TOOPROLIX_BIN` must produce the harness's own abort, not a traceback.
 
-        `time_run` has caught `OSError` since it was written, and `test_a_missing_binary_aborts`
-        proves it — but `verify_subject` was added in front of it later and did not, so `main`
-        reached the missing binary through the checker rather than through the timer and died with
-        a raw `FileNotFoundError`. The existing test could not see it: it calls `time_run`
-        directly, which is no longer the first thing to touch the binary.
-
-        Loud either way, so this is legibility rather than safety — but making the variable a
-        first-class way to choose the binary is what turns "you typed the path wrong" into a
-        routine input, and this module's whole argument is that an aborted run must say why.
+        `verify_subject` touches the binary before `time_run` does, so it needs its own `OSError` handling.
         """
         monkeypatch.setenv("CORPUS_ROOT", str(tmp_path))
         monkeypatch.setenv("TOOPROLIX_BIN", str(tmp_path / "typo-in-the-path"))
@@ -290,39 +208,22 @@ class TestAllThreeRunnersSelectTheBinaryTheSameWay:
     @pytest.mark.parametrize("script", CORPUS_RUNNERS, ids=lambda path: path.name)
     def test_the_shell_runners_read_the_same_variable_with_the_same_fallback(self, script: Path) -> None:
         """
-        Graded on the script's own bytes: it pins the FALLBACK, which no execution test can reach
-        without a built release binary at that exact path.
+        Pins the FALLBACK, which no execution test reaches without a release binary at that path.
 
-        It is deliberately no longer the only evidence — see
-        `TestTheShellRunnersAreProvedByRunningThem`. A rewrite can keep this line and route the
-        call sites through a different variable, and this assertion would not notice.
+        Not sufficient alone: see `TestTheShellRunnersAreProvedByRunningThem`.
         """
         assert 'BINARY="${TOOPROLIX_BIN:-$REPO_ROOT/target/release/tooprolix}"' in script.read_text(encoding="utf-8")
 
     @pytest.mark.parametrize("script", CORPUS_RUNNERS, ids=lambda path: path.name)
     def test_the_shell_runners_still_parse(self, script: Path) -> None:
-        """
-        `bash -n` on the two scripts CI never runs.
-
-        They need `corpus/checkouts/` (773 MB) to do anything, so they are manual by design and no
-        job executes them — which means a syntax error introduced by an edit stays invisible until
-        someone runs the corpus by hand, months later. Parsing is not correctness, but it is the
-        difference between a broken script found now and one found at release time.
-        """
+        """`bash -n` on two scripts CI never runs (they need the 773 MB corpus), so syntax errors surface now."""
         assert subprocess.run(["bash", "-n", str(script)], capture_output=True, check=False).returncode == 0
 
 
 class TestTheShellRunnersAreProvedByRunningThem:
     """
-    AC3 asks for a proof by RUNNING with a substituted binary, and a byte assertion is not one.
-
-    `test_the_shell_runners_read_the_same_variable_with_the_same_fallback` grades a line's presence.
-    Review's counter-example: keep that exact line, add `ACTUAL_BINARY=/tmp/B`, swap the call sites
-    to `"$ACTUAL_BINARY"` — the byte assertion passes, `bash -n` passes, and `TOOPROLIX_BIN` is
-    dead. So the variable is exercised here by executing each script.
-
-    Cheap, and that was checked rather than hoped: in BOTH scripts the `-x` guard is reached before
-    any checkout work, any `jq`/`git`/`rg` probe and any `mktemp`. No corpus is involved.
+    AC3 asks for proof by RUNNING with a substituted binary: a byte assertion survives a rewrite that
+    routes the call sites through another variable. The `-x` guard is reached before any corpus work.
     """
 
     @staticmethod
@@ -340,22 +241,10 @@ class TestTheShellRunnersAreProvedByRunningThem:
     @pytest.mark.parametrize("script", CORPUS_RUNNERS, ids=lambda path: path.name)
     def test_a_relative_tooprolix_bin_is_resolved_before_it_is_judged(self, script: Path, tmp_path: Path) -> None:
         """
-        The guard must judge the SAME file the run executes, and today it does not.
+        The guard must judge the SAME file the run executes.
 
-        Reproduced before fixing, with one stub at the caller's cwd and another at `$CORPUS_ROOT`,
-        both named `bin/tooprolix`:
-
-            GUARD PASSED for: bin/tooprolix     <- blessed the caller-cwd copy
-            I AM B (corpus-root copy)           <- ran the other one
-
-        `[[ -x "$BINARY" ]]` runs in the caller's cwd; the run happens inside
-        `(cd "$CORPUS_ROOT" && "$BINARY" …)`, and a relative program path resolves against the
-        child's cwd. So the guard blesses one binary and the measurement times another, silently,
-        and the numbers land in `corpus/runs/` and `REPORT.md`.
-
-        The discriminating assertion is that the refusal names an ABSOLUTE path: that can only be
-        true if the resolution happened before the guard. Today the error echoes `bin/tooprolix`
-        verbatim.
+        The guard runs in the caller's cwd and the run inside `cd "$CORPUS_ROOT"`, so a relative path names
+        two files. A refusal naming an ABSOLUTE path proves resolution happened before the guard.
         """
         result = self.run_script(script, cwd=tmp_path, CORPUS_ROOT=str(tmp_path), TOOPROLIX_BIN="bin/tooprolix")
 
@@ -374,20 +263,10 @@ class TestTheShellRunnersAreProvedByRunningThem:
 
     def test_determinism_check_executes_the_substituted_binary_and_not_another_one(self, tmp_path: Path) -> None:
         """
-        The variable reaches the RUN, not just the guard — which is what kills the `ACTUAL_BINARY`
-        rewrite the byte assertion cannot see.
+        The variable reaches the RUN, not just the guard.
 
-        `determinism_check.sh` is the only one of the two that can be proved this far without the
-        corpus: its five-pass loop invokes the binary immediately after `mktemp`. `run_all.sh`
-        cannot — it verifies every pin in `corpus.lock` against a real git checkout first and exits
-        1 long before the binary is touched.
-
-        **That gap is measured, not assumed, and it is an accepted residual.** Applying this
-        exact rewrite to each script: on `determinism_check.sh` **this test fails**; on
-        `run_all.sh` the suite comes back **229 passed** — nothing notices. So `run_all.sh`'s
-        reachable proof stops at the guard, and closing it needs the 773 MB corpus, which is out of
-        scope for the fast Python gates. Written down here because a residual nobody wrote down is
-        indistinguishable from one nobody found.
+        Only `determinism_check.sh` can be proved this far without the corpus. `run_all.sh` verifies every
+        pin first, so its proof stops at the guard: an accepted residual.
         """
         marker = tmp_path / "the-substituted-binary-ran"
         stub = fake(tmp_path, "stub", f'touch "{marker}"\nexit 1')
@@ -401,14 +280,10 @@ class TestTheShellRunnersAreProvedByRunningThem:
 
 class TestTheHarnessRefusesToRunWithoutASubject:
     """
-    The one path through `main` that needs nothing on disk, and it is the one that decides whether
-    a corpus run happens at all.
+    An unset `CORPUS_ROOT` is refused with exit 2, not defaulted to the working directory.
 
-    `CORPUS_ROOT` must point outside any ancestor `.gitignore` — under this repository's parent,
-    whose `.gitignore` line 17 is `lib/`, the walk sees 5 of crewAI's 1269 files and still exits 1
-    with plausible output. So an unset variable is refused rather than defaulted to the working
-    directory, and the refusal is exit 2 ("could not start"), not exit 1 ("measured, found
-    something"). Nothing here needs the 773 MB of checkouts.
+    `CORPUS_ROOT` must sit outside any ancestor `.gitignore`: under this repository's parent, `lib/` is
+    ignored and the walk sees 5 of crewAI's 1269 files yet still exits 1 with plausible output.
     """
 
     def test_an_unset_corpus_root_exits_two_and_times_nothing(
