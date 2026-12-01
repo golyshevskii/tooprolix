@@ -1,39 +1,18 @@
 """
 The classification artifact of the anti-false-positive gate, and the checker that grades it.
 
-A reproducible baseline that carries the **class** of every finding, not only its address.
-`tooprolix` has no `--verify` flag and no baseline feature, and adding one is a linter feature
-rather than a measurement, so the analogue is built here: a JSON artifact of one record per
-classified finding, plus `verify`, which re-reads the run the artifact claims to describe and fails
-if the two disagree.
+A JSON artifact holds one record per classified finding; `verify` re-reads the run it claims to
+describe and fails if the two disagree. Everything `verify` checks comes from outside the artifact:
+the run's SHA-256 is computed from disk, the population is re-drawn by `sample_clusters` from those
+bytes, and each record is compared against the finding the run emitted. Whether a verdict is right
+cannot be checked, which is why a `TP` must name its proposed fix.
 
-# What makes this an artifact rather than a self-report
+There are exactly two classes. A rejected finding whose prose stayed is an `FP` (optionally
+`intentional` in `attributes`); a third class would drop it from the numerator and turn a failed gate
+into a pass by renaming.
 
-Everything `verify` checks comes from **outside** the artifact:
-
-* the run file's SHA-256 is computed from its bytes on disk, never read back out of the artifact;
-* the population the artifact must cover is re-drawn by `sample_clusters`, the same deterministic
-  sampler that drew it, from those same bytes;
-* each record's similarity, near/exact half and member list are compared against the finding the
-  run actually emitted.
-
-The one number `verify` cannot check is whether a verdict is *right*; that is what the named
-proposed fix in each record is for, and why a `TP` without one is refused.
-
-# Exactly two classes
-
-A finding that was rejected while its prose stayed in place is a **false positive**. It may carry
-`intentional` in `attributes`, but it may not become a third class, because a third class removes it
-from the numerator and turns every failed gate into a pass by renaming. [`Record`] therefore accepts
-`TP` and `FP` and nothing else, and it refuses a `TP` that names no fix — "these words are similar"
-is not a basis, enforced at parse time rather than promised in prose.
-
-# Stdlib only, and that is a deliberate deviation
-
-`AGENTS.md` asks for Pydantic v2 models for data structures. This module does not use them, for the
-same reason `corpus/measure.py`, `corpus/units.py` and `corpus/sample_clusters.py` do not: the whole
-corpus tooling is stdlib-only so that a measurement cannot move because a dependency resolved
-differently. Validation is explicit instead, and every failure path is tested.
+Stdlib only, not Pydantic, like the rest of `corpus/`: a measurement must not move because a
+dependency resolved differently.
 
 Usage:
     uv run python3 corpus/classification.py --artifact corpus/dry_run_classification.json
@@ -55,21 +34,18 @@ from typing import Any, Literal, get_args
 import sample_clusters
 from sample_clusters import POPULATIONS, Cluster, Population
 
-#: The two classes, and there is no third. See the module docstring and EPIC.md Decisions #17.
+#: No third class; see the module docstring.
 Classification = Literal["TP", "FP"]
 
-#: Valid `classification` values, derived from the type so the two cannot drift apart.
 CLASSIFICATIONS: tuple[str, ...] = get_args(Classification)
 
-#: Populations a rate may be reported for. `all` is the combined figure AC8 asks for alongside the
-#: two halves, and it is a *view* over the records, never a third draw.
+#: `all` is a view over the records, never a third draw.
 RATE_POPULATIONS: tuple[str, ...] = (*POPULATIONS,)
 
-#: What a single record may be. `all` is a view and never the half a finding belongs to, so a
-#: record carrying it would be counted in `all` twice and in neither half — a silently wrong split.
+#: A record carrying `all` would count twice in `all` and in neither half.
 RECORD_POPULATIONS: tuple[str, ...] = ("near", "exact")
 
-#: 97.5th percentile of the standard normal, i.e. a two-sided 95% interval.
+#: Two-sided 95% interval.
 Z_95: float = 1.959963984540054
 
 
@@ -84,15 +60,10 @@ class GateFailed(RuntimeError):
 @dataclass(frozen=True)
 class RunExpectation:
     """
-    What the pre-registration says a run must look like before anything may be read out of it.
+    What the pre-registration says a run must look like before anything is read out of it.
 
-    **`sha256` is the authoritative one and it is checked against the file on disk.** It used to
-    be pinned here and never loaded, while `verify` compared the file against
-    `artifact.runs[].sha256` — another field of the very artifact being graded. Measured: rewrite a
-    run, update the artifact's own hash to match, and the forged population verified clean with
-    exit 0 while the pre-registered pin said something else entirely. That is this epic's defect #6
-    at its eighth layer, inside the fix that closed the seventh. The pushed pre-registration is the
-    authority; an artifact field may never be the sole source of any check.
+    `sha256` is the authority the file on disk is checked against: an artifact field may never be
+    the sole source of a check, or a forged run plus a matching artifact hash verifies clean.
     """
 
     schema_version: str
@@ -106,14 +77,9 @@ class RunExpectation:
 @dataclass(frozen=True)
 class RunRequirements:
     """
-    What every run of a profile must satisfy, when it cannot be predicted in advance.
+    What every run of a profile must satisfy when its counts cannot be predicted (a holdout).
 
-    **The answer to a chicken-and-egg the first version of `RunExpectation` created.** For the
-    corpus, the per-run numbers were already measured and could simply be pinned. For a holdout they
-    cannot be — nobody has run it, which is the entire point — so pinning them would either be
-    impossible or would have to be filled in *after* the run, which is the post-hoc self-report this
-    file exists to prevent. Requirements are predictable where counts are not: a run that is not
-    `complete`, or that skipped or excluded anything, is a bad run whatever it found.
+    Pinning a holdout's counts would mean filling them in after the run, a post-hoc self-report.
     """
 
     schema_version: str
@@ -127,10 +93,9 @@ class Profile:
     """
     One pre-registered measurement: its draws, its run expectations and its threshold.
 
-    `runs` pins per-run numbers that were already measured (the calibration corpus); `repositories`
-    and `run_requirements` are amendment 2's answer for a holdout, whose per-run numbers cannot be
-    predicted because nobody has run it. Fixing the repository **count** in advance is what stops the
-    scan's size from depending on what the detector found.
+    `runs` pins already-measured numbers (the corpus); a holdout uses `repositories` and
+    `run_requirements` instead. Fixing the repository count in advance stops the scan's size from
+    depending on what the detector found.
     """
 
     name: str
@@ -148,9 +113,8 @@ class Preregistration:
     """
     The machine-readable half of `corpus/PREREGISTRATION.md`.
 
-    Everything `verify` grades an artifact against lives here, because this file is committed and
-    pushed **before** a candidate repository is ever scanned, and the artifact is written after. The
-    artifact can therefore be wrong about the population; it cannot redefine it.
+    Pushed before any scan, so the artifact written after can be wrong about the population but
+    cannot redefine it.
     """
 
     profiles: Mapping[str, Profile]
@@ -159,10 +123,8 @@ class Preregistration:
         """
         Return the named profile, or fail closed naming the ones that exist.
 
-        A profile that **is** a gate and carries no numeric threshold is refused here rather than at
-        load time, so that an undecided holdout threshold does not also block the dry run. The
-        refusal is the point: a gate with no number cannot be failed, so the holdout may not be run
-        until the owner sets one.
+        A gate without a numeric threshold is refused here, not at load time, so an undecided
+        holdout threshold does not also block the dry run.
         """
         if name not in self.profiles:
             raise ClassificationError(
@@ -190,11 +152,8 @@ class Draw:
     """
     One deterministic draw over a run population, in `sample_clusters`' own vocabulary.
 
-    `limit` is the size asked for and `minimum` the size below which the draw is a failure. They
-    used to be the same number, which made a short pool fatal even where the pre-registration allows
-    a shortfall — and the only way out was editing the artifact's `limit` afterwards, turning the
-    sample size into a post-run self-report. Both now come from the pre-registration, so a shortfall
-    is recorded by the rule rather than by the person who saw the result.
+    `limit` is the size asked for, `minimum` the size below which the draw fails; both come from
+    the pre-registration so a shortfall is decided by the rule, not by whoever saw the result.
     """
 
     population: Population
@@ -208,12 +167,9 @@ class Record:
     """
     One classified finding: its address, its class, why, and the fix that class implies.
 
-    Every field here is either checked against the run by [`verify`] — `repo`, `path`, `line`,
-    `population`, `weakest_similarity`, `members` — or a human judgement that only a reader can
-    check: `classification`, `reason`, `proposed_fix`, `shape`, `attributes`. There is deliberately
-    no third kind. A finding's `end_line` used to be stored here and was removed: it duplicates
-    `members[0]`, which *is* checked, and an unchecked copy of a checked value is a field that can
-    drift while every guard stays green.
+    `repo`, `path`, `line`, `population`, `weakest_similarity` and `members` are checked against the
+    run by [`verify`]; the rest is human judgement. No unchecked copies of checked values (hence no
+    `end_line`: it is in `members[0]`).
     """
 
     repo: str
@@ -230,7 +186,6 @@ class Record:
 
     @property
     def address(self) -> tuple[str, str, int]:
-        """The key a record is joined to a finding by: run, path and the finding's own line."""
         return (self.repo, self.path, self.line)
 
 
@@ -239,12 +194,8 @@ class Artifact:
     """
     A whole classification: the detector it was taken on, the runs it covers, and the records.
 
-    **It deliberately does NOT carry the draw parameters, and that is the point.** It used to,
-    and `verify` re-drew the expected population from them — so the artifact defined the population
-    it was then graded against. Measured: an artifact declaring `limit: 0` with zero records
-    verified clean and reported `unavailable`, i.e. the gate passed with nothing labelled. The draws
-    now come from [`Preregistration`], which is committed and pushed before any run exists, and the
-    profile is named by the **caller** of `verify`, never read out of the artifact.
+    It carries no draw parameters on purpose: an artifact that defines its own population can pass
+    the gate with nothing labelled. Draws come from [`Preregistration`], named by `verify`'s caller.
     """
 
     detector_tag: str
@@ -264,11 +215,11 @@ class Artifact:
         return [record for record in self.records if record.population == population]
 
     def denominator(self, population: str = "all") -> int:
-        """Return the gate's primary denominator: `TPX003` clusters emitted in `population`."""
+        """`TPX003` clusters emitted in `population`."""
         return len(self._in(population))
 
     def false_positive_count(self, population: str = "all") -> int:
-        """Return the numerator: every record classed `FP`, `intentional` ones included (#17)."""
+        """Every record classed `FP`, `intentional` ones included."""
         return sum(1 for record in self._in(population) if record.classification == "FP")
 
     def false_positive_rate(self, population: str = "all") -> float | None:
@@ -279,7 +230,7 @@ class Artifact:
         return self.false_positive_count(population) / total
 
     def wilson_interval(self, population: str = "all", z: float = Z_95) -> tuple[float, float] | None:
-        """Return the score interval of the false-positive share, or `None` on an empty set."""
+        """Wilson score interval of the false-positive share, or `None` on an empty set."""
         total = self.denominator(population)
         if total == 0:
             return None
@@ -296,7 +247,6 @@ def _require(condition: bool, message: str) -> None:
 
 
 def _record(raw: Mapping[str, Any]) -> Record:
-    """Parse and validate one record. Every refusal names the field and the address."""
     where = f"{raw.get('path', '?')}:{raw.get('line', '?')}"
     classification = raw.get("classification")
     _require(
@@ -342,9 +292,8 @@ def load(path: Path) -> Artifact:
     Read and validate a classification artifact.
 
     # Raises
-    `ClassificationError` on anything malformed. There is no lenient path: a record this function
-    could not interpret is a record whose class nothing knows, and a guard that skips what it cannot
-    read is a guard that a renamed key switches off.
+    `ClassificationError` on anything malformed; no lenient path, or a renamed key switches the
+    guard off.
     """
     raw: Mapping[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     _require(bool(raw.get("detector_tag")), f"{path}: detector_tag is required — AC9 names the tag measured on")
@@ -374,15 +323,12 @@ def load_preregistration(path: Path) -> Preregistration:
     Read `corpus/preregistration.json`, the operative half of the pre-registration.
 
     # Raises
-    `ClassificationError` if a profile is malformed, or if a profile that **is** a gate carries no
-    numeric threshold. That last refusal is deliberate and fails closed: a gate with no number
-    cannot be failed, so the holdout simply may not be run until the owner sets one.
+    `ClassificationError` if a profile is malformed.
     """
     raw: Mapping[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     profiles: dict[str, Profile] = {}
     for name, body in raw.get("profiles", {}).items():
-        # A placeholder string rather than a number means "the owner has not decided yet", and it is
-        # NOT read as 0.0 — which would be a threshold no measurement could ever meet.
+        # A placeholder string means "undecided", never 0.0, a threshold nothing could meet.
         raw_threshold = body.get("threshold")
         threshold = float(raw_threshold) if isinstance(raw_threshold, (int, float)) else None
         is_gate = bool(body.get("is_gate", False))
@@ -429,17 +375,11 @@ def load_preregistration(path: Path) -> Preregistration:
 
 
 def digest(path: Path) -> str:
-    """Return the SHA-256 of a file's bytes, hex-encoded."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _expected(profile: Profile, runs_dir: Path) -> dict[tuple[str, str, int], tuple[Cluster, str]]:
-    """
-    Re-draw the population from the runs on disk, using the **pre-registered** draw parameters.
-
-    Takes a [`Profile`], never an [`Artifact`]: the thing being graded does not get to say what it
-    is graded against. See [`Artifact`] for the measured exploit that made this necessary.
-    """
+    """Re-draw the population from disk with the pre-registered draws, never the artifact's."""
     expected: dict[tuple[str, str, int], tuple[Cluster, str]] = {}
     for draw in profile.draws:
         pools = sample_clusters.load_runs(runs_dir, draw.population)
@@ -461,17 +401,12 @@ def _check_run_health(
     """
     Grade a run's own metadata before any finding is read out of it.
 
-    **The walked-file count is the whole reason this exists.** A run truncated by the parent
-    `.gitignore` trap reports `complete: true` with an empty `skipped[]` and a plausible-looking
-    finding list — the count is the only place it becomes visible, and the run JSON cannot carry it.
-    `corpus/run_all.sh` writes it to `<name>.files`, and it is compared against the count pinned in
-    the pre-registration, so the check is against an external expectation rather than a self-report.
+    A run truncated by an ancestor `.gitignore` still reports `complete: true` with empty
+    `skipped[]`; only the walked-file count (`<name>.files`, from `corpus/run_all.sh`) shows it.
     """
     document: Mapping[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     sample_clusters.validate_run(name, document)
-    # A profile pins per-run numbers when they were already measured (the corpus) and states
-    # requirements when they cannot be predicted (a holdout nobody has run). One of the two must
-    # exist: a run nothing checks is a hole, not a default.
+    # A run nothing checks is a hole, not a default.
     health: RunExpectation | RunRequirements | None = expected or requirements
     _require(
         health is not None,
@@ -498,9 +433,7 @@ def _check_run_health(
     )
     walked = int(sidecar.read_text(encoding="utf-8").strip())
     if expected is None:
-        # A holdout run has no pre-registered count of its own — §3.0.1 records what the GitHub API
-        # reported and §7 step 1 compares the walk against it by hand. The sidecar must still exist,
-        # because its absence is exactly what a truncated walk looks like from here.
+        # A holdout has no pinned count (compared by hand, §7 step 1); the sidecar must still exist.
         return
     _require(
         walked == expected.files_walked,
@@ -513,26 +446,10 @@ def _check_detector(artifact: Artifact, repo_root: Path, binary: Path | None) ->
     """
     Bind the classification to a real build rather than to a free-text string.
 
-    `detector_commit` must resolve to a commit **in this repository**, which is the one claim in the
-    artifact that an outside fact can contradict. `binary_sha256` is checked whenever the binary is
-    available; when it is not, the caller says so explicitly rather than the check quietly passing.
-
-    **`detector_commit` must name a DURABLE commit.** Pull requests here are **squash-merged**
-    (`CONTRIBUTING.md`), so pinning the branch commit a measurement was taken on reddens `main` the
-    moment the work merges — the commit is unreachable, and `fetch-depth` cannot help because it is
-    gone, not unfetched. A provenance anchored to an identifier the merge strategy deletes is a
-    check that fails on honest data.
-
-    So the field names the commit on `main` the runs are valid for, and the original branch commit
-    is preserved beside it in `measured_at_commit` — recorded, deliberately **not** resolved,
-    because after a squash it cannot be. What licenses the substitution is measured rather than
-    assumed: every run these artifacts describe is byte-identical under the merged detector, which
-    `TestTheHoldoutPopulationIsPinned` and the corpus `EXPECTED` table both hold to.
-
-    **Stated rather than overclaimed: nothing here proves which binary produced a given JSON.**
-    Only re-running it does. What this rules out is a provenance string naming a commit that does
-    not exist, a tree that was dirty without saying so, and a binary on disk that is not the one the
-    artifact claims.
+    `detector_commit` must resolve in this repository. PRs are squash-merged, so it names the commit
+    on `main` the runs are valid for; the branch commit sits unresolved in `measured_at_commit`.
+    `binary_sha256` is checked when `binary` is given. This does not prove which binary produced a
+    run; only re-running does.
     """
     resolved = subprocess.run(
         ["git", "-C", str(repo_root), "rev-parse", "--verify", "--quiet", f"{artifact.detector_commit}^{{commit}}"],
@@ -558,15 +475,11 @@ def verify(
     """
     Fail unless the artifact describes exactly the findings the pre-registered draw selects.
 
-    `profile` is supplied by the **caller** — the test, or `--profile` on the command line — and is
-    never read out of the artifact, so the artifact cannot choose the population it is graded
-    against.
+    `profile` comes from the caller, never the artifact. Coverage is checked both ways, or an
+    artifact could simply omit findings its author disliked.
 
     # Raises
-    `ClassificationError`, naming the run or the address that disagrees. Coverage is checked in
-    **both** directions on purpose: a checker that only asked "does every row point at a real
-    finding" would pass an artifact that simply omitted the findings its author disliked, which is
-    Decisions #17's "baseline is an output, not an input" defeated by omission.
+    `ClassificationError`, naming the run or the address that disagrees.
     """
     _check_detector(artifact, repo_root or Path(__file__).resolve().parent.parent, binary)
 
@@ -585,14 +498,7 @@ def verify(
             "is not, because the number of repositories was decided before the data.",
         )
 
-    # The directory separation is load-bearing and is checked rather than remembered. `load_runs`
-    # globs a directory, so a holdout run dropped into `corpus/runs/` silently joins the calibration
-    # population — measured: five `Raven` clusters entered the *dry-run* draw that way, and the only
-    # symptom was a coverage error nobody would have read as contamination. Every run the artifact
-    # declares must be in the directory being graded, and nothing else may be.
-    # `EXCLUDED_RUNS` rather than a second list: `sample_clusters` already owns which run files are
-    # outside every population (`crewAI-full` is the same checkout at an unmeasurable root), and two
-    # owners for one fact is the defect this epic keeps paying for.
+    # `load_runs` globs the directory, so a stray holdout run would silently join the population.
     present = {
         path.stem
         for path in runs_dir.glob("*.json")
@@ -612,8 +518,7 @@ def verify(
         pinned = profile.runs.get(run.name)
         authority = pinned.sha256 if pinned is not None and pinned.sha256 is not None else None
         if authority is not None:
-            # The pre-registration first, because it was pushed before the run existed. The
-            # artifact's own field is then required to agree with it rather than to stand in for it.
+            # The pre-registration is the authority; the artifact must agree, not stand in for it.
             _require(
                 actual == authority,
                 f"{run.name}: {path} hashes {actual}, the PRE-REGISTRATION pins {authority}. "
@@ -667,32 +572,18 @@ def verify(
 
 def baseline_from(artifact: Artifact) -> tuple[str, ...]:
     """
-    Derive the baseline from the labels, so it cannot exist before them.
-
-    **This is EPIC.md Decisions #17's ordering made structural instead of described.** The rule
-    is: save and hash the first *unsuppressed* run, label every drawn finding, and only then build a
-    baseline — because a baseline taken first is a filter that decides what gets annotated. Prose
-    saying so is not enforcement; a function whose only input is the labelled records is, because
-    there is no way to call it without them.
-
-    The baseline is the addresses of the findings classified `FP`. A `TP` is a finding the annotator
-    wants acted on, so suppressing it would be suppressing the tool's own value.
+    Derive the baseline (the addresses of `FP` findings) from the labels, so it cannot exist
+    before them: a baseline taken first would decide what gets annotated.
     """
     return tuple(sorted(record.members[0] for record in artifact.records if record.classification == "FP"))
 
 
 def gate(artifact: Artifact, profile: Profile) -> tuple[bool, str]:
     """
-    Compare the measured false-positive share against the pre-registered threshold.
+    Return `(passed, explanation)` for the combined FP share against the pre-registered threshold.
 
-    Returns `(passed, explanation)`. The comparison is on the **combined** rate, which §5.1 of the
-    pre-registration names as the single primary number; the per-half rates and the intervals are
-    reported alongside but are not a second criterion, because two criteria let the worse one be
-    dropped after the fact.
-
-    A population that emitted nothing is **red**, not green: a rate over an empty denominator is
-    `unavailable`, and a gate that passes because it measured nothing is the `exit 0` loophole this
-    task exists to close.
+    Only the combined rate is a criterion (§5.1), so a worse half cannot be dropped after the fact.
+    An empty population is red, never a pass.
     """
     if profile.threshold is None:
         return False, (
@@ -709,12 +600,7 @@ def gate(artifact: Artifact, profile: Profile) -> tuple[bool, str]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """
-    Verify an artifact against its runs and its pre-registration, then evaluate the gate.
-
-    Exit codes: `0` verified and (where a threshold exists) passed, `1` verification failed or the
-    gate is red, `2` the run could not be evaluated at all.
-    """
+    """Exit `0` verified and passed, `1` verification failed or gate red, `2` input unreadable."""
     parser = argparse.ArgumentParser(description="verify a classification artifact against its pre-registration")
     here = Path(__file__).resolve().parent
     parser.add_argument("--artifact", type=Path, default=here / "dry_run_classification.json")

@@ -1,18 +1,8 @@
 """
-Guards for `scripts/check_artifact.py`, the gate that opens a built wheel or sdist and grades it.
+Guards for `scripts/check_artifact.py`, so no check can be quietly deleted from `_problems`.
 
-The script exists because AC3 and AC8 were true only because somebody looked once — no committed
-code asserted the licence metadata, the physical project/third-party licence files, `docs/` in the
-sdist, or that the shipped description is the *transformed* README. This file is the level above that: it stops the
-gate itself from being quietly gutted, because a check deleted from `_problems` would otherwise turn
-every one of those promises back into a thing nobody verifies.
-
-The archives here are built by hand rather than by maturin, on purpose. A test that needed a real
-build would be too slow to run in `make test`, and it would also grade whatever maturin happens to
-do today — the point is to pin what THIS script refuses, one refusal at a time. The real artifacts
-are graded by the workflow, on every build, which is where maturin's behaviour belongs.
-
-Run: make test
+Archives are built by hand, not by maturin: fast enough for `make test`, and they pin what this
+script refuses rather than what maturin does today. The workflow grades the real artifacts.
 """
 
 from __future__ import annotations
@@ -40,10 +30,7 @@ def _metadata(headers: str = HEADERS, description: str = DESCRIPTION) -> bytes:
     return f"{headers}\n{description}".encode()
 
 
-#: The real manylinux case, which is why C1 existed: the FILENAME carries PEP 425's compressed tag
-#: set (platforms joined with `.`) while `.dist-info/WHEEL` carries one `Tag:` line PER tag. The two
-#: are different representations of the same thing by construction, and comparing them as strings
-#: fails on every multi-tag wheel. macOS is single-tag, which is why only CI caught it.
+#: Filename carries the compressed tag set; `.dist-info/WHEEL` has one `Tag:` line per tag.
 MANYLINUX_COMPRESSED = "py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64"
 MANYLINUX_WHEEL_LINES = "Wheel-Version: 1.0\nTag: py3-none-manylinux_2_17_x86_64\nTag: py3-none-manylinux2014_x86_64\n"
 
@@ -136,10 +123,7 @@ class TestAnHonestArtifactPasses:
 
 
 class TestEachPromiseIsRefusedSeparately:
-    """
-    One case per promise, because a single "something is wrong" test passes on a script that checks
-    only the first thing and would let the other three ship.
-    """
+    """One case per promise: a single "something is wrong" test passes on a script checking only one."""
 
     @pytest.mark.parametrize("kind", ["wheel", "sdist"])
     @pytest.mark.parametrize("required", EXPECTED_LICENSE_FILES)
@@ -192,18 +176,14 @@ class TestEachPromiseIsRefusedSeparately:
         assert main([str(_wheel(tmp_path, metadata=_metadata(headers))), str(readme)]) == 1
 
     def test_an_sdist_without_the_documents_the_readme_links_to_fails(self, tmp_path: Path, readme: Path) -> None:
-        # The measured exploit: `exclude = ["corpus/", "docs/"]`, twine PASSED.
+        # `exclude = ["corpus/", "docs/"]` in Cargo.toml passes `twine check`.
         assert main([str(_sdist(tmp_path, docs=False)), str(readme)]) == 1
 
     @pytest.mark.parametrize("kind", ["wheel", "sdist"])
     def test_a_python_floor_that_is_not_the_one_the_project_promises_fails(
         self, tmp_path: Path, readme: Path, kind: str
     ) -> None:
-        # `>=3.12` is the floor this project shipped BEFORE the distribution floor was split from
-        # the corpus tooling's own 3.12 floor, so it is exactly the value a regression drifts back
-        # to — and the wheel is `py3-none-<platform>`, carrying a native executable and no Python,
-        # so nothing else in the archive would notice. `Requires-Python` is what an installer reads
-        # to refuse the wheel on 3.11; a narrower floor locks out the interpreters AC1 promises.
+        # `>=3.12` is the corpus tooling's floor, the likeliest regression; it would lock out 3.11.
         metadata = _metadata(HEADERS.replace("Requires-Python: >=3.11", "Requires-Python: >=3.12"))
         archive = _wheel(tmp_path, metadata=metadata) if kind == "wheel" else _sdist(tmp_path, metadata=metadata)
 
@@ -214,12 +194,7 @@ class TestEachPromiseIsRefusedSeparately:
     def test_a_header_stated_twice_fails_even_when_the_first_value_is_right(
         self, tmp_path: Path, readme: Path, kind: str, header: str
     ) -> None:
-        # `email.message.get` returns only the FIRST occurrence, so a second, contradicting line is
-        # invisible to it — while an installer may honour the last. The archive is then ambiguous
-        # and the guard reports success, which is the fail-open shape it exists to prevent.
-        # Parameterised over every SINGLE-USE required header — derived, so a header added later
-        # cannot skip the refusal — because it belongs to the shared loop, not to whichever header
-        # somebody remembered to special-case. `License-File` is excluded: it is multiple-use.
+        # `email.message.get` sees only the first occurrence, while an installer may honour the last.
         metadata = _metadata(f"{HEADERS}{header}: something else\n")
         archive = _wheel(tmp_path, metadata=metadata) if kind == "wheel" else _sdist(tmp_path, metadata=metadata)
 
@@ -229,11 +204,7 @@ class TestEachPromiseIsRefusedSeparately:
     def test_a_declared_licence_file_that_is_not_in_the_archive_fails(
         self, tmp_path: Path, readme: Path, kind: str
     ) -> None:
-        # Accepting `License-File` by MEMBERSHIP made the header a self-report again: `LICENSE` is
-        # there, so the check passed, and nothing ever asked about the `NOTICE` the archive also
-        # promised. Both specifications require every declared licence file to be present at its
-        # declared path — so the archive is graded against its own declaration, which is also what
-        # makes the old basename-only `LICENSE` check redundant.
+        # Every declared licence file must be present, not just the required ones.
         metadata = _metadata(f"{HEADERS}License-File: NOTICE\n")
         archive = _wheel(tmp_path, metadata=metadata) if kind == "wheel" else _sdist(tmp_path, metadata=metadata)
 
@@ -242,9 +213,7 @@ class TestEachPromiseIsRefusedSeparately:
     def test_a_second_license_file_is_accepted_when_its_file_is_in_the_archive(
         self, tmp_path: Path, readme: Path
     ) -> None:
-        # Core metadata makes `License-File` MULTIPLE-USE. Refusing an additional declared file
-        # would enforce a rule the spec does not have, so every required path must be present while
-        # any extra declaration is accepted only when its file is also in the archive.
+        # `License-File` is multiple-use; the spec does not forbid extra declarations.
         wheel = _wheel(tmp_path, metadata=_metadata(f"{HEADERS}License-File: NOTICE\n"))
         with zipfile.ZipFile(wheel, "a") as archive:
             archive.writestr("tooprolix-0.0.0.dist-info/licenses/NOTICE", "third-party notices\n")
@@ -255,12 +224,8 @@ class TestEachPromiseIsRefusedSeparately:
     def test_metadata_that_did_not_parse_cleanly_fails_however_well_its_values_read(
         self, tmp_path: Path, readme: Path, kind: str
     ) -> None:
-        # Every value check below reads what `email` RECOVERED from a malformed document, and a
-        # recovery is a guess. Without the blank line that ends the headers, `email` still hands
-        # back the right `Requires-Python`, the right licence and the right description — and
-        # records `MissingHeaderBodySeparatorDefect`. No installer is obliged to guess the same way,
-        # so the parse itself is graded, which covers every defect class and not only this one.
-        metadata = f"{HEADERS}{DESCRIPTION}".encode()  # note: no blank line between the two
+        # `email` recovers the right values anyway, but an installer need not guess the same way.
+        metadata = f"{HEADERS}{DESCRIPTION}".encode()  # no blank line between headers and body
         archive = _wheel(tmp_path, metadata=metadata) if kind == "wheel" else _sdist(tmp_path, metadata=metadata)
 
         assert main([str(archive), str(readme)]) == 1
@@ -269,9 +234,7 @@ class TestEachPromiseIsRefusedSeparately:
     def test_a_description_that_is_not_the_transformed_readme_fails(
         self, tmp_path: Path, readme: Path, kind: str
     ) -> None:
-        # The measured exploit: `readme = {text = "..."}`. The transformer still verifies README.md
-        # perfectly happily while a completely different description ships — which is why AC8 has to
-        # be graded on the ARCHIVE and not on the file the transformer touched.
+        # `readme = {text = "..."}` ships another description while README.md still verifies.
         metadata = _metadata(description="Something else entirely.\n")
         archive = _wheel(tmp_path, metadata=metadata) if kind == "wheel" else _sdist(tmp_path, metadata=metadata)
 
@@ -279,19 +242,7 @@ class TestEachPromiseIsRefusedSeparately:
 
 
 class TestTheWheelTagIsComparedLikeWithLike:
-    """
-    C1, and it took a CI run to find because macOS wheels are single-tag.
-
-    A manylinux wheel's `.dist-info/WHEEL` carries **two** `Tag:` lines; its filename carries PEP
-    425's *compressed tag set*, where the platform components are joined with `.`. Joining the
-    `Tag:` lines with anything and comparing strings therefore fails on every multi-tag wheel:
-
-        FAIL: the archive declares 'py3-none-manylinux_2_17_x86_64+py3-none-manylinux2014_x86_64',
-              the matrix promises 'py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64'
-
-    Both are now expanded into the same normalised form — a SET of `{python}-{abi}-{platform}`
-    triples — before anything is compared, so the representation stops being part of the question.
-    """
+    """Filename and `Tag:` lines are both expanded to sets; only multi-tag (manylinux) wheels differ."""
 
     def test_a_compressed_tag_set_expands_to_every_triple_it_names(self) -> None:
         assert tag_set(MANYLINUX_COMPRESSED) == {"py3-none-manylinux_2_17_x86_64", "py3-none-manylinux2014_x86_64"}
@@ -304,8 +255,7 @@ class TestTheWheelTagIsComparedLikeWithLike:
         assert main([str(wheel), str(readme), "--expect-tag", MANYLINUX_COMPRESSED]) == 0
 
     def test_a_wheel_renamed_to_claim_another_platform_is_rejected(self, tmp_path: Path, readme: Path) -> None:
-        # THE mutation the in-archive read exists for, and it must keep reddening after the fix: the
-        # filename says manylinux, the archive says macOS.
+        # The filename says manylinux, the archive says macOS.
         wheel = _wheel(
             tmp_path,
             compressed=MANYLINUX_COMPRESSED,
@@ -315,9 +265,7 @@ class TestTheWheelTagIsComparedLikeWithLike:
         assert main([str(wheel), str(readme), "--expect-tag", MANYLINUX_COMPRESSED]) == 1
 
     def test_a_wheel_that_is_not_the_tag_the_matrix_promised_is_rejected(self, tmp_path: Path, readme: Path) -> None:
-        # Both the filename and the archive agree — with each other, and not with the matrix. That
-        # is a build that targeted the wrong platform, and `expect_tag` is declared in the matrix
-        # precisely so it is fixed independently of whatever came out.
+        # Filename and archive agree with each other, not with the matrix: wrong build target.
         wheel = _wheel(tmp_path, compressed="py3-none-macosx_11_0_arm64")
 
         assert main([str(wheel), str(readme), "--expect-tag", MANYLINUX_COMPRESSED]) == 1
@@ -325,8 +273,7 @@ class TestTheWheelTagIsComparedLikeWithLike:
     def test_a_wheel_missing_only_one_of_the_promised_platform_tags_is_rejected(
         self, tmp_path: Path, readme: Path
     ) -> None:
-        # A set comparison, not "is a subset": a wheel tagged manylinux_2_17 alone does not keep a
-        # promise that also named manylinux2014.
+        # Set equality, not subset.
         wheel = _wheel(
             tmp_path,
             compressed=MANYLINUX_COMPRESSED,
@@ -337,15 +284,7 @@ class TestTheWheelTagIsComparedLikeWithLike:
 
 
 class TestLineEndingsAreNotADifferenceInTheDescription:
-    r"""
-    C2, also found only by CI. Git checks out CRLF on the Windows runner, so the description
-    maturin embedded was byte-different from the README on disk while being the same text —
-    `4927 vs 4827 characters` on a 99-line file: one `\r` per line, plus the payload's trailing
-    newline in the printed count.
-
-    "Byte-identical" was the promise and this is the one deliberate, named exception to it. Every
-    other respect stays exact, which the second test here is what proves.
-    """
+    """The Windows runner checks out CRLF; line endings are the only normalisation allowed."""
 
     def test_a_crlf_description_still_matches_an_lf_readme(self, tmp_path: Path, readme: Path) -> None:
         crlf = _metadata(description=DESCRIPTION.replace("\n", "\r\n"))
@@ -353,7 +292,6 @@ class TestLineEndingsAreNotADifferenceInTheDescription:
         assert main([str(_wheel(tmp_path, metadata=crlf)), str(readme)]) == 0
 
     def test_normalising_line_endings_does_not_make_the_check_lenient(self, tmp_path: Path, readme: Path) -> None:
-        # The mutation that must still redden: different TEXT, not different line endings.
         crlf_but_wrong = _metadata(description="Something else entirely.\r\n")
 
         assert main([str(_wheel(tmp_path, metadata=crlf_but_wrong)), str(readme)]) == 1

@@ -1,4 +1,4 @@
-//! The rule-code namespace and the per-block opt-out marker that switches one off.
+//! Rule codes and the per-block opt-out marker.
 //!
 //! # The codes
 //!
@@ -8,10 +8,7 @@
 //! | `TPX002` | a docstring longer than its word limit | one block |
 //! | `TPX003` | one explanation repeated across blocks | a cluster of blocks |
 //!
-//! Duplicate prose is `TPX003` and not `TPX001`. Volume is the base of the library — the tool is
-//! called *tooprolix* — so the first numbers belong to it. Any place that still reads `TPX001` as
-//! "duplicates" predates 2026-07-26. The codes freeze into the JSON schema and into every opt-out
-//! marker a user writes, so this is the last moment they can be chosen for free.
+//! The codes are frozen into the JSON schema and into every marker users write.
 //!
 //! # The opt-out marker
 //!
@@ -20,20 +17,7 @@
 //! """A docstring that earns its length."""
 //! ```
 //!
-//! **The marker is a comment on the physical line immediately above the block it silences.** One
-//! rule, both kinds of block, no per-kind branch — and it is legal Python in front of a module,
-//! class or function docstring alike, because comments are trivia and the string is still the first
-//! *statement* of the body.
-//!
-//! The issue's contract offered a second form for docstrings — a marker inside the docstring's own
-//! first line, or a comment above the `def`/`class` line. **Both are rejected here**, and for a
-//! reason worth keeping: a marker inside the docstring would be counted as part of the prose it
-//! excuses (`extract` normalises the whole literal, so `# !TPX002` would add words to
-//! the very number the rule is measuring), and a marker above `def` is a different distance from the
-//! block depending on how many decorators sit in between. Neither is wrong; both need a second rule
-//! where one suffices.
-//!
-//! Only the line *immediately* above counts, so two stacked markers are one marker and a comment.
+//! The marker is a comment on the physical line immediately above the block it silences.
 //!
 //! ```python
 //! # !TPX002                          silence one rule
@@ -42,110 +26,21 @@
 //! # !TPX002 the table below is the contract   a reason, after the codes
 //! ```
 //!
-//! ## Why the marker does not say `noqa`, which is what 0.1.0 shipped
+//! * The space after `#` is required, so a shebang is never a marker.
+//! * The directive must start with `TPX*` or `TPX` plus digits; anything else (`# !important`,
+//!   `# !HTTP2`) is an ordinary comment, so English cannot silence a block.
+//! * Only a comma separates codes. The list ends at the first space; the rest is a reason.
+//! * `TPX*` is a literal, not a glob. Squashed codes (`TPX001TPX002`) are not split.
+//! * No `noqa`: `ruff check --fix` deletes `noqa` comments naming codes it does not know
+//!   (`tests/ruff_compatibility.rs`).
 //!
-//! `# tooprolix: noqa TPX002` was the 0.1.0 form and **0.2.0 does not accept it at all** — it is not
-//! a marker, it is a comment, and [`is_near_miss`] reports it so the migration is loud rather than a
-//! silently reinstated finding. The replacement is not a shortening for its own sake. Measured on
-//! ruff 0.16.0 and flake8 7.3.0, with the marker on its own line above a docstring:
-//!
-//! | grammar | ruff codes | survives `ruff check --fix` | blanket-suppresses ruff on a code line |
-//! |---|---|---|---|
-//! | `# tooprolix: noqa TPX001` (0.1.0) | — | yes | no |
-//! | `# noqa TPX001` | RUF100 | **no — the line is deleted** | **yes, ruff and flake8** |
-//! | `# noqa: TPX001` | RUF102 | **no — the line is deleted** | no |
-//! | `# !TPX001` | — | yes | no |
-//!
-//! Every namespace collision was created by the word `noqa` itself, so dropping it closes the
-//! conflict by construction rather than by mitigation — and `pyproject.toml` enables RUF100 in this
-//! very repository, so a `noqa` spelling would have had `ruff check --fix` delete our own markers.
-//! `tests/ruff_compatibility.rs` holds that measurement as a test rather than as a paragraph.
-//!
-//! ## The space after `#` is part of the grammar
-//!
-//! `# !TPX002` is a marker and **`#!TPX002` is not**. The reason is measured, not stylistic: without
-//! the rule, the shebang `#!/usr/bin/env python` sitting above a module docstring parses as a marker
-//! naming an unrecognised code. Measured over the pinned corpus as it stands (6 repositories, 3913
-//! `.py` files): **25** files open with a shebang, **11** of them reach the parser as the line above
-//! a prose block — verified by building the rule out and counting the diagnostics — and **0** lines
-//! anywhere match `# !…`, which is why that shape was free to take.
-//!
-//! ## What is copied from ruff, and where this deliberately differs
-//!
-//! The shape of the parser is `crates/ruff_linter/src/noqa.rs` at the pinned reference
-//! (`NoqaLexer::lex_file_exemption`): eat the `#`, allow whitespace anywhere a human would, and
-//! treat anything after the codes as a comment rather than as an error. Three divergences, all
-//! deliberate:
-//!
-//! * **the directive is `!`, not a keyword**, for the measured reason above;
-//! * **squashed codes are not split.** ruff recovers `F401F841` into two codes with a warning; here
-//!   `TPX001TPX002` is the shape of no code at all, so the line is not a marker — and it is still
-//!   audible, because [`is_near_miss`] reports it. What must never happen is the recovery: a marker
-//!   silencing two rules the author did not separately write;
-//! * **trailing prose is a reason, and cannot be anything else.** ruff reads `# noqa this is fine`
-//!   as a blanket suppression, because its marker sits *after code* where a trailing comment is the
-//!   norm. Ours owns its whole line, so **the code list stops at the first space** and everything
-//!   past it is the author's reason — whatever it is shaped like. That sentence stood here while it
-//!   was false in the way that matters: the tokeniser split on whitespace as well as commas, so
-//!   `# !TPX002 TPX* would be overkill here` reached the blanket state out of an English clause,
-//!   silencing every rule on the block without a word. Reading trailing prose as codes is the one
-//!   mistake that can make a marker silence *more* than it says, and a comma is now the only thing
-//!   that can extend a code list. See `collect_codes` (private).
-//!
-//! ## A marker has to name a code in OUR namespace, or English silences a block
-//!
-//! **After `# !` the directive must begin with `TPX*` or `TPX` followed by digits.** Anything else
-//! is an ordinary comment, and stays one.
-//!
-//! This is not tidiness, and it took two attempts. Without any such rule,
-//! `# !important: never cache this response` — written by somebody who has never heard of this tool
-//! — was a marker naming an unrecognised code, so [`crate::extract`] dropped the line as a
-//! directive, the prose left under it fell below the two-line block gate, and the finding vanished
-//! **in silence**: no block survived to carry the unknown-code warning. The first fix then tested
-//! the *general* code shape `[A-Z]+[0-9]+`, which is ruff's shape for anybody's rule code, and the
-//! same defect walked straight back in through `HTTP2`, `UTF8`, `SHA256`, `RFC2119`, `ISO8601` and
-//! `TLS13`. Measured: `# !HTTP2 is mandatory` removed a whole comment run, silently. The question
-//! "should this token be reported as an unknown code?" and the question "may this line silence a
-//! rule?" have different answers, and only the second one may ever be answered by a general shape.
-//!
-//! The price is taken deliberately and is the smaller one: `# !nonsense` is not reported as a
-//! mistyped code, because it is not a marker at all. No shape test can separate a typo from a
-//! sentence, and only one of the two directions fails closed.
-//!
-//! **`TPX*` is a literal token and not a glob.** `TPX0*`, `TPX00*`, `TP*` and `TPX` are
-//! unrecognised: not markers, and each one **reported** by [`is_near_miss`], because a token that
-//! begins with our namespace was aiming at a code. `# !*` and `# !HTTP2 …` begin with somebody
-//! else's, so they are simply comments and are left alone. Every one of them silences nothing, which
-//! is the property that matters — a glob engine has no consumer, and every star form that is not the
-//! one blanket token has to fail *closed*, or the defect below returns in a new costume.
-//!
-//! ## An unknown code in a marker warns; an unknown code in the config is fatal
-//!
-//! `# !TPX999` silences **nothing** and prints a diagnostic naming the file, the line
-//! and the token. It does not stop the run, and that asymmetry with [`crate::config`] — where an
-//! unknown code exits 2 — is a decision, not an oversight. The config is one file that belongs to
-//! the tool, so a typo there is cheap to fix and expensive to ignore. Markers are scattered through
-//! somebody else's source, and a hard failure would turn a typo in one comment into a red build on
-//! an unrelated file. Both are loud; only one is fatal.
-//!
-//! A typo in the *keyword* used to be the silent half of the same class — `# toprolix: noqa TPX002`
-//! left the finding in place and said nothing — and [`is_near_miss`] is what closes it: a comment
-//! above a block that was clearly aiming at a marker and missed is reported, whatever it misspelt.
-//!
-//! **Either way the typo fails closed**: the rule stays on and the finding still appears, so a
-//! mistyped marker cannot be a gate switched off by accident. That sentence stood here while it was
-//! **false** — `# tooprolix: noqa tpx001` silenced every rule on its block without a word, and,
-//! because `TPX003` suppression is applied before clustering, removed the block from a cluster
-//! nobody had marked. It is true now only because `collect_codes` (private) was rebuilt so the blanket form
-//! cannot be reached by *failing* to recognise something. Read that function before changing this
-//! one; the invariant is **no token a human meant as a code may widen a marker's scope**, and it is
-//! pinned by `a_marker_that_names_something_unrecognised_never_widens_to_a_blanket`.
+//! An unknown code in a marker warns and silences nothing; in [`crate::config`] it exits 2. A line
+//! that aimed at a marker and missed (e.g. the 0.1.0 `# tooprolix: noqa`) is reported by
+//! [`is_near_miss`]. No token meant as a code may widen a marker's scope.
 
 use crate::extract::ProseKind;
 
 /// One shipping rule, and the single owner of its `TPX` code.
-///
-/// `#[non_exhaustive]` lets future rules be added without breaking consumers that match on this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum Rule {
@@ -158,11 +53,7 @@ pub enum Rule {
 }
 
 impl Rule {
-    /// Every rule that ships, in code order.
-    ///
-    /// The single owner of "which codes exist": [`Self::from_code`],
-    /// [`crate::config::Config::ignores_everything`] and the private `shipping_codes` below all
-    /// read it, so a fourth rule is one line here rather than several edits that can disagree.
+    /// Every rule that ships, in code order: the single list of which codes exist.
     pub const ALL: [Self; 3] = [
         Self::CommentVolume,
         Self::DocstringVolume,
@@ -181,9 +72,7 @@ impl Rule {
 
     /// The rule named by `code`, or `None` if no rule has that code.
     ///
-    /// Exact match, upper case: the codes are printed upper case everywhere and accepting
-    /// `tpx001` would make the same configuration file mean two things in two versions of the tool
-    /// the day case folding is reconsidered.
+    /// Exact upper-case match: a second spelling would give one config two meanings.
     #[must_use]
     pub fn from_code(code: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|rule| rule.code() == code)
@@ -191,9 +80,8 @@ impl Rule {
 
     /// The volume rule that applies to a block of `kind`.
     ///
-    /// The single owner of the kind-to-code mapping, next to
-    /// [`crate::detect::volume::Limits::max_volume`], which owns the kind-to-*limit* half. A second
-    /// `match` elsewhere is how a docstring quietly starts being reported as `TPX001`.
+    /// The only kind-to-code `match`; [`crate::detect::volume::Limits::max_volume`] owns the
+    /// kind-to-limit half.
     #[must_use]
     pub const fn volume_for(kind: ProseKind) -> Self {
         match kind {
@@ -203,12 +91,7 @@ impl Rule {
     }
 }
 
-/// Every shipping code, comma separated, for a diagnostic that has to list them.
-///
-/// One owner for what were two spellings of the same fold: [`crate::config`]'s `ignore` rejection
-/// ("shipping rules: …") and [`crate::cli`]'s everything-is-disabled warning. Nothing pinned the
-/// two together — only the second one's list is asserted anywhere — so the first could have drifted
-/// to a different separator with every test green.
+/// Every shipping code, comma separated, for diagnostics.
 pub(crate) fn shipping_codes() -> String {
     Rule::ALL
         .iter()
@@ -219,14 +102,9 @@ pub(crate) fn shipping_codes() -> String {
 
 /// One row of the catalogue `tooprolix --rules` prints and `--help` embeds.
 ///
-/// The fields are the three columns of the table in `docs/rules-and-configuration.md` and in the
-/// README, in that order, because those two files and this array now say the same sentence and a
-/// test compares them byte for byte.
-///
-/// `status` is a `&'static str` and not an enum on purpose, against `type-no-stringly`: it is a
-/// *label*, not a decision anything branches on — nothing in this crate reads it, and three
-/// documents render it. An enum would turn a label edit into a variant rename plus a `match`, and
-/// would still not stop the label being wrong.
+/// The fields are the columns of the table in `docs/rules-and-configuration.md` and the README;
+/// a test compares them byte for byte. `status` is a label nothing branches on, so it stays a
+/// string.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Documented {
@@ -238,10 +116,8 @@ pub struct Documented {
     pub status: &'static str,
 }
 
-/// The single owner of each released rule's public text. Before this existed the same sentence was written three times
-/// — in the help string, in the README table, and in `docs/rules-and-configuration.md` — and two of
-/// the three had already drifted apart. The wording here is the documentation's, because a user
-/// reads the table far more often than the help.
+/// Each released rule's public text: the one source for `--help`, `--rules` and the documented
+/// tables.
 pub const CATALOGUE: [Documented; 3] = [
     Documented {
         code: "TPX001",
@@ -264,9 +140,7 @@ pub const CATALOGUE: [Documented; 3] = [
 impl serde::Serialize for Rule {
     /// A rule is its code in JSON, never its Rust variant name.
     ///
-    /// Hand-written rather than `#[derive(Serialize)]` with a rename per variant, because the code
-    /// is already spelled once in [`Self::code`] and a `#[serde(rename)]` next to it would be a
-    /// second spelling that a rename could silently desynchronise.
+    /// Hand-written so the code is spelled once, in [`Self::code`].
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(self.code())
     }
@@ -277,12 +151,10 @@ impl serde::Serialize for Rule {
 /// The empty value silences nothing, which is what a block with no marker gets.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Suppression {
-    /// A marker with no codes at all: every rule is silenced for this block.
+    /// `TPX*` was named: every rule is silenced.
     all: bool,
-    /// The rules the marker named, in the order it named them.
     codes: Vec<Rule>,
-    /// Tokens that looked like a code and match no rule. Kept, not dropped, so the caller can say
-    /// which token it was.
+    /// Code-shaped tokens that match no rule, kept so the caller can name them.
     unknown: Vec<String>,
 }
 
@@ -302,10 +174,9 @@ impl Suppression {
 
 /// Reads the opt-out marker out of one physical source line, if that line is one.
 ///
-/// Returns `None` when the line is not a marker at all — including `#!TPX002`, where the space the
-/// grammar requires is missing, `# !` on its own, and `# !anything that is not a code` — a marker
-/// has to NAME something of code shape. None of them suppresses anything, which is the closed
-/// direction; [`is_near_miss`] is what makes the ones that were aiming at a marker audible.
+/// Returns `None` for anything that is not a marker, including `#!TPX002` (no space), a bare
+/// `# !`, and a directive that does not start with a code. [`is_near_miss`] reports the ones that
+/// were aiming at a marker.
 ///
 /// # Examples
 ///
@@ -327,39 +198,18 @@ impl Suppression {
 /// ```
 #[must_use]
 pub fn parse_marker(line: &str) -> Option<Suppression> {
-    // The whitespace between `#` and `!` is part of the contract, not slack in it. Without it the
-    // shebang `#!/usr/bin/env python` above a module docstring is a marker naming an unrecognised
-    // code, and 11 of them land above a prose block in the pinned corpus, against 0 lines of the
-    // form `# !…` anywhere in it.
-    //
-    // `strip_prefix` with a `char` predicate, never a byte index: this function shipped
-    // `rest[..4]` once, and a length is not a char boundary — a 3-byte lead character put byte 4
-    // inside it and the slice panicked with exit 101, outside the 0/1/2 contract this crate is the
-    // whole deliverable of. Nothing here indexes bytes.
+    // `#`, whitespace, `!`: without the space a shebang would be a marker. No byte indexing: a
+    // slice inside a multibyte char panics (exit 101).
     let directive = comment_body(line)?
         .strip_prefix(char::is_whitespace)?
         .trim_start()
         .strip_prefix('!')?;
 
-    // **The code list is everything up to the first space; the rest is the author's reason.** The
-    // comma is the only separator, which is what `README.md` has always documented and what the
-    // parser did not do: it split on comma and whitespace alike, so a word standing after a code
-    // the author really meant was read as another code. Measured — `# !TPX002 TPX* would be
-    // overkill here` silenced **every** rule on the block and said nothing, and
-    // `# !TPX002 TPX001 was fixed above` silenced `TPX001`. Silent and suppressing, reached by an
-    // English sentence, which is the third time this seam has been re-armed.
+    // The code list ends at the first whitespace; the rest is the author's reason.
     let list = code_list(directive)?;
 
-    // **The directive has to begin with a token of code shape, or this is not a marker.** Measured
-    // defect: without this test `# !important: never cache this response` — English, written by
-    // somebody who has never heard of this tool — parsed as a marker naming an unrecognised code,
-    // `crate::extract` dropped the line as a directive, the remaining prose fell under the two-line
-    // block gate, and the finding disappeared **with no warning at all**, because no block survived
-    // to carry one. Silent suppression by prose, reachable without ever writing `TPX*`.
-    //
-    // The price is real and is taken deliberately: `# !nonsense` is no longer reported as a mistyped
-    // code, because it is no longer a marker. A shape test cannot tell a typo from a sentence, and
-    // between eating prose and missing a typo, only one of the two can fail closed.
+    // The first token must be code shaped, or this is prose (`# !important: ...`). Cost:
+    // `# !nonsense` is not reported as a typo; a shape test cannot tell typos from sentences.
     let first = tokens(list).next()?;
     if first != BLANKET && !is_code_shaped(first) {
         return None;
@@ -370,13 +220,8 @@ pub fn parse_marker(line: &str) -> Option<Suppression> {
 
 /// The text of `line` after its `#`, or `None` when `line` is not a comment.
 ///
-/// **The byte order mark is stripped here, and that is not cosmetic.** A BOM is legitimate in
-/// Python — `CPython` runs such a file — and it sits on byte 0 of the first physical line, exactly
-/// where a module-level marker lives. `str::trim_start` does *not* remove U+FEFF (it is `Cf`, not
-/// whitespace), so `\u{feff}# !TPX002` was "not a comment" to this module while [`crate::extract`],
-/// reading the tokenizer's output, had already excluded the same line as a directive. One line, two
-/// owners, opposite answers — and the visible half was a correct marker that silently stopped
-/// working.
+/// Strips a BOM: `trim_start` keeps U+FEFF, and [`crate::extract`] already treats a BOM'd first
+/// line as a comment.
 fn comment_body(line: &str) -> Option<&str> {
     line.trim_start_matches('\u{feff}')
         .trim_start()
@@ -384,9 +229,6 @@ fn comment_body(line: &str) -> Option<&str> {
 }
 
 /// The code list at the head of `directive`: everything before the first whitespace.
-///
-/// The single owner of **where the codes stop and the reason starts**, and there has to be exactly
-/// one, because the answer was previously "nowhere" — see `collect_codes` (private).
 fn code_list(directive: &str) -> Option<&str> {
     directive.split_whitespace().next()
 }
@@ -398,34 +240,16 @@ fn tokens(list: &str) -> impl Iterator<Item = &str> {
 
 /// Whether `line` was *trying* to be an opt-out marker and failed.
 ///
-/// The answer is only ever `true` for a line [`parse_marker`] rejected, and it exists because the
-/// loud half of the contract had a hole in it. A typo in a **code** has always been loud
-/// (`# !TPX999` warns and names the token); a typo in the **directive** was silent — measured on
-/// the 0.1.0 binary, `# toprolix: noqa TPX002`, `# tooprolix noqa TPX002` and
-/// `# tooprolix: noqua TPX002` each left the finding in place and said nothing at all. The 0.2.0
-/// grammar makes that hole *wider*, not narrower: a forgotten `!` leaves `# TPX002`, one character
-/// away from a working marker and with less redundancy than two misspellable words had.
+/// Only ever `true` for a line [`parse_marker`] rejected. It fires when:
 ///
-/// **It keys on our namespace, never on a bare `!`.** Three clauses:
+/// * the line is `# !…` and its first token starts with `tp` in any case (`# !TP*`,
+///   `# !TPX_001`); `starts_with`, not `contains`, because `HTTP2` contains `tp`;
+/// * or the body names `TPX` followed by a digit or `*`, in any case (`# TPX002`, `#!TPX002`,
+///   a 0.1.0 marker with a code);
+/// * or the body is the 0.1.0 blanket `# tooprolix: noqa`.
 ///
-/// * the line is `# !…` and its **first token** begins with `tp` in any case — a directive that was
-///   aiming at a code of ours and missed: `# !TP*`, `# !TPX`, `# !TPX_001`, `# !TPX0*`.
-///   the test is `starts_with`, never `contains`, because `HTTP2` contains `tp`;
-/// * or the body names something of the form `TPX` followed by a digit or a star, in any case —
-///   which covers every 0.1.0 marker that carried a code, every misspelt keyword in front of a real
-///   one, `#!TPX002` and `#!TPX*` with the space forgotten, and `# TPX002` with the `!` forgotten;
-/// * or the body is the 0.1.0 **blanket** spelling, which carries no code at all and is therefore
-///   invisible to both clauses above.
-///
-/// Keying on `!` instead is what an earlier version did, and it was the same defect as the parser's:
-/// `# !` is a shape ordinary English reaches by accident. `#!/usr/bin/env python` is excluded for
-/// free now — it names no code — where before it needed a rule of its own.
-///
-/// It costs a false positive on a comment like `# TPX002 needs fixing` written directly above a
-/// block. That is the accepted price: the diagnostic changes no exit code and silences nothing, so
-/// the cost of the false positive is one line of stderr, while the cost of the silence it replaces
-/// is a suppression the author believes is in place and is not. Measured over the 6 pinned corpus
-/// repositories: **0** lines fire it.
+/// `# TPX002 needs fixing` above a block is a false positive; it costs one stderr line and
+/// changes no exit code.
 ///
 /// ```
 /// use tooprolix::rules::is_near_miss;
@@ -450,10 +274,7 @@ pub fn is_near_miss(line: &str) -> bool {
         return false;
     };
 
-    // A `# !…` line whose FIRST token was aiming at our namespace and is not a code: `# !TP*`,
-    // `# !TPX`, `# !TPX_001`. `EPIC.md` Decisions #9 and #10 both name the starred forms as
-    // warnings, and this is what makes them one — while leaving `# !HTTP2 is mandatory` alone,
-    // which is the whole reason the test is `starts_with` and not `contains`.
+    // First token aims at our namespace but is not a code: `# !TP*`, `# !TPX_001`.
     if body
         .strip_prefix(char::is_whitespace)
         .map(str::trim_start)
@@ -465,11 +286,8 @@ pub fn is_near_miss(line: &str) -> bool {
         return true;
     }
 
-    // ... and a line that names a code without being a directive at all: the `!` forgotten
-    // (`# TPX002`), the space forgotten (`#!TPX002`, `#!TPX*`), or a 0.1.0 marker with a code in it.
-    //
-    // `get`, not a slice: `to_ascii_lowercase` leaves every non-ASCII byte where it was, so the
-    // byte after a match is not guaranteed to be a char boundary and must never be sliced at.
+    // A code named outside a directive: `# TPX002`, `#!TPX002`, a 0.1.0 marker. `get`, not a
+    // slice: the byte after a match may not be a char boundary.
     let lowered = body.to_ascii_lowercase();
     let names_a_code = lowered.match_indices("tpx").any(|(at, _)| {
         lowered
@@ -478,21 +296,14 @@ pub fn is_near_miss(line: &str) -> bool {
             .is_some_and(|byte| byte.is_ascii_digit() || *byte == b'*')
     });
 
-    // The 0.1.0 blanket marker is the one legacy spelling that carries no code at all, so neither
-    // clause above can see it — and it is the spelling whose upgrade goes wrong twice over: it stops
-    // suppressing, and its own two words are then counted as prose. Measured: a 149-word comment run
-    // became 151 words and started reporting `TPX001` that the same run without the dead marker
-    // never reported. Both halves are silent without this clause.
+    // The 0.1.0 blanket names no code, so only this clause sees it; unreported, it stops
+    // suppressing and its words count as prose.
     names_a_code || is_legacy_marker(body)
 }
 
 /// Whether `line` is an opt-out marker at all, without asking what it silences.
 ///
-/// The grammar's single public question, and it exists for [`crate::extract`]: extraction has to
-/// *exclude* a marker line from the prose it measures, and it must not answer "is this a marker?"
-/// with a spelling of its own. It had one — `starts_with("tooprolix:")` — and the two disagreed in
-/// **both** directions, each disagreement silently moving a reported word count. One grammar, one
-/// owner, and this is how the other side asks.
+/// [`crate::extract`] uses it to drop marker lines from measured prose, so both share one grammar.
 ///
 /// ```
 /// use tooprolix::rules::is_marker;
@@ -508,59 +319,17 @@ pub fn is_marker(line: &str) -> bool {
 
 /// The one token that means "every rule on this block".
 ///
-/// A **literal**, compared with `==`. It is not a glob and there is no glob: `TPX0*` and `TP*` are
-/// unrecognised, warn through [`is_near_miss`] and silence nothing. Widening this into a pattern
-/// language would
-/// re-open the defect below by a different door — the blanket state would once again be reachable by
-/// a token nobody spelled out — and no consumer has asked for it.
+/// A literal compared with `==`, not a glob: `TPX0*` and `TP*` silence nothing.
 const BLANKET: &str = "TPX*";
 
-/// Reads the code list of a marker: `TPX001, TPX003`, `TPX001 TPX003`, or `TPX*`.
+/// Reads a marker's code list: `TPX001,TPX003` or `TPX*`.
 ///
-/// # The blanket form is reachable only by naming it, never by failing to parse
+/// A marker silences every rule if and only if it names [`BLANKET`]; otherwise exactly the codes
+/// it named, possibly none. Failing to parse never reaches the blanket state.
 ///
-/// **A marker silences every rule if and only if it names [`BLANKET`].** Every other marker silences
-/// exactly the codes it named and nothing more, even when it named none successfully.
-///
-/// That "if and only if" is the fix for a shipped defect, and it is worth stating why the earlier
-/// shape was wrong rather than merely different. The first version reached the blanket state
-/// whenever both lists came out empty, and guessed which unrecognised tokens were *code attempts*
-/// with a heuristic ("upper-case first letter and a digit"). Everything the heuristic missed became
-/// the blanket form: measured, `# tooprolix: noqa tpx001` and `# tooprolix: noqa TPX` silenced
-/// **every** rule on the block with no diagnostic, and — because `TPX003` suppression is applied
-/// before clustering — quietly removed the block from a cluster its author had never marked, which
-/// then reported "2 places" instead of 3. A typo widened a marker's scope. The heuristic is gone
-/// rather than widened: no guess about a token's intent can decide how much a marker silences.
-///
-/// The 0.2.0 grammar tightened the same invariant one turn further. Under 0.1.0 the blanket form was
-/// *absence* — a directive with no text — so a parser that stopped reading early still landed on it.
-/// Now absence is not a marker at all ([`parse_marker`] rejects `# !`), and the only road to `all`
-/// is the `==` below.
-///
-/// # Where the code list ends, and why this function never has to decide
-///
-/// It does not end here. `list` is **already** only the code list — [`parse_marker`] cuts it at the
-/// first whitespace via `code_list` (private) — so every token reaching this loop is something the
-/// author wrote between commas, and every one of them is a code attempt. There is no "is this still
-/// a code, or has the reason started?" question left to get wrong, and getting it wrong is the
-/// entire history of this function.
-///
-/// Two earlier answers, both shipped, both defects:
-///
-/// * *"the list ends at the first token that is not code shaped, and if nothing was read yet that
-///   token is recorded as unknown"* — the second clause made `# !important: never cache this` a
-///   marker naming an unrecognised code, which then removed the block below it;
-/// * *"the list ends at the first token that is not code shaped, full stop"* — that reads
-///   `# !TPX002 TPX* would be overkill here` as **two** tokens, because the tokeniser split on
-///   whitespace as well as commas. Measured: every rule on the block silenced, no warning.
-///
-/// # An unrecognised token warns here, and prose does not
-///
-/// That asymmetry is what the comma buys. `# !TPX002,TPX0*` warns about `TPX0*`, because a token
-/// written inside the list can only have been meant as a code — `EPIC.md` Decisions #9 requires
-/// exactly that of every starred form. `# !TPX002 TPX0* was rejected` says nothing, because after
-/// the space the author is writing English. Same token, different position, and the position is
-/// unambiguous rather than inferred.
+/// `list` is already cut at the first whitespace, so every token was written as a code: an
+/// unrecognised one (`TPX0*` in `# !TPX002,TPX0*`) is recorded and warns, while the same token
+/// after a space is reason prose.
 fn collect_codes(list: &str) -> Suppression {
     let mut suppression = Suppression::default();
 
@@ -570,8 +339,7 @@ fn collect_codes(list: &str) -> Suppression {
         } else if let Some(rule) = Rule::from_code(token) {
             suppression.codes.push(rule);
         } else {
-            // Code shaped or not, a token inside the comma list was meant as a code and answers to
-            // no rule. `crate::cli` names it.
+            // Inside the comma list, so meant as a code; `crate::cli` names it.
             suppression.unknown.push(token.to_owned());
         }
     }
@@ -579,23 +347,11 @@ fn collect_codes(list: &str) -> Suppression {
     suppression
 }
 
-/// `TPX` and then digits — the shape of a code in **our** namespace, and nothing else.
+/// `TPX` then digits: a code in our namespace only.
 ///
-/// This used to be the general `[A-Z]+[0-9]+`, ruff's shape for anybody's rule code, and the
-/// difference is not academic. That predicate is the right answer to "should this token be reported
-/// as an unknown code?" and the **wrong** answer to "does this line silence a rule?", because it
-/// accepts `HTTP2`, `UTF8`, `SHA256`, `RFC2119`, `ISO8601` and `TLS13`. Measured on the built
-/// binary: `# !HTTP2 is mandatory` above a comment run removed the whole block, in silence — a
-/// comment about a wire protocol switching off a lint. One namespace, one question, one predicate.
-///
-/// Case-insensitive on the prefix so that `tpx001` is still *a code*, and therefore still reported
-/// as one nobody answers to. [`Rule::from_code`] is the case-sensitive half, deliberately: a code is
-/// upper case, and getting the case wrong is a typo the tool names rather than a second spelling it
-/// accepts.
-///
-/// `str::get`, never a slice: it returns `None` rather than panicking when byte 3 falls inside a
-/// character, which `# !AB日` does. `parse_marker` shipped exit 101 from exactly that reasoning
-/// once; nothing here can repeat it.
+/// The general `[A-Z]+[0-9]+` would accept `HTTP2` or `SHA256` and let prose silence a block.
+/// The prefix is case-insensitive so `tpx001` is still reported as an unknown code. `str::get`,
+/// not a slice, so a multibyte char at byte 3 cannot panic.
 fn is_code_shaped(token: &str) -> bool {
     token
         .get(..NAMESPACE.len())
@@ -606,18 +362,12 @@ fn is_code_shaped(token: &str) -> bool {
             .all(u8::is_ascii_digit)
 }
 
-/// Our namespace, and the first thing every code in it spells.
+/// Our code namespace.
 const NAMESPACE: &str = "TPX";
 
-/// Whether `token` was **aiming** at our namespace, however badly.
+/// Whether `token` was aiming at our namespace: `TP*` reaches for `TPX*`, `HTTP2` does not.
 ///
-/// The line between a mistyped marker that must be reported and a sentence that must be left alone,
-/// and the only thing that can draw it: `# !TP*` is somebody reaching for `TPX*`, `# !HTTP2 is
-/// mandatory` is somebody talking about HTTP/2. Both are `# !` followed by a token that is not a
-/// code, so nothing else about their shape separates them.
-///
-/// **`starts_with`, never `contains`** — `HTTP2` contains `tp` and must stay silent. Two characters
-/// rather than three, so that `# !TP*` and `# !tp` are caught as well as `TPX`-something.
+/// `starts_with`, never `contains`; two characters so `TP*` and `tp` count too.
 fn aims_at_our_namespace(token: &str) -> bool {
     token
         .as_bytes()
@@ -625,11 +375,9 @@ fn aims_at_our_namespace(token: &str) -> bool {
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"tp"))
 }
 
-/// Whether `body` — the text after a `#` — is the **0.1.0** marker, `tooprolix : noqa …`.
+/// Whether `body`, the text after a `#`, is the 0.1.0 marker `tooprolix : noqa …`.
 ///
-/// The 0.1.0 grammar, walked the way 0.1.0 walked it, and not a search for its words. Asking whether
-/// the body merely *contained* `tooprolix` and `noqa` reported `# tooprolix deliberately avoids noqa
-/// semantics` — a sentence about the tool, above a block — as a dead marker.
+/// Parsed as a grammar, not a word search, so prose mentioning both words is not reported.
 fn is_legacy_marker(body: &str) -> bool {
     let Some(rest) = body.trim_start().strip_prefix("tooprolix") else {
         return false;
@@ -646,9 +394,7 @@ fn is_legacy_marker(body: &str) -> bool {
 mod tests {
     use super::*;
 
-    /// The code namespace is a published contract: a rename after 0.1.0 breaks the text output, the
-    /// JSON schema and every marker a user has written. Pinning the strings here makes that a red
-    /// test rather than a silent break.
+    /// The codes are a published contract: text output, JSON schema and user markers.
     #[test]
     fn each_rule_owns_exactly_one_code_and_the_codes_are_the_shipped_ones() {
         assert_eq!(Rule::CommentVolume.code(), "TPX001");
@@ -680,14 +426,8 @@ mod tests {
             assert_eq!(documented.status, "Released");
         }
 
-        // Codes and statuses lining up is not enough: swapping the TPX001 and TPX002 *descriptions*
-        // and updating both Markdown copies to match left all six new tests passing while the tool
-        // documented the comment detector as the docstring one. The oracle is the kind-to-code
-        // mapping this module already owns, so a description is checked against the detector that
-        // actually runs under that code rather than against nothing.
-        //
-        // This covers TPX001 and TPX002. `Rule::volume_for` is the only real mapping there is, so
-        // it is the only one used.
+        // Check each description against the detector that runs under its code, so swapped
+        // TPX001/TPX002 descriptions fail.
         for (kind, own, other) in [
             (ProseKind::Comment, "comment", "docstring"),
             (ProseKind::Docstring, "docstring", "comment"),
@@ -706,7 +446,6 @@ mod tests {
         }
     }
 
-    /// A docstring must never be reported under the comment code, and the reverse.
     #[test]
     fn the_volume_code_follows_the_kind_of_the_block() {
         assert_eq!(Rule::volume_for(ProseKind::Comment), Rule::CommentVolume);
@@ -716,7 +455,6 @@ mod tests {
         );
     }
 
-    /// The documented form from `README.md`, plus every spelling a human would expect to work.
     #[test]
     fn a_marker_names_the_rules_it_silences() {
         for line in [
@@ -740,10 +478,7 @@ mod tests {
         }
     }
 
-    /// `TPX*` is the blanket form; a marker with only unknown codes is not.
-    ///
-    /// The second half is the one that matters: if an unrecognised code collapsed to "silence
-    /// everything", `# !TPX999` would be the most dangerous typo in the tool.
+    /// If an unknown code fell back to blanket, `# !TPX999` would be the most dangerous typo.
     #[test]
     fn the_blanket_token_silences_everything_and_a_mistyped_marker_silences_nothing() {
         let blanket = parse_marker("# !TPX*").expect("blanket marker");
@@ -760,14 +495,7 @@ mod tests {
         assert!(blanket.unknown_codes().is_empty());
     }
 
-    /// The space after `#` is part of the grammar, and the shebang is why.
-    ///
-    /// Both halves in one test on purpose: "`#!TPX002` is not a marker" passes on a parser that
-    /// rejects everything, so the working spelling is asserted beside it. `#!/usr/bin/env python`
-    /// is the case that pays for the rule — 25 files in the pinned corpus open with one, and a
-    /// module docstring on line 2 puts it exactly where a marker would be read from. Measured by
-    /// deleting the space requirement and re-running the corpus: **11** of them then parse as a
-    /// marker naming an unrecognised code, and print a diagnostic apiece.
+    /// The working spelling is asserted too, or a parser rejecting everything would pass.
     #[test]
     fn the_space_after_the_hash_is_part_of_the_grammar() {
         assert!(
@@ -789,30 +517,23 @@ mod tests {
         }
     }
 
-    /// A squashed code list is never split into the codes it looks like, and it silences nothing.
-    ///
-    /// ruff recovers `F401F841` into two codes with a warning. Here `TPX001TPX002` matches the shape
-    /// of no code, so it is not a marker at all — and it is still audible, through `is_near_miss`,
-    /// because it names `TPX` followed by a digit. What must never happen is the recovery: a marker
-    /// that silences two rules the author did not separately write.
+    /// ruff splits `F401F841`; here a squashed list is no marker, so it never silences codes the
+    /// author did not write separately.
     #[test]
     fn squashed_codes_are_not_silently_recovered() {
         assert_eq!(parse_marker("# !TPX001TPX002"), None);
         assert!(is_near_miss("# !TPX001TPX002"));
     }
 
-    /// Lines that are near-misses must not be markers, or a comment about the tool would silence
-    /// the block under it.
     #[test]
     fn a_line_that_is_not_a_marker_is_not_read_as_one() {
         for line in [
             "# an ordinary comment",
             "# tooprolix is a linter",
-            // The 0.1.0 marker. 0.2.0 replaced the grammar outright — there is no alias period —
-            // so this line is a comment, and `is_near_miss` is what keeps that from being silent.
+            // The 0.1.0 marker: no alias period; `is_near_miss` reports it.
             "# tooprolix: noqa TPX001",
             "# tooprolix: noqa",
-            // The `!` forgotten, which is the whole redundancy the grammar has.
+            // The `!` forgotten.
             "# TPX001",
             "# noqa: TPX001",
             "# ruff: noqa",
@@ -828,21 +549,7 @@ mod tests {
 
     /// **No marker may ever widen its own scope by being mistyped.**
     ///
-    /// Every line here names *something* and gets it wrong, and every one of them must silence
-    /// nothing at all. The failure this pins is not theoretical: a token that missed the
-    /// "code attempt" heuristic used to leave both lists empty, which collapsed to the blanket
-    /// form — so `# tooprolix: noqa tpx001` silenced every rule on the block, with no warning, and
-    /// quietly removed it from a cluster the author never marked.
-    ///
-    /// The starred forms are the 0.2.0 half of the same guarantee. `TPX*` is a **literal** token,
-    /// so every other star spelling is an unrecognised code — and the one thing none of them may
-    /// ever do is fall through to the blanket state, which would be that defect rebuilt on purpose.
-    ///
-    /// A line here fails closed in one of two ways, and the test accepts either: it is a marker that
-    /// named only codes nobody answers to, or it is not a marker at all. What it may never be is a
-    /// marker that silences a rule. The second way is the newer one — a directive that names nothing
-    /// of code shape stopped being a marker, because reading one as "a marker that silences nothing"
-    /// still handed the line to `extract` as a directive and ate the block below it.
+    /// Each line must either not be a marker or be one naming only unknown codes.
     #[test]
     fn a_marker_that_names_something_unrecognised_never_widens_to_a_blanket() {
         for line in [
@@ -880,19 +587,12 @@ mod tests {
             );
         }
 
-        // The `continue` above must not be how every case passes: the two that ARE markers have to
-        // stay markers, or this test would go green on a parser that rejects the entire grammar.
+        // Real markers must stay markers, or a parser rejecting everything passes.
         assert!(parse_marker("# !TPX999").is_some());
         assert!(parse_marker("# !TPX004").is_some());
     }
 
-    /// The blanket form is reachable **only** by naming `TPX*`.
-    ///
-    /// The pair to the test above: together they say the set of blanket markers is exactly the set
-    /// of markers carrying that one literal token, so no third state can leak into it. Under 0.1.0
-    /// the pair read "exactly the markers with no directive text"; naming the state out loud is
-    /// strictly stronger, because a parser that gives up early now lands on *nothing* rather than
-    /// on *everything*.
+    /// With the test above: the blanket set is exactly the markers carrying `TPX*`.
     #[test]
     fn only_the_literal_blanket_token_is_a_blanket() {
         for line in [
@@ -913,17 +613,12 @@ mod tests {
         }
     }
 
-    /// An explanation *after* a code that was recognised is prose — **whatever it looks like**.
-    ///
-    /// The test used to say only this much with a `because…` sentence, which is the one explanation
-    /// that could never be mistaken for a code. Its own name promised more than that, and the
-    /// guarantee behind the name was broken: a reason word shaped like a code was read as one.
+    /// A reason word shaped like a code is still prose.
     #[test]
     fn an_explanation_after_a_recognised_code_is_not_reported_as_a_typo() {
         for line in [
             "# !TPX001 because the table is the contract",
-            // Every one of these is a reason whose first word is code-shaped, and none of them may
-            // be read as a second code.
+            // Each reason starts with a code-shaped word.
             "# !TPX001 TPX002 is handled by the schema",
             "# !TPX001 E501 lives in ruff, not here",
             "# !TPX001 HTTP2 framing is described below",
@@ -946,10 +641,7 @@ mod tests {
 
     /// **The code list ends at the first space. Everything after it is the author's reason.**
     ///
-    /// The third re-arming of one seam, and the first to hide in the *reason* position. `tokens`
-    /// split on comma and whitespace alike, so a word standing after a perfectly good code was
-    /// parsed as another code — including the blanket literal. Reproduced on the binary, on a
-    /// comment run capable of surviving the loss of its marker line:
+    /// When whitespace also separated codes:
     ///
     /// ```text
     /// # !TPX002 blanket would be overkill here  → TPX001 reported  (correct)
@@ -957,15 +649,7 @@ mod tests {
     /// # !TPX002 TPX001 was fixed above          → nothing, and no warning
     /// ```
     ///
-    /// Silent **and** suppressing — the combination the whole grammar exists to make unreachable —
-    /// and reached this time by an ordinary English sentence written after a code the author really
-    /// did mean. `README.md` had already shipped the narrower contract ("Several codes are
-    /// comma-separated, anything after them is your reason"); the parser was simply wider than its
-    /// own documentation, and the width was the defect.
-    ///
-    /// The asymmetry below is the point of the comma. Inside a comma list every token is a code
-    /// attempt, so an unrecognised one **warns**; after a space nothing warns, because it is prose.
-    /// The comma is what makes the author's intent unambiguous.
+    /// Inside a comma list an unrecognised token warns; after a space nothing warns.
     #[test]
     fn the_code_list_ends_at_the_first_space_and_the_rest_is_the_reason() {
         // A comma list is still a list.
@@ -981,8 +665,7 @@ mod tests {
             "a space separated two codes: the second was silenced without being written in the list"
         );
 
-        // The blanket literal in the reason position must NOT widen the marker. This is the case
-        // that was both silent and suppressing.
+        // The blanket literal in the reason must not widen the marker.
         let reasoned_blanket = parse_marker("# !TPX002 TPX* would be overkill here").expect("m");
         assert!(reasoned_blanket.silences(Rule::DocstringVolume));
         for rule in [Rule::CommentVolume, Rule::DuplicateProse] {
@@ -1025,30 +708,12 @@ mod tests {
 
     /// A directive whose text is not a code must be **rejected**, in any script, without panicking.
     ///
-    /// This closes a class, not an input. `parse_marker` byte-indexed `rest[..4]` after checking
-    /// only `rest.len() >= 4`, and length is not a char boundary: a 3-byte lead character puts byte
-    /// 4 *inside* it and the slice panics. Reproduced on the built binary —
-    /// `# tooprolix: 忽略这个块` gave `end byte index 4 is not a char boundary` and **exit 101**,
-    /// which is outside this crate's whole deliverable of 0/1/2.
-    ///
-    /// **Why 129 tests missed it, which is the part worth keeping:** the panic needs a **3-byte**
-    /// lead. 2-byte (Cyrillic, Latin-1) and 4-byte (most emoji) characters both land byte 4 on a
-    /// boundary and pass. So CJK, Devanagari and most of the BMP above U+0800 crashed while
-    /// `привет` and the 4-byte emoji below did not — and every string in this module's tests was
-    /// ASCII. The cases
-    /// below therefore span all three widths deliberately: a fixture set that is "some non-ASCII"
-    /// would have missed it too.
-    ///
-    /// **The cases drive the LIVE grammar, and that is a correction.** They were kept in their 0.1.0
-    /// spelling for one revision, which meant every one of them exited at the missing `!` before
-    /// reaching anything this parser does today — so re-introducing an unchecked index *after* the
-    /// `!` left this test, the one named for the class, green. Each width now appears in both
-    /// positions the current parser can index at: right after the `!`, and inside a token.
+    /// Byte slicing panicked only on a 3-byte lead (CJK, Devanagari); 2- and 4-byte leads land on
+    /// a char boundary. The cases cover all three widths, right after `!` and inside a token.
     #[test]
     fn a_non_ascii_directive_is_rejected_rather_than_panicking() {
         for line in [
-            // Straight after the `!`, where the directive is read. 2-byte lead first — it never
-            // panicked, and it is here so the set cannot silently narrow to the one width that did.
+            // 2-byte lead: never panicked, kept so the set covers every width.
             "# !привет",
             "# !ы",
             // 3-byte lead — the width that panicked.
@@ -1059,15 +724,14 @@ mod tests {
             // 4-byte lead.
             "# !🙂 this block is deliberate",
             "# !🙂",
-            // Inside a token that starts ASCII, which is where `is_code_shaped` does its indexing:
-            // the byte after the upper-case run is the one that must not be sliced at.
+            // Inside an ASCII-led token, where `is_code_shaped` indexes.
             "# !AB日",
             "# !TPX日",
             "# !TPX00日",
             "# !TPXы",
             "# !TPX🙂",
             "# !TPX*日",
-            // And the 0.1.0 spellings, which now fail one step earlier still.
+            // 0.1.0 spellings.
             "# tooprolix: 忽略这个块",
             "#tooprolix:日",
             "# tooprolix: ы",
@@ -1082,11 +746,7 @@ mod tests {
 
     /// A marker whose **reason** is not ASCII is still a marker.
     ///
-    /// The pair to the test above: that one would pass on an implementation that gave up on every
-    /// non-ASCII line, which would silently stop excluding legitimate markers written by a team
-    /// that comments in another script. Here the code is ASCII and everything after it is not, in
-    /// all three lead widths — 2-byte, 3-byte and 4-byte — because the width is what decided whether
-    /// the 0.1.0 panic fired.
+    /// The pair to the test above, which a parser rejecting all non-ASCII lines would pass.
     #[test]
     fn a_marker_with_a_non_ascii_tail_is_still_a_marker() {
         let blanket = parse_marker("# !TPX* 這個區塊是故意的").expect("marker");
@@ -1111,8 +771,7 @@ mod tests {
         assert!(blanket.unknown_codes().is_empty());
     }
 
-    /// A trailing marker on a line of code is still a marker for the block below it — the parser
-    /// only ever sees whole lines, and this pins that it does not accidentally accept one.
+    /// A marker must own its line: a trailing `# !TPX001` after code is not one.
     #[test]
     fn the_marker_must_own_its_line() {
         assert_eq!(parse_marker("value = 1  # !TPX001"), None);
@@ -1120,21 +779,12 @@ mod tests {
 
     /// **A marker has to NAME something, or ordinary English silences a block.**
     ///
-    /// `# !important: never cache this response` is a comment a human writes without ever having
-    /// heard of this tool. Reproduced on the committed 0.2.0 parser: it parsed as a marker naming an
-    /// unrecognised code, `extract` dropped the line as a directive, the two-line remainder fell
-    /// under the block gate, the `TPX001` finding vanished — and no unknown-code warning fired,
-    /// because no block survived to carry one. Silent suppression by prose, reachable without ever
-    /// writing `TPX*`.
-    ///
-    /// The rule that closes it: **after `# !` the directive must begin with a token of code shape**,
-    /// `TPX*` or `TPX` followed by digits. The price is named rather than worked around — a mistyped
-    /// code that is not code-shaped (`# !nonsense`) stops being reported at all, because the only
-    /// alternative is to keep eating real prose.
+    /// `# !important: …` once parsed as a marker, `extract` dropped it, and the finding vanished
+    /// with no warning. Cost: `# !nonsense` is no longer reported as a typo.
     #[test]
     fn a_marker_must_name_a_code_shaped_token_or_it_is_not_a_marker() {
         for line in [
-            // The measured defect: ordinary English that happens to open with `!`.
+            // Ordinary English that happens to open with `!`.
             "# !important: never cache this response",
             "# !!! do not reorder these two calls",
             "# !this one is on purpose",
@@ -1144,10 +794,8 @@ mod tests {
             "# !   ",
             "# !,,,",
             "# !, ,\t,",
-            // Aimed at a code and missed the SHAPE. These stay audible through `is_near_miss`,
-            // which is asserted separately — here the only claim is that they silence nothing.
-            // `# !tpx001` is NOT among them: the wrong case is still our namespace and still a
-            // code, so it stays a marker and is reported as a code no rule answers to.
+            // Missed the shape: they silence nothing; `is_near_miss` is tested separately.
+            // `# !tpx001` stays a marker with an unknown code.
             "# !TPX",
             "# !TPX001TPX002",
             "# !TPX0*",
@@ -1167,16 +815,8 @@ mod tests {
 
     /// **Only OUR namespace can make a line a marker.** Anything else is prose, and stays prose.
     ///
-    /// The first version of the "name a code" rule tested `[A-Z]+[0-9]+` — the general shape used to
-    /// *report* an unknown code — and that is not the same question. It accepts `HTTP2`, `UTF8`,
-    /// `SHA256`, `RFC2119`, `ISO8601`, `TLS13`: ordinary technical prose. Reproduced on the binary:
-    /// `# !HTTP2 is mandatory` above a comment run took the whole block out, silently, exactly as
-    /// `# !important: never cache this response` had done one revision earlier. Same defect, same
-    /// seam, smaller class.
-    ///
-    /// Both halves are asserted for every line. Not being a marker is what stops the block being
-    /// eaten; not being a near-miss either is what stops the tool shouting about somebody's comment
-    /// on TLS.
+    /// `[A-Z]+[0-9]+` accepted `HTTP2`, `SHA256` and other technical prose. Each line must be
+    /// neither a marker nor a near-miss.
     #[test]
     fn only_our_own_namespace_can_make_a_line_a_marker() {
         for line in [
@@ -1204,13 +844,7 @@ mod tests {
 
     /// A directive that aims at our namespace and misses is **reported**, never silent.
     ///
-    /// `EPIC.md` Decisions #9 and #10 both say it in as many words: `TPX0*`, `TP*` and every other
-    /// starred form warn and suppress zero rules. The measured gap was the ones that carry neither a
-    /// digit nor a star after `TPX` — `# !TP*`, `# !TPX`, `# !TPX_001` were silent.
-    ///
-    /// The signal that separates these from the test above is **whether the token was aiming at our
-    /// namespace at all**, and it is `starts_with`, never `contains`: `HTTP2` contains `tp` and must
-    /// stay silent, while `TP*` begins with it and must not.
+    /// `starts_with`, not `contains`: `HTTP2` contains `tp`, `TP*` begins with it.
     #[test]
     fn a_directive_aimed_at_our_namespace_that_misses_is_reported() {
         for line in [
@@ -1238,9 +872,6 @@ mod tests {
     }
 
     /// The legacy clause matches the 0.1.0 **grammar**, not two words in the same sentence.
-    ///
-    /// `# tooprolix deliberately avoids noqa semantics` is a sentence about the tool, above a block,
-    /// and it warned — because the clause asked whether the body contained both words anywhere.
     #[test]
     fn only_the_actual_0_1_0_spelling_counts_as_a_legacy_marker() {
         for line in [
@@ -1268,12 +899,7 @@ mod tests {
 
     /// A UTF-8 BOM must not decide whether a marker is a marker.
     ///
-    /// A BOM is legitimate in Python — `CPython` runs such a file — and it lands on byte 0 of the
-    /// first physical line, which is exactly where a module-level marker lives. `str::trim_start`
-    /// does **not** remove U+FEFF (it is `Cf`, not whitespace), so the marker parser saw
-    /// `\u{feff}# !TPX002` and said "not a comment", while `extract` — reading the tokenizer's
-    /// output — had already excluded the same line as a directive. Two owners disagreeing about one
-    /// line again, and the visible half was a marker that silently stopped working.
+    /// `trim_start` keeps U+FEFF, while `extract` already treats the BOM'd line as a comment.
     #[test]
     fn a_byte_order_mark_does_not_unmake_a_marker() {
         let marker = parse_marker("\u{feff}# !TPX002").expect("a BOM'd marker is a marker");
@@ -1285,27 +911,19 @@ mod tests {
             is_near_miss("\u{feff}# tooprolix: noqa TPX002"),
             "a BOM hid a near-miss as well"
         );
-        // ... and a BOM does not turn a shebang into one, which is the pair to the rule above.
+        // A BOM does not turn a shebang into a marker either.
         assert_eq!(parse_marker("\u{feff}#!/usr/bin/env python"), None);
     }
 
-    /// A comment that was aiming at a marker and missed is reported, and one that was not is not.
+    /// A comment that was aiming at a marker is reported, and one that was not is not.
     ///
-    /// This is the class the rename would otherwise have made *worse*: a typo in the code is loud,
-    /// a typo in the directive was silent, and `!` is one character of redundancy where 0.1.0 had
-    /// two words. Both directions are asserted, because a predicate that answers `true` to
-    /// everything closes the class by drowning it.
+    /// Both directions are asserted: a predicate that always says `true` would pass one.
     #[test]
     fn a_comment_that_was_aiming_at_a_marker_is_reported() {
         for line in [
-            // Every 0.1.0 spelling, including the ones measured silent on the 0.1.0 binary.
+            // Every 0.1.0 spelling.
             "# tooprolix: noqa TPX002",
-            // The 0.1.0 BLANKET, which carries no code at all. A predicate keyed only on the code
-            // shape cannot see it, and it is the one 0.1.0 spelling whose upgrade is doubly wrong:
-            // it stops suppressing AND its own two words are counted as prose, which was measured
-            // to push a 149-word run over the 150-word limit. Recognising the literal legacy
-            // spelling is the migration aid Decisions #10 promised; it matches 0 lines of the
-            // pinned corpus, which contains the word `tooprolix` nowhere.
+            // The 0.1.0 blanket carries no code, so only the legacy clause sees it.
             "# tooprolix: noqa",
             "#tooprolix:noqa",
             "# tooprolix : NOQA",
@@ -1313,15 +931,13 @@ mod tests {
             "# tooprolix noqa TPX002",
             "# tooprolix: noqua TPX002",
             "# noqa TPX002",
-            // The `!` forgotten, and the space forgotten — including the star form, which needs the
-            // fallback to accept a `*` after `TPX` and not only a digit.
+            // The `!` or the space forgotten, including the star form.
             "# TPX002",
             "# TPX*",
             "#!TPX002",
             "#!tpx002",
             "#!TPX*",
-            // Aimed at a code and missed its SHAPE. None of these is a marker any more, so the
-            // near-miss clause is the only thing left that can report them.
+            // Missed the code shape: only the near-miss clause can report these.
             "# !TPX001TPX002",
             "# !TPX0*",
             "# !tpx*",
@@ -1334,29 +950,23 @@ mod tests {
         }
 
         for line in [
-            // Working markers are not near-misses, whatever they go on to say about their codes:
-            // `# !TPX999` already warns through `unknown_codes`, and warning twice is noise.
+            // Working markers are not near-misses; `# !TPX999` already warns via `unknown_codes`.
             "# !TPX002",
             "# !TPX*",
             "# !TPX999",
-            // The wrong case is our namespace with a typo in it, so it stays a marker and warns
-            // through `unknown_codes`. Warning twice about one line is noise.
+            // The wrong case is still a marker with an unknown code.
             "# !tpx001",
             "\u{feff}# !TPX002",
-            // **Prose that merely begins with `!`.** This is the half the predicate got wrong by
-            // keying on the `!`: a comment nobody wrote as a directive must be neither a marker nor
-            // a diagnostic, or every English sentence opening with an exclamation reports itself.
+            // Prose that merely begins with `!`.
             "# !important: never cache this response",
             "# !!! do not reorder these two calls",
             "  # !nonsense",
             "# !",
             "# ! ",
-            // A star that never names our namespace is not aiming at a code either. `# !TP*` is the
-            // opposite case and lives in the reported list above: it begins with our namespace.
+            // A star outside our namespace is not aiming at a code.
             "# !*",
             "# !HTTP2 is mandatory",
-            // The shebang. 25 files in the pinned corpus open with one and 11 of those sit directly
-            // above a module docstring — the difference between no diagnostic and 11 of them.
+            // The shebang.
             "#!/usr/bin/env python",
             "#!/usr/bin/env python3",
             "#!/bin/sh",

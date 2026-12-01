@@ -1,46 +1,20 @@
 """
 Compare the four candidate units of "prose volume" at an equal alert volume.
 
-The unit that ships is **words of the normalised text**. What the earlier comparison measured was
-how far the units *agree* with one another, and agreement is structurally incapable of showing which
-one is more precise. This script produces the material for annotating a true positive instead, and
-it is built around four constraints:
+Agreement between units cannot show which is more precise, so this produces material for
+annotating true positives:
 
-1. **The blocks come from the shipped extractor.** `load_blocks` calls
-   `tooprolix.prose_blocks(path, source)` — the same function the rule reads, including its
-   `>= 2 lines AND >= 8 words` filter. Nothing here re-implements block finding; a probe that
-   re-implements the thing it is measuring measures the probe.
+1. **Blocks come from the shipped extractor** (`tooprolix.prose_blocks`). **This script does not
+   currently run:** the pyo3 export is gone, so `load_blocks` raises `ModuleNotFoundError` and a stale
+   build is refused (see [`_the_extractor`]). Recorded numbers are in `corpus/REPORT.md`.
+2. **`--verify` checks the word count against the CLI** by replaying the shipped limits and
+   comparing with the `TPX001`/`TPX002` findings in `corpus/runs/`; a mismatch aborts.
+3. **Equal alert volume:** each unit fires on as many blocks per kind as words.
+4. **Blind presentation:** `--emit` strips the proposing unit and orders by digest; `--join` maps
+   labels back.
 
-   **THIS SCRIPT DOES NOT CURRENTLY RUN.** `prose_blocks` was a pyo3 export, and the pyo3 boundary
-   is gone: `pyproject.toml` ships `bindings = "bin"` and `scripts/install-smoke.sh` asserts that
-   `import tooprolix` MUST raise. So `load_blocks` dies at its `import_module("tooprolix")` —
-   measured, `CORPUS_ROOT=/tmp python corpus/units.py --verify` →
-   `ModuleNotFoundError: No module named 'tooprolix'`. The numbers this file produced are recorded
-   in `corpus/REPORT.md`; reproducing them needs the extraction re-routed through the CLI first.
-
-   **A machine still holding a pre-removal build is refused, not measured.** Left to import, it
-   would answer `prose_blocks` out of an older extractor and every number below would describe
-   code that no longer ships — and `--verify` could not tell, because the `corpus/runs/` findings
-   it compares against were recorded by that same older code. `load_blocks` therefore treats a
-   *successful* import as the error; see [`_the_extractor`].
-2. **The word count is checked against the CLI before anything is built on it.** `--verify` replays
-   the shipped limits (200 docstring / 150 comment, strictly greater) over these blocks and
-   compares the resulting addresses with the `TPX001`/`TPX002` findings in `corpus/runs/`. If they
-   disagree the run aborts: every number below would then be about a different quantity than the
-   rule's.
-3. **Equal alert volume.** Each alternative unit gets the threshold that fires on the same number
-   of blocks, per kind, as words does. Otherwise the comparison is between loudnesses.
-4. **Blind presentation.** The disagreement set is written with the proposing unit stripped and
-   ordered by the SHA-256 of the normalised text, so the order is a function of the block content
-   and of nothing else. Labels are joined back afterwards by `--join`.
-
-`tokens_raw` needs the *raw* text, which `prose_blocks` does not return; it is sliced out of the
-source with the block's own `line_start`/`line_end`, so the slice is the extractor's coordinates
-rather than a second opinion about where the block is.
-
-    # ponytail: tiktoken is imported dynamically so that this file stays inside the repository's
-    # stdlib-only Python surface for `ty` and needs no entry in `[dependency-groups]` for one
-    # measurement. If tokens ever become more than a one-off comparison, declare the dependency.
+shortcut: tiktoken is imported dynamically to stay stdlib-only for `ty`; declare the dependency if
+tokens become more than a one-off comparison.
 
 Usage:
     CORPUS_ROOT=/somewhere/outside uv run --with tiktoken python3 corpus/units.py --verify
@@ -65,17 +39,13 @@ from typing import Any
 #: The shipped defaults, from `src/detect/volume.rs`. The limit is the last size still allowed.
 SHIPPED_LIMITS: dict[str, int] = {"docstring": 200, "comment": 150}
 
-#: How far a calibrated alert count may sit from the requested one when ties make an exact match
-#: impossible. One alert, and never silently: the printed table shows the count measured from the
-#: firing set, not the count asked for.
+#: How far a calibrated alert count may drift when ties make an exact match impossible.
 MAX_ALERT_DRIFT: int = 1
 
-#: The BPE the earlier corpus measurement used. Named, because the answer moves with it: on
-#: Cyrillic prose cl100k charges 2.14 tokens per word against 1.01 on English.
+#: Pinned because results move with the BPE (cl100k: 2.14 tokens/word on Cyrillic, 1.01 on English).
 ENCODING: str = "cl100k_base"
 
-#: Runs whose blocks are not part of the AC1b population: `crewAI-full` is the same checkout as
-#: `crewAI` at a root that cannot be measured at all (exit 2).
+#: `crewAI-full` is the `crewAI` checkout at an unmeasurable root.
 EXCLUDED_RUNS: frozenset[str] = frozenset({"crewAI-full"})
 
 
@@ -93,22 +63,15 @@ class Block:
 
     @property
     def address(self) -> tuple[str, int]:
-        """The `(path, line)` pair the CLI prints, used to join with `corpus/runs/`."""
         return (self.path, self.line)
 
     @property
     def label(self) -> str:
-        """
-        Return the identifier `--emit` prints and `--join` looks up — one spelling, used by both.
-
-        It was spelled `digest[:12]` at both ends. Two spellings of one key is how an emitted
-        identifier and a looked-up identifier drift apart without any test noticing.
-        """
+        """The one spelling of the identifier `--emit` prints and `--join` looks up."""
         return self.digest[:12]
 
     @property
     def digest(self) -> str:
-        """A stable identity for the block, from its text and address only."""
         payload = f"{self.normalized}\0{self.path}\0{self.line}".encode()
         return hashlib.sha256(payload).hexdigest()
 
@@ -133,29 +96,20 @@ class StaleExtensionError(RuntimeError):
 
 
 def count_words(block: Block) -> int:
-    """Return the shipped unit: whitespace-separated words of the normalised text."""
     return len(block.normalized.split())
 
 
 def count_chars_norm(block: Block) -> int:
-    """Return the characters of the normalised text."""
     return len(block.normalized)
 
 
 def _encoder() -> Any:
-    """
-    Return a loaded `tiktoken` encoder.
-
-    `Any` is the honest type at a dynamic-import boundary and is confined to this one function:
-    `tiktoken` is imported by name so the file stays inside the repository's stdlib-only Python
-    surface, which means no static type is available for what comes back.
-    """
+    """`Any`: a dynamic import has no static type."""
     tiktoken = importlib.import_module("tiktoken")
     return tiktoken.get_encoding(ENCODING)
 
 
 def token_counters() -> tuple[Unit, Unit]:
-    """Return `(tokens_norm, tokens_raw)`, sharing one loaded encoder."""
     encoding = _encoder()
 
     def tokens_norm(block: Block) -> int:
@@ -172,13 +126,7 @@ def threshold_for(values: Sequence[int], alerts: int) -> int:
     Return the threshold firing on exactly `alerts` of `values`, under `value > threshold`.
 
     # Raises
-    `CalibrationError` if no threshold fires on exactly `alerts` blocks — because a run of blocks
-    tied on one value cannot be split, or because `alerts` exceeds the population.
-
-    **This used to return the closest achievable count and carry on.** Everything downstream is
-    described as a comparison at "equal alert volume", so a silent 4-against-2 would have been
-    published as one. On the run this task recorded every unit calibrated exactly, so aborting costs
-    nothing today and refuses the failure a future re-pin could otherwise hide.
+    `CalibrationError` if ties or the population size make exactly `alerts` unreachable.
     """
     if not values:
         raise CalibrationError(f"cannot calibrate to {alerts} alerts over an empty population")
@@ -194,10 +142,8 @@ def threshold_for(values: Sequence[int], alerts: int) -> int:
 
 def calibrate(blocks: Iterable[Block], unit: Unit, alerts_by_kind: Mapping[str, int]) -> dict[str, int]:
     """
-    Return `{kind: threshold}`, one calibration per prose kind.
-
-    A kind with no blocks is absent from the result rather than mapped to a threshold: a zero
-    threshold would fire on every block of a population that was never measured.
+    Return `{kind: threshold}`; a kind with no blocks is absent, since a zero threshold would fire
+    on everything.
 
     # Raises
     `CalibrationError` if any kind cannot be calibrated within [`MAX_ALERT_DRIFT`].
@@ -212,11 +158,7 @@ def _calibrate_one(values: Sequence[int], alerts: int) -> int:
     """
     Return the threshold for `alerts`, drifting by at most [`MAX_ALERT_DRIFT`] when ties force it.
 
-    Exact is always preferred. Some value distributions have no threshold that fires on exactly
-    `alerts` blocks — `tokens_raw` over the docstring population steps 164 -> 166 with 165 asked for
-    — and there the nearest reachable count within the cap is used, ties broken toward **fewer**
-    alerts so no unit is handed more chances than words had. Beyond the cap it raises: at that point
-    the units are being compared on loudness rather than on precision.
+    Drift prefers fewer alerts, so no unit gets more chances than words had.
     """
     try:
         return threshold_for(values, alerts)
@@ -234,7 +176,6 @@ def _calibrate_one(values: Sequence[int], alerts: int) -> int:
 
 
 def firing(blocks: Iterable[Block], unit: Unit, thresholds: Mapping[str, int]) -> set[Block]:
-    """Return the blocks `unit` flags at `thresholds`."""
     return {block for block in blocks if block.kind in thresholds and unit(block) > thresholds[block.kind]}
 
 
@@ -245,11 +186,8 @@ def precision_table(
     Return `{unit: (proposed, true)}` over the disagreement set.
 
     # Raises
-    `LabelError` if `verdicts` does not hold **exactly one** `yes`/`no` for every block of `union`.
-    It used to be a `dict.get(..., "")` compared against `"yes"`, so a missing, misspelled or
-    invalid label silently became `no` and the run still exited 0 — one typo in the label file
-    quietly moving a published precision number. Extra labels are equally fatal: they mean the
-    labels were written against a different disagreement set from the one being scored.
+    `LabelError` unless `verdicts` holds exactly one `yes`/`no` per block of `union` and nothing
+    else.
     """
     blocks = list(union)
     expected = {block.label for block in blocks}
@@ -274,22 +212,14 @@ def precision_table(
 
 
 def disagreement(left: set[Block], right: set[Block]) -> set[Block]:
-    """Return the symmetric difference: only blocks the two units decide differently about."""
     return left ^ right
 
 
 def blind_order(blocks: Iterable[Block]) -> list[Block]:
     """
-    Return the blocks ordered by the digest of their text and address.
+    Order blocks by digest so the order carries no hint of the proposing unit.
 
-    This is the blindness mechanism. It guarantees the presentation order carries no information
-    about which unit proposed a block. It does **not** make the annotator unable to guess a unit
-    from the block itself — a 900-word docstring is recognisably long whatever proposed it — and
-    that limit is stated in `corpus/annotations.md` rather than papered over.
-
-    There is no tie-break on the address, because `Block.digest` already hashes the address: two
-    distinct blocks cannot collide on the key. A tie-break was here and was unreachable — dead code
-    with a test that could not fail, which is worse than neither.
+    No tie-break needed: the digest already hashes the address.
     """
     return sorted(blocks, key=lambda block: block.digest)
 
@@ -298,22 +228,8 @@ def walked_files(corpus_root: Path, root: str) -> list[str]:
     """
     Return the `.py` files under `root` that the CLI's walk reaches, relative to `corpus_root`.
 
-    Produced by `rg --no-require-git --files --glob '*.py'`, which is **the same `ignore` crate
-    with the same settings** the CLI builds its walk from: ancestor `.gitignore` files collected
-    regardless of any git repository, hidden entries skipped, symlinks not followed. It is used
-    rather than a hand-written walk because a probe that re-implements the thing it measures
-    measures the probe — and rather than the CLI itself because the CLI reports findings, not the
-    file set.
-
-    That it is the *right* file set is not assumed: `--verify` replays the shipped limits over the
-    blocks these files yield and requires the result to equal the CLI's own `TPX001`/`TPX002`
-    findings exactly. A missing file loses a finding and a spurious one adds a finding, so both
-    directions are caught by that equality — measured, the two agree on all 1290 volume blocks.
-
-    Two independent points already pin the agreement: under such an ancestor this
-    command reports 5 files for crewAI, which is exactly the truncation the CLI shows there; and
-    on pydantic it reports 404 against `find`'s 405, the missing file being the hidden-directory
-    one that accounts for the whole `120` vs `121` cluster discrepancy.
+    `rg --no-require-git` uses the same `ignore` crate and settings as the CLI walk (ancestor
+    `.gitignore`, hidden skipped, no symlinks); the CLI itself reports findings, not the file set.
     """
     result = subprocess.run(
         ["rg", "--no-require-git", "--files", "--glob", "*.py", root],
@@ -327,11 +243,8 @@ def walked_files(corpus_root: Path, root: str) -> list[str]:
     return sorted(line for line in result.stdout.splitlines() if line)
 
 
-#: `run name -> (walk root, walked .py files)`.
-#:
-#: `corpus/run_all.sh` owns these — it is the only place that checks the pinned SHA, the clean
-#: worktree and the walked count — and `tests/unit/test_units.py` fails if this copy drifts. The
-#: file count is here because `verify` needs to pin the **population**, not only the findings.
+#: `run name -> (walk root, walked .py files)`. A copy of `corpus/run_all.sh`'s table;
+#: `tests/unit/test_units.py` fails if it drifts.
 RUNS: dict[str, tuple[str, int]] = {
     "OpenHands": ("OpenHands", 914),
     "crewAI": ("crewAI/lib/crewai", 754),
@@ -346,13 +259,11 @@ def check_population(counts: Mapping[str, int]) -> None:
     """
     Check the walked file counts against what `corpus/run_all.sh` recorded.
 
+    `verify` only pins blocks with a finding; a dropped finding-free file would still move every
+    threshold.
+
     # Raises
     `PopulationError`, naming every run that differs.
-
-    Without this, `verify` constrains only the ~3% of blocks that carry a volume finding: dropping a
-    finding-free file changes every calibrated threshold and the disagreement set while `verify`
-    still reports "reproduced exactly". Measured by review on `requests/src/requests/models.py`
-    (44 blocks, no finding): population 12 113 -> 12 069, `--verify` green.
     """
     drift = [
         f"{name}: walked {counts.get(name, 0)} .py files, run_all.sh recorded {files}"
@@ -365,54 +276,27 @@ def check_population(counts: Mapping[str, int]) -> None:
 
 def _the_extractor() -> Any:
     """
-    Return the `tooprolix` extractor to measure through — and no honest one can exist here.
+    Return the `tooprolix` extractor to measure through; no honest one can exist here.
+
+    The pyo3 module no longer ships, so anything answering to the name is stale, and `verify` cannot
+    catch it (the recorded runs came from the same old code). The import is performed rather than
+    forecast with `find_spec`: a meta-path finder can answer the two differently.
 
     # Raises
-    `ModuleNotFoundError` **for this name** — the one outcome meaning nothing answered, and this
-    script's real condition on a clean machine. `StaleExtensionError` for every other outcome,
-    naming what answered: a module that imported, or one that started and then failed.
-
-    The pyo3 boundary is gone: `pyproject.toml` ships `bindings = "bin"` and
-    `scripts/install-smoke.sh` asserts that `import tooprolix` MUST raise. So anything that answers
-    to this name is not the shipped extractor, and extracting through it scores code that is not
-    what ships while printing the result as current.
-
-    **An import ends in more ways than "returned a module" and "nothing was there", and reading
-    only the first was a second fail-open.** Measured at `11511c5` through the real CLI: a stale
-    `tooprolix` whose init called `sys.exit(0)` ended the run at **exit 0 with zero bytes of
-    output** — worse than the original defect, because it reads as success — and one whose init
-    raised `ImportError` (the realistic ABI mismatch) produced a raw traceback.
-
-    **The import is performed, not predicted, and that is the whole design.** This asked
-    `importlib.util.find_spec` first — a forecast of what an import *would* find — and then imported
-    separately, which is two decisions about one question. A stateful meta-path finder answered
-    `None` to the forecast and supplied a stale module to the import, and the guard let it through
-    (measured 2026-08-01 at `9c660c5`: `load_blocks` returned a block reading `STALE OUTPUT`).
-    Grading a prediction instead of the act is recurring defect #6. One operation, one fact.
-
-    `verify` cannot catch a stale extractor either: it compares the replayed limits against the CLI
-    findings in `corpus/runs/`, which were themselves recorded by that older code, so a consistent
-    stale extension reproduces its own stale findings and reports "reproduced exactly". Pinned by
-    `tests/unit/test_units.py::TestAStaleExtensionMayNotProduceNumbers`.
+    `ModuleNotFoundError` for this name (nothing answered: a clean machine). `StaleExtensionError`
+    for any other outcome, naming what answered.
     """
     try:
-        # By name because a compiled extension's exports are invisible to a static checker; the
-        # boundary is typed `Any` here and nowhere else.
+        # By name: a compiled extension's exports are invisible to a static checker.
         module: Any = importlib.import_module("tooprolix")
     except BaseException as error:
-        # `BaseException`, not `Exception`: a module whose init calls `sys.exit()` raises
-        # `SystemExit`, which is not an `Exception`, and that is exactly why such a run used to end
-        # at exit 0 with no output at all. The only outcome meaning NOTHING answered to this name
-        # is `ModuleNotFoundError` about this name — the same class raised for a dependency the
-        # left-over module itself imports, which is why the name is checked and not just the class.
+        # `BaseException`: an init calling `sys.exit()` raises `SystemExit` and would end at exit 0.
+        # The name is checked because a stale module's missing dependency raises the same class.
         if isinstance(error, ModuleNotFoundError) and error.name == "tooprolix":
             raise
         location = f"something that failed while initialising ({error!r})"
     else:
-        # `__file__` for a left-over build, `__path__` for a directory of this name on `sys.path` —
-        # the repository directory is itself called `tooprolix`, so a namespace package is a real
-        # way for this to resolve, and telling that reader to delete a `.so` sends them after a
-        # file that is not there. Report what actually resolved.
+        # `__path__`: the repo directory is itself named `tooprolix`, so a namespace package resolves.
         location = getattr(module, "__file__", None) or getattr(module, "__path__", None) or "<no location>"
     raise StaleExtensionError(
         f"`import tooprolix` resolved to {location}, and this repository ships no such module "
@@ -427,10 +311,8 @@ def load_blocks(corpus_root: Path, runs_dir: Path) -> list[Block]:
     """
     Extract every prose block of every measured run through the `tooprolix` Python export.
 
-    **Raises as it stands, and which error it raises is the point.** That export was the pyo3
-    extension module, which the distribution no longer carries (`bindings = "bin"`), so on a clean
-    machine this is `ModuleNotFoundError` — see the module docstring. On a machine where the name
-    resolves it is [`StaleExtensionError`] rather than a silent measurement of the wrong code.
+    Currently always raises: `ModuleNotFoundError` on a clean machine, [`StaleExtensionError`]
+    where the name resolves.
     """
     tooprolix: Any = _the_extractor()
     blocks: list[Block] = []
@@ -462,7 +344,6 @@ def load_blocks(corpus_root: Path, runs_dir: Path) -> list[Block]:
 
 
 def _cli_volume_addresses(runs_dir: Path) -> set[tuple[str, int]]:
-    """Return the `(path, line)` of every `TPX001`/`TPX002` finding the CLI recorded."""
     addresses: set[tuple[str, int]] = set()
     for run in sorted(runs_dir.glob("*.json")):
         if run.stem in EXCLUDED_RUNS or run.stat().st_size == 0:
@@ -476,18 +357,10 @@ def _cli_volume_addresses(runs_dir: Path) -> set[tuple[str, int]]:
 
 def verify(blocks: Sequence[Block], runs_dir: Path) -> bool:
     """
-    Replay the shipped limits over `blocks` and compare with what the CLI reported.
+    Replay the shipped limits over `blocks`; print the mismatch and return `False` if the CLI
+    reported different volume findings.
 
-    Prints the mismatch and returns `False` if the two disagree. Everything downstream reads the
-    word count off these blocks, so a silent disagreement would mean the comparison is about a
-    different quantity from the one the rule uses.
-
-    **What this does and does not constrain.** It compares *finding addresses*, so it pins the
-    ~3% of blocks that carry a volume finding in both directions — a lost one disappears from the
-    replay, an invented one appears. It says **nothing** about the other ~97%: dropping a
-    finding-free file leaves this green while moving every calibrated threshold and the whole
-    disagreement set. `check_population`, called from `load_blocks`, is what closes that, by pinning
-    the walked file count against the column `corpus/run_all.sh` records.
+    Only blocks with a finding are pinned here; `check_population` covers the rest.
     """
     replayed = {block.address for block in blocks if count_words(block) > SHIPPED_LIMITS.get(block.kind, 10**9)}
     reported = _cli_volume_addresses(runs_dir)
@@ -503,13 +376,11 @@ def verify(blocks: Sequence[Block], runs_dir: Path) -> bool:
 
 
 def _units() -> dict[str, Unit]:
-    """Return the four candidate units by name. Takes no blocks: a unit is a function, not a fit."""
     tokens_norm, tokens_raw = token_counters()
     return {"words": count_words, "chars_norm": count_chars_norm, "tokens_norm": tokens_norm, "tokens_raw": tokens_raw}
 
 
 def _report_calibration(blocks: Sequence[Block]) -> dict[str, set[Block]]:
-    """Print the calibration table and return `{unit: firing set}`."""
     units = _units()
     words_firing = {block for block in blocks if count_words(block) > SHIPPED_LIMITS.get(block.kind, 10**9)}
     alerts_by_kind: dict[str, int] = {}
@@ -527,16 +398,13 @@ def _report_calibration(blocks: Sequence[Block]) -> dict[str, set[Block]]:
         thresholds = calibrate(blocks, unit, alerts_by_kind)
         fired[name] = firing(blocks, unit, thresholds)
         for kind in sorted(thresholds):
-            # Counted from the firing set, not echoed back from `alerts_by_kind`. Both columns used
-            # to print the same variable, so the table's "matched exactly" was a tautology — the
-            # property is enforced by `CalibrationError`, but the printed evidence proved nothing.
+            # Counted from the firing set, not echoed from `alerts_by_kind`, or the column proves nothing.
             measured = sum(1 for block in fired[name] if block.kind == kind)
             print(f"| {name} | {kind} | {thresholds[kind]} | {measured} | {alerts_by_kind.get(kind, 0)} |")
     return fired
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the requested mode. Returns a process exit code."""
     parser = argparse.ArgumentParser(description="AC1b volume-unit comparison")
     parser.add_argument("--verify", action="store_true", help="replay the shipped limits and stop")
     parser.add_argument("--emit", action="store_true", help="write the blind disagreement set")
@@ -555,8 +423,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"error: the walk is not the one run_all.sh recorded — {error}", file=sys.stderr)
         return 1
     except StaleExtensionError as error:
-        # An actionable message the CLI does not deliver is not delivered. Uncaught, this escaped
-        # as a traceback — the same thing a reader saw before the refusal existed, only longer.
         print(f"error: {error}", file=sys.stderr)
         return 1
     print(f"blocks: {len(blocks)} from {len({block.repo for block in blocks})} runs", file=sys.stderr)

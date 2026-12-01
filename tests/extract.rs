@@ -1,14 +1,7 @@
-//! The public API, exercised from OUTSIDE the crate.
+//! The public API, exercised from outside the crate.
 //!
-//! `Cargo.toml` carries `crate-type = ["rlib"]` precisely so this file can link the library, and
-//! this file is the only reason that entry is not simply deleted. Without it everything public is
-//! reachable only from `mod tests` *inside* `src/extract.rs`, where privacy cannot fail — so
-//! narrowing any item to `pub(crate)`, or dropping the `pub use crate::extract::Error` re-export,
-//! leaves fmt, clippy, every unit test, the doctest and all three Python gates green while breaking
-//! any consumer of this contract.
-//!
-//! This test therefore touches **each public item once**. It is a compile-time guard first and a
-//! behaviour test second: if it stops compiling, the API surface moved.
+//! The only reason for `crate-type = ["rlib"]`: unit tests inside `src/extract.rs` cannot catch an
+//! item narrowed to `pub(crate)`. Touches each public item once; if it stops compiling, the API moved.
 
 use std::path::Path;
 
@@ -16,15 +9,12 @@ use tooprolix::extract::{MIN_BLOCK_LINES, MIN_BLOCK_WORDS, ProseKind, extract, n
 
 #[test]
 fn the_public_api_is_reachable_from_another_crate() {
-    // Arrange — two adjacent own-line comments: 2 lines and 13 words, so the block clears both
-    // halves of the size conjunction.
+    // 2 lines and 13 words: clears both halves of the size conjunction.
     let source = "# Retries are capped at three attempts here,\n\
                   # because the upstream service throttles us.\n";
 
-    // Act
     let blocks = extract(Path::new("client.py"), source).expect("the source is valid Python");
 
-    // Assert
     assert_eq!(blocks.len(), 1);
     let block = &blocks[0];
     assert_eq!(block.kind, ProseKind::Comment);
@@ -39,8 +29,7 @@ fn the_public_api_is_reachable_from_another_crate() {
     assert!(block.is_large_enough());
 }
 
-/// The error type must be nameable and matchable from outside, through the crate-root re-export —
-/// that is what a caller writes in its own `From` impl.
+/// A caller's own `From` impl names the error through the crate-root re-export.
 #[test]
 fn the_error_type_is_reachable_through_the_crate_root() {
     let error: tooprolix::Error =

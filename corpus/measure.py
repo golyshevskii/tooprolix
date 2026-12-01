@@ -1,19 +1,11 @@
 """
 One-shot prose measurement over the pinned corpus in `corpus.lock`.
 
-Research script, not product code: Python + stdlib only (`ast`, `tokenize`,
-`difflib`, `dataclasses`). Zero third-party imports on purpose — AC4 (a re-run
-must be byte-identical) must not depend on dependency resolution. The product
-is Rust and lives elsewhere.
+Stdlib only, so a re-run stays byte-identical (AC4) whatever dependencies resolve to.
+Stdout is the deterministic report; diagnostics go to stderr.
 
 Usage:
     uv run python3 corpus/measure.py --lock corpus/corpus.lock
-
-Stdout is the report and is deterministic: sorted iteration everywhere, no
-timestamps, no absolute paths, fixed float formatting. Diagnostics go to stderr.
-
-Determinism is per-interpreter, and that is enforced, not hoped for: see
-MIN_INTERPRETER below. Measured on CPython 3.14.6 (Darwin 25.5.0, arm64).
 """
 
 from __future__ import annotations
@@ -32,19 +24,12 @@ from pathlib import Path
 
 LOG: logging.Logger = logging.getLogger("measure")
 
-# The restatement probe reads NAME tokens off the code line under a comment, and PEP 701
-# (Python 3.12) changed what those are: before 3.12 an f-string was ONE STRING token, so every
-# identifier interpolated inside it was invisible. Measured on an audited repository, same commit,
-# same block count (2033 blocks, 1035 comment blocks) — only the probe moves:
-#     3.11  -> 137 restatement candidates is reported as 133, code-like 21 as 19
-#     3.12+ -> 137 / 21   (identifiers inside f-strings are seen, which is the faithful reading)
-# So AC4 byte-identity holds on a FIXED interpreter and not across versions. Rather than let a
-# 3.11 run quietly emit different constants into REPORT.md, refuse to run at all.
+# Before PEP 701 (3.12) an f-string is one STRING token, so the restatement probe misses
+# identifiers inside it and reports fewer hits. Refuse rather than emit different numbers.
 MIN_INTERPRETER: tuple[int, int] = (3, 12)
 
 
 def _require_corpus_interpreter() -> None:
-    """Refuse to measure or emit below `MIN_INTERPRETER`. Guards `measure_repo` and `render`."""
     if sys.version_info[:2] < MIN_INTERPRETER:
         message = (
             f"need CPython >= {MIN_INTERPRETER[0]}.{MIN_INTERPRETER[1]}, "
@@ -53,11 +38,8 @@ def _require_corpus_interpreter() -> None:
         raise RuntimeError(message)
 
 
-# --- denominator hygiene ----------------------------------------------------
-# Any path containing one of these directory components is not this repo's own
-# prose: it is a virtualenv, a build artefact, vendored or generated code. A
-# ratio computed over these is wrong, and every constant derived from it is
-# wrong with it. The list is reproduced verbatim in REPORT.md.
+# Directory components marking code that is not the repo's own prose (venvs, build output,
+# vendored, generated); counting them skews every ratio. Listed verbatim in REPORT.md.
 EXCLUDED_DIRS: frozenset[str] = frozenset(
     {
         ".git",
@@ -99,15 +81,11 @@ GENERATED_MARKERS: tuple[str, ...] = (
 GENERATED_SCAN_LINES: int = 6
 
 SHINGLE_K: int = 3
-# Candidate generation caps the inverted index: a shingle shared by more than
-# this many blocks is boilerplate ("args returns none") and its bucket is
-# quadratic. Exact duplicates are found by grouping instead, uncapped, so the
-# `"""Initialize the class."""` phenomenon is still counted exactly.
-# ponytail: hard cap instead of minhash/LSH; this is a one-shot measurement, the
-# product-side sublinear candidate generation is the Rust task's problem.
+# A shingle in more blocks than this is boilerplate with a quadratic bucket, so it is
+# skipped; exact duplicates are counted uncapped by grouping instead.
+# ponytail: hard cap instead of minhash/LSH; fine for a one-shot measurement.
 MAX_SHINGLE_DF: int = 40
-# difflib is O(n*m) per pair: only a deterministic prefix of the sorted pair
-# list is scored with it, purely to compare the two metrics.
+# difflib is O(n*m) per pair, so only a deterministic sample is scored, to compare metrics.
 DIFFLIB_SAMPLE: int = 2000
 
 RESTATEMENT_STOPWORDS: frozenset[str] = frozenset(
@@ -159,15 +137,11 @@ RESTATEMENT_OVERLAP: float = 0.5
 
 JACCARD_GRID: tuple[float, ...] = (0.5, 0.6, 0.75, 0.9, 1.0)
 MIN_SIZE_GRID: tuple[int, ...] = (1, 2, 3, 4, 5)
-# The same grid in WORDS, because physical lines turn out not to separate
-# boilerplate from substance: a 3-word `Init API instance.` docstring written
-# across three physical lines passes any line-based cutoff of 3.
+# Lines alone do not separate boilerplate: a 3-word docstring over three lines passes a 3-line cutoff.
 MIN_WORD_GRID: tuple[int, ...] = (4, 6, 8, 10, 12, 16)
 CALIBRATION_THRESHOLD: float = 0.75
-# Candidate min-block-size cutoffs as (min physical lines, min normalised words).
-# Neither dimension works alone: words alone let one-line copy-paste back in
-# (palette URLs, pytest `# Arrange` markers), lines alone let a 3-word
-# `Init API instance.` spread over three lines through.
+# (min lines, min words): words alone admit one-line copy-paste (`# Arrange`), lines alone
+# admit a short docstring spread over several lines.
 CONJUNCTION_CUTOFFS: tuple[tuple[int, int], ...] = ((1, 1), (2, 6), (2, 8), (2, 10), (2, 12), (2, 16), (3, 8), (3, 12))
 TAIL_TOP_N: int = 10
 BIG_BLOCK_LINES: tuple[int, ...] = (10, 20, 55)
@@ -186,12 +160,10 @@ class ProseBlock:
 
     @property
     def size_lines(self) -> int:
-        """Physical line span — the unit the issue measured 7/55 in."""
         return self.end_line - self.start_line + 1
 
     @property
     def size_words(self) -> int:
-        """Normalised word count — the rival unit for the min-size cutoff."""
         return len(self.normalised.split())
 
 
@@ -209,11 +181,10 @@ class RestatementHit:
 @dataclass
 class FileStats:
     """
-    Line buckets and prose blocks of a single `.py` file.
+    Line buckets and prose blocks of one `.py` file.
 
-    `prose_lines + blank_lines + code_lines == total_lines` by construction:
-    every physical line lands in exactly one bucket, prose winning over blank
-    (a blank line inside a docstring is docstring, not whitespace).
+    Every physical line lands in exactly one bucket; prose wins over blank
+    (a blank line inside a docstring is docstring).
     """
 
     rel_path: str
@@ -227,30 +198,19 @@ class FileStats:
 
     @property
     def docstring_sizes(self) -> list[int]:
-        """Physical sizes of this file's docstrings, in source order."""
         return [b.size_lines for b in self.blocks if b.kind == "docstring"]
 
     @property
     def comment_block_sizes(self) -> list[int]:
-        """Physical sizes of this file's own-line comment blocks."""
         return [b.size_lines for b in self.blocks if b.kind == "comment"]
 
     @property
     def prose_share(self) -> float:
-        """
-        Prose lines over ALL physical lines. 0.0 for an empty file.
-
-        This denominator, not the non-blank one, is the definition that
-        reproduces the issue's published figures: it gives 47.4 / 53.0 / 41.7%
-        for the three files the issue names, where the
-        issue reports 48 / 53 / 42%. Downstream tasks must compare against the
-        issue, so the issue's denominator wins.
-        """
+        """Prose over ALL physical lines: the denominator that reproduces the issue's 48/53/42%."""
         return self.prose_lines / self.total_lines if self.total_lines else 0.0
 
     @property
     def prose_share_nonblank(self) -> float:
-        """Prose lines over non-blank lines — the stricter, secondary view."""
         denom: int = self.total_lines - self.blank_lines
         return self.prose_lines / denom if denom else 0.0
 
@@ -272,7 +232,6 @@ class RepoStats:
 
     @property
     def measurable(self) -> bool:
-        """Contributes numbers only if checked out AND holding Python files."""
         return self.available and bool(self.files)
 
     @property
@@ -286,12 +245,7 @@ class RepoStats:
 
 
 def percentile(values: list[int], p: int) -> int:
-    """
-    Nearest-rank percentile: rank = ceil(p/100 * n), 1-indexed.
-
-    Discrete on purpose — REPORT.md quotes physical line counts, and an
-    interpolated 9.1 lines is not a thing anyone can act on. Empty -> 0.
-    """
+    """Nearest-rank percentile, empty -> 0. Discrete because REPORT.md quotes whole lines."""
     if not values:
         return 0
     ordered: list[int] = sorted(values)
@@ -303,11 +257,8 @@ def normalise(text: str) -> str:
     """
     Lowercase, drop every non-alphanumeric char, collapse whitespace.
 
-    Kills the difference between a `# Foo bar.` comment and a triple-quoted
-    `foo   bar` docstring, so the same sentence written in either place compares
-    equal. That is the point: the duplicate detector must not care which syntax
-    carried the sentence. Unicode
-    letters survive (`str.isalnum`), so Russian prose is normalised too.
+    The same sentence compares equal whether a comment or a docstring carries it.
+    Unicode letters survive, so non-English prose is normalised too.
     """
     kept: list[str] = [ch.lower() if ch.isalnum() else " " for ch in text]
     return " ".join("".join(kept).split())
@@ -331,19 +282,14 @@ def jaccard(a: frozenset[tuple[str, ...]], b: frozenset[tuple[str, ...]]) -> flo
 
 def looks_like_code(raw: str) -> bool:
     """
-    Report whether a comment body parses as Python — i.e. it is commented-out code.
+    Report whether a comment body parses as Python, i.e. is commented-out code.
 
-    This separates a real restatement (`# increment counter`) from a disabled
-    statement (`# print(df, file_path)`). The distinction is not cosmetic: the
-    issue puts commented-out code Out of scope because `ruff ERA001` already
-    owns it, so every hit in this class is a false positive for detector 2.
+    Commented-out code belongs to ruff ERA001, so such hits are false positives for detector 2.
     """
     body: str = raw.strip()
     if not body:
         return False
-    # A commented-out block opener (`# if lock:`, `# for row in rows:`) has its body on other
-    # lines, so it does not parse on its own. Retry it with a synthetic body — without this,
-    # every disabled `if`/`for`/`while`/`with` was scored as prose.
+    # A block opener (`# if lock:`) does not parse without a body, so retry with a synthetic one.
     attempts: tuple[str, ...] = (body, f"{body}\n    pass") if body.endswith(":") else (body,)
     for source in attempts:
         try:
@@ -357,8 +303,7 @@ def looks_like_code(raw: str) -> bool:
     return False
 
 
-# Leaves a phrase can be built from, and the operators that can join them. A slash- or
-# dash-joined phrase (`source / destination`) parses as an expression but is prose.
+# A slash- or dash-joined phrase (`source / destination`) parses as an expression but is prose.
 _PROSE_LEAVES: tuple[type[ast.AST], ...] = (ast.Name, ast.Constant)
 _PROSE_OPERATORS: tuple[type[ast.AST], ...] = (ast.BinOp, ast.UnaryOp, ast.BoolOp, ast.Compare)
 
@@ -367,17 +312,8 @@ def _is_prose_expression(node: ast.expr) -> bool:
     """
     Report whether an expression is a phrase rather than a statement worth running.
 
-    Both directions of this call move the pivotal commented-out share behind decision 1, so
-    both were wrong before (review finding A4):
-
-    * `source / destination` above `copy(source, destination)` is a restatement. Its `BinOp`
-      was scored as code, which INFLATED the commented-out count and made detector 2 look
-      worse than it is. Operator-joined phrases over plain leaves are prose.
-    * `config.retry_limit` above `if config.retry_limit:` is a disabled statement. Its
-      `Attribute` was exempted as prose, which LOWERED the count and made detector 2 look
-      cleaner. A bare attribute access is code, so `Attribute` is deliberately absent below.
-
-    Anything with a call, subscript, comprehension or keyword in it is code either way.
+    Operator-joined names and constants are prose. A bare attribute (`config.retry_limit`)
+    is a disabled statement, so `Attribute` is deliberately not a prose leaf.
     """
     if isinstance(node, _PROSE_LEAVES):
         return True
@@ -387,12 +323,7 @@ def _is_prose_expression(node: ast.expr) -> bool:
 
 
 def _stem(word: str) -> str:
-    """
-    Crude suffix strip so `increments` matches `increment`.
-
-    Deliberately not a real stemmer: this is a frequency probe for the
-    restatement detector, not the detector's contract (that is task 5).
-    """
+    """Crude suffix strip so `increments` matches `increment`; a probe, not a real stemmer."""
     for suffix in ("ing", "ies", "ed", "es", "s"):
         if len(word) > len(suffix) + 2 and word.endswith(suffix):
             return word[: -len(suffix)]
@@ -401,13 +332,9 @@ def _stem(word: str) -> str:
 
 def _is_excluded(rel_parts: tuple[str, ...]) -> bool:
     """
-    Report whether a relative path is outside this repo's own hand-written prose.
+    Report whether a relative path (directories and filename) is outside the repo's own prose.
 
-    Takes the FULL parts (directories AND filename) and compares case-folded. Normalising
-    before comparing, rather than after, is the point: `Vendor/` is vendored code just as
-    `vendor/` is, and `pkg.egg-info/` is packaging metadata wherever the marker sits. The
-    earlier version tested `.egg-info` against the *filename*, which no `.py` file is ever
-    called, so those directories were measured as first-party source.
+    Case-folded, so `Vendor/` counts as vendored; `.egg-info` is matched on directories.
     """
     folded: tuple[str, ...] = tuple(part.casefold() for part in rel_parts)
     directories: tuple[str, ...] = folded[:-1]
@@ -422,10 +349,8 @@ def iter_python_files(root: Path) -> list[Path]:
     """
     Every non-excluded `.py` file under `root`, sorted, each real file counted once.
 
-    Symlinks are resolved before the exclusion test and used to de-duplicate: a link named
-    `src/lib.py` whose target is `vendor/lib.py` is vendored code however it is spelled, and
-    two links onto one file are one file's prose, not two. A link out of the checkout belongs
-    to some other tree and is not measured.
+    Symlinks are resolved before the exclusion test: a link into `vendor/` is vendored, two
+    links to one file count once, and a link out of the checkout is skipped.
     """
     base: Path = root.resolve()
     chosen: dict[Path, Path] = {}
@@ -453,10 +378,8 @@ def _looks_generated(lines: list[str]) -> bool:
     """
     Report whether the first few lines carry a machine-written header.
 
-    Anchored, not a bare substring sweep. A hand-written docstring saying "IDs are generated
-    by the server" is not a generated file, and excluding it would drop a real file out of
-    every denominator in the report. So a marker counts only inside a `#` comment, or at the
-    very start of a line's text.
+    A marker counts only inside a `#` comment or at the start of a line, so a docstring
+    saying "IDs are generated by the server" does not drop a real file.
     """
     for raw in lines[:GENERATED_SCAN_LINES]:
         stripped: str = raw.strip()
@@ -477,9 +400,7 @@ def _docstring_spans(tree: ast.Module) -> list[tuple[int, int]]:
     """
     (start, end) of every docstring, module and class included.
 
-    Module and ClassDef are in this tuple on purpose: a walk that only visits
-    functions loses them, which is the `radon multi` undercount the issue hit
-    (79 reported against 94 real). `test_measure.py` pins all three kinds.
+    A walk over functions only loses module and class docstrings (the `radon multi` undercount).
     """
     spans: list[tuple[int, int]] = []
     holders: tuple[type[ast.AST], ...] = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
@@ -507,12 +428,8 @@ def measure_file(path: Path, rel_path: str | None = None) -> FileStats:
     Raises SyntaxError / UnicodeDecodeError / tokenize.TokenError on input the
     stdlib parser rejects; the caller counts those files instead of guessing.
 
-    Also refuses below `MIN_INTERPRETER`, and this is the ONLY place that check
-    lives besides `main`'s early exit. Every corpus number is born here, so
-    every consumer — `measure_repo`, `render`, `inspect_findings`, and whatever
-    is written next — inherits the refusal instead of needing a guard of its
-    own. Guarding consumers one at a time is how three rounds of review each
-    found the next unguarded one.
+    Refuses below `MIN_INTERPRETER`: every corpus number is born here, so every
+    consumer inherits the guard instead of needing its own.
     """
     _require_corpus_interpreter()
     rel: str = rel_path if rel_path is not None else path.name
@@ -535,14 +452,9 @@ def measure_file(path: Path, rel_path: str | None = None) -> FileStats:
         for line_no in range(start, min(end, total) + 1):
             kinds[line_no] = "prose"
 
-    # Own-line comments: a COMMENT token whose line holds nothing but the
-    # comment. Consecutive such lines glue into one block (the issue's
-    # "склейка соседних #-строк"). Comments sharing a line with code are
-    # trailing comments and counted separately — they are not blocks.
-    #
-    # 2026-08-19: this describes THIS script. The shipped extractor now glues
-    # across any gap carrying no content; the two are deliberately not
-    # re-synchronised, because REPORT.md records what this script measured.
+    # Consecutive own-line comments glue into one block; comments beside code are trailing,
+    # not blocks. Unlike the shipped extractor this does not glue across blank lines, on
+    # purpose: REPORT.md records what this script measured.
     own_line: dict[int, str] = {}
     trailing: int = 0
     line_names: dict[int, set[str]] = defaultdict(set)
@@ -575,12 +487,8 @@ def measure_file(path: Path, rel_path: str | None = None) -> FileStats:
         blank_lines=sum(1 for k in kinds[1:] if k == "blank"),
         code_lines=sum(1 for k in kinds[1:] if k == "code"),
         trailing_comments=trailing,
-        # No tie-break on `(end_line, kind)`: two blocks cannot share a `start_line`. A physical
-        # line either opens a docstring expression or is an own-line comment, never both, and two
-        # docstring holders cannot share one `body[0]`. The tie-break that was here was therefore
-        # dead code under a test that could not see it — the same ruling `units.blind_order`
-        # already records. Measured 2026-08-01: 0 ties over 63 823 blocks from 4 589 files
-        # (`corpus/checkouts/` + this repo), and 0 over 11 hand-built adversarial one-liners.
+        # No tie-break: a line opens a docstring or holds an own-line comment, never both,
+        # so two blocks cannot share a `start_line`.
         blocks=sorted(blocks, key=lambda b: b.start_line),
     )
     stats.restatement_hits = count_restatements(stats, kinds, line_names, lines)
@@ -591,11 +499,9 @@ def count_restatements(
     stats: FileStats, kinds: list[str], line_names: dict[int, set[str]], lines: list[str]
 ) -> list[RestatementHit]:
     """
-    Comment blocks whose words mostly re-appear as identifiers just below.
+    Comment blocks whose words mostly re-appear as identifiers on the next code line.
 
-    Frequency probe for detector 2, not detector 2: `# increment counter` above
-    `counter += 1` scores 1.0 and counts. Only own-line comment blocks are
-    probed, English-only by construction (stems are ASCII suffixes).
+    A frequency probe for detector 2, not detector 2. English-only: stems are ASCII suffixes.
     """
     hits: list[RestatementHit] = []
     for block in stats.blocks:
@@ -649,8 +555,7 @@ class DuplicateStats:
     capped_shingles: int = 0
     # distinct blocks that appear in at least one over-cap bucket — the mass the cap touches
     capped_blocks: int = 0
-    # highest FIRST-element block index the difflib sample reached; a lexicographic prefix
-    # cannot reach the end of the sorted pair list, so this pins the sample's span
+    # highest first-element block index the difflib sample reached: pins the sample's span
     sampled_max_left: int = 0
     candidate_pairs: int = 0
     # exact-duplicate pair counts split by the size of the duplicated block
@@ -662,11 +567,9 @@ def duplicate_stats(blocks: list[ProseBlock]) -> DuplicateStats:
     """
     Rough duplicate-candidate pass: exact groups + near-dup via shingles.
 
-    Two passes because they answer different questions. Exact grouping is cheap
-    and uncapped, so the `Initialize the class.` one-liner family is counted
-    precisely — that family is the whole reason a min-block-size exists. Near
-    duplicates need pair scoring, so their candidates come from an inverted
-    index with a document-frequency cap (`capped_shingles` reports the cost).
+    Exact grouping is uncapped, so one-liner families are counted precisely. Near
+    duplicates come from an inverted index with a document-frequency cap
+    (`capped_shingles` reports the cost).
     """
     result = DuplicateStats(blocks_total=len(blocks))
     if not blocks:
@@ -677,9 +580,7 @@ def duplicate_stats(blocks: list[ProseBlock]) -> DuplicateStats:
         if block.normalised:
             by_text[block.normalised].append(index)
 
-    # group id per block, for blocks that have at least one exact twin. Every pair inside a
-    # group scores J=1.0 by definition, so those pairs are added to the tables ARITHMETICALLY
-    # below and must be excluded from the index pass to avoid double counting.
+    # Exact-twin pairs score 1.0 and are added arithmetically below, so the index pass skips them.
     group_of: dict[int, int] = {}
     exact_groups: list[tuple[int, int, int]] = []  # (members, size_lines, size_words)
     for text in sorted(by_text):
@@ -752,14 +653,8 @@ def duplicate_stats(blocks: list[ProseBlock]) -> DuplicateStats:
                 if smaller >= min_lines and fewer_words >= min_words:
                     result.conjunction[(min_lines, min_words, threshold)] += 1
 
-    # Exact groups, added arithmetically rather than pair-by-pair. Two reasons this is not an
-    # optimisation but a correctness fix (review finding A2): with a document-frequency cap of
-    # 40, 41 identical blocks put every shingle they own in an over-cap bucket, so the index
-    # pass emitted NOTHING and the tables read zero while exact grouping read 820 — the
-    # most-duplicated content, which is the whole point of a duplicate detector, was the content
-    # most certain to disappear. And C(n,2) for a group of 800 is 320k pairs whose score is
-    # known to be 1.0 without comparing anything, so scoring them individually would only buy a
-    # slower run. Every pair in a group shares one text, hence one size in lines and words.
+    # Exact groups are added arithmetically: a group larger than the df cap puts all its shingles
+    # in over-cap buckets, so the index pass would drop exactly the most-duplicated text.
     for members, size_lines, size_words in exact_groups:
         pairs = members * (members - 1) // 2
         for threshold in JACCARD_GRID:
@@ -773,12 +668,8 @@ def duplicate_stats(blocks: list[ProseBlock]) -> DuplicateStats:
                 if size_lines >= min_lines and size_words >= min_words:
                     result.conjunction[(min_lines, min_words, threshold)] += pairs
 
-    # Deterministic UNIFORM sample, not the first N: a lexicographic prefix means pairs in
-    # `a_*.py` are always scored and pairs in `z_*.py` never are, so the metric comparison would
-    # be drawn from one corner of the corpus (review finding B5). Evenly spaced indices that
-    # INCLUDE both ends span the whole sorted range. `//` keeps it integer and reproducible;
-    # a plain `[::step]` stride was not enough, because step collapses to 1 — and the sample
-    # back to a prefix — whenever the pair list only just exceeds the sample size.
+    # Evenly spaced indices including both ends, so the sample spans the whole sorted list, not a
+    # prefix. A `[::step]` stride collapses to a prefix when the list barely exceeds the sample.
     total_pairs: int = len(ordered_pairs)
     if total_pairs <= DIFFLIB_SAMPLE:
         sampled_pairs: list[tuple[int, int]] = ordered_pairs
@@ -818,13 +709,7 @@ DECIDED_MIN_WORDS: int = 8
 
 
 def inspect_findings(repo: RepoStats) -> list[str]:
-    """
-    Every surviving finding for one repo, so a precision claim is checkable.
-
-    REPORT.md asserts a hand-classified precision on two samples. An assertion
-    nobody can re-derive is worthless, so the samples are printed here rather
-    than described: `--inspect <repo>` reproduces them verbatim.
-    """
+    """Every surviving finding for one repo, so REPORT.md's hand-classified precision is re-derivable."""
     out: list[str] = [
         f"# {repo.name} @ {repo.sha}",
         "",
@@ -905,12 +790,10 @@ def read_lock(lock_path: Path) -> list[tuple[str, str]]:
 
 
 def repo_name(url: str) -> str:
-    """Last path component of the URL, `.git` stripped."""
     return url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git")
 
 
 def _run(args: list[str]) -> subprocess.CompletedProcess[str]:
-    """Run a git command, capturing both streams; never raises on non-zero."""
     return subprocess.run(args, capture_output=True, text=True, check=False)
 
 
@@ -918,9 +801,8 @@ def ensure_checkout(url: str, sha: str, dest: Path, mirror_dir: Path) -> bool:
     """
     Materialise `sha` of `url` at `dest`. True if the tree is ready.
 
-    Never touches the user's working copies: a local mirror is used only as a
-    read-only clone SOURCE, and every checkout happens inside `dest`, which is
-    git-ignored and disposable.
+    A local mirror is only a read-only clone source; checkouts happen inside the
+    git-ignored, disposable `dest`.
     """
     if (dest / ".git").exists():
         if checkout_is_pinned(dest, sha):
@@ -945,8 +827,7 @@ def ensure_checkout(url: str, sha: str, dest: Path, mirror_dir: Path) -> bool:
         if _run(fetch).returncode == 0:
             checkout: subprocess.CompletedProcess[str] = _run(["git", "-C", str(dest), "checkout", "-q", sha])
             if checkout.returncode == 0:
-                # Re-verify rather than trust the exit code: this is the assertion the whole
-                # AC4 claim rests on, so it is made once, in one place, for both paths.
+                # Re-verify rather than trust the exit code: AC4 rests on this check.
                 if checkout_is_pinned(dest, sha):
                     return True
                 LOG.error("%s: checked out %s but the worktree is not clean", dest.name, sha[:12])
@@ -960,11 +841,8 @@ def checkout_is_pinned(dest: Path, sha: str) -> bool:
     """
     Report whether `dest` is exactly `sha` with nothing edited, deleted or added.
 
-    `HEAD == sha` alone does not pin the bytes that get measured (review finding A6): edit a
-    tracked file or drop an extra `.py` in, and stdout changes while the SHA still matches — so
-    AC4's "same pin, same numbers" quietly stops being true. Untracked NON-Python junk
-    (`.DS_Store`, an editor swapfile) cannot move a single measured number, so it is tolerated
-    rather than turned into a spurious outage.
+    `HEAD == sha` alone misses edited tracked files and extra `.py` files. Untracked
+    non-Python files cannot move a measured number, so they are tolerated.
     """
     head: subprocess.CompletedProcess[str] = _run(["git", "-C", str(dest), "rev-parse", "HEAD"])
     if head.returncode != 0 or head.stdout.strip() != sha:
@@ -990,11 +868,7 @@ def checkout_is_pinned(dest: Path, sha: str) -> bool:
 
 
 def measure_repo(url: str, sha: str, root: Path) -> RepoStats:
-    """
-    Walk every eligible `.py` file of a checked-out repo.
-
-    No interpreter guard here: `measure_file` carries it, so this inherits it.
-    """
+    """Walk every eligible `.py` file of a checked-out repo."""
     stats = RepoStats(name=repo_name(url), url=url, sha=sha, available=True)
     for path in iter_python_files(root):
         rel: str = path.relative_to(root).as_posix()
@@ -1022,17 +896,11 @@ def measure_repo(url: str, sha: str, root: Path) -> RepoStats:
 
 
 def _fmt_pct(value: float) -> str:
-    """Percent with one decimal, locale-free, deterministic."""
     return f"{value * 100:.1f}%"
 
 
 def render(repos: list[RepoStats], duplicates: dict[str, DuplicateStats]) -> list[str]:
-    """
-    Render the whole report as lines. Pure function of the inputs — AC4 lives here.
-
-    No interpreter guard here either: on a wrong interpreter there are no stats
-    to render, because `measure_file` refuses to produce any.
-    """
+    """Render the whole report as lines. Pure function of the inputs (AC4)."""
     out: list[str] = []
     out.append("# tooprolix corpus measurement")
     out.append("")
@@ -1364,10 +1232,8 @@ def main(argv: list[str] | None = None) -> int:
         duplicates[name] = duplicate_stats([b for f in repo.files for b in f.blocks])
 
     sys.stdout.write("\n".join(render(repos, duplicates)) + "\n")
-    # Fail loud, but distinguish the two failures. A pin that could not be
-    # checked out means numbers are MISSING -> exit 1. A pin that holds no
-    # Python at all is a measured fact, not a tool failure: it is shouted in
-    # stdout, in stderr and in REPORT.md, so the report is complete -> exit 0.
+    # A pin that could not be checked out means missing numbers -> exit 1. A pin with no
+    # Python is a measured fact, reported in stdout and stderr -> exit 0.
     for repo in repos:
         if not repo.measurable:
             LOG.error("%s: %s", repo.name, repo.status_note)

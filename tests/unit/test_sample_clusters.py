@@ -1,32 +1,16 @@
 """
 Guards for `corpus/sample_clusters.py`, the sampling rule.
 
-Precision over a hand-annotated sample of `TPX003` findings is worth only as much as HOW the sample
-is drawn. Three ways of drawing it were measured to be worthless, and this file is one test per way:
+Precision over the annotated sample is worth only as much as how it is drawn. Three ways to draw it
+wrong, one test group each:
 
-  1. **Sampling the whole pool measures a tautology.** 456 of the corpus's 619 clusters have every
-     edge at similarity 1.0 — definitionally identical text. Asking "should one of these copies be
-     merged" of identical text is not a question about the detector, and the 0.75 near threshold
-     the detector was tuned around never enters the answer. The blocking number is precision over
-     NEAR clusters only, so an exact cluster must never reach the sample **by default**.
+  1. **Exact clusters.** Identical text says nothing about the 0.75 near threshold, so the default
+     is near only. The exact population is reachable by name (`TestTheExactPopulationIsReachable`),
+     and an unknown population is fatal.
+  2. **A global prefix over `(repo, path, line)`** never leaves `OpenHands`; sampling is round-robin.
+  3. **A sample that depends on input order can be tuned.** Order must be a function of the addresses.
 
-     The anti-false-positive gate is the exception: it measures a *false-positive* share, not
-     precision, and its population includes exact clusters — measured 2026-08-01 they are 456 of
-     619. So
-     the exact population is reachable, but only when asked for by name.
-     `TestTheExactPopulationIsReachable` below pins that it is opt-in, that the near default above
-     is untouched, and that an unrecognised population is fatal rather than silently near.
-  2. **A global prefix over `(repo, path, line)` never leaves the first repository.** In ASCII
-     order the whole prefix lies inside `OpenHands` and reaches neither `langgraph` nor `pydantic`.
-     Round-robin by repository is just as deterministic and covers the corpus.
-  3. **A sample that depends on input order is a sample that can be tuned.** The order has to be a
-     function of the finding addresses, so re-running the CLI cannot change who gets annotated.
-
-The fixtures below are deliberately built so each of those three failures is *distinguishable*:
-the exact and near clusters differ only in `weakest.similarity`, and the two repositories are
-named so that one sorts entirely before the other.
-
-Run: make test
+Fixtures differ only in `weakest.similarity`, and repository names sort one entirely before the other.
 """
 
 from __future__ import annotations
@@ -120,18 +104,9 @@ class TestDeterminism:
         self, arrival: tuple[str, str]
     ) -> None:
         """
-        The PATH half of the ordering key, which nothing above could see.
+        The PATH half of the ordering key (claim 3); every other fixture uses a single file.
 
-        Every other fixture in this file puts all its findings in one file, so `Cluster.address`
-        was compared on its `line` alone: dropping the path from the key left all 218
-        tests green while the sample order fell back to the order the findings arrived in — the
-        precise failure claim 3 of the module docstring says must be impossible ("a sample that
-        depends on input order is a sample that can be tuned"). Same class as the task-6 defect
-        where a probe compared an ordering by a field its own rendering omitted.
-
-        Both arrival orders are parametrised because only the reversed one can fail: a stable sort
-        on an equal key returns the input untouched, so the in-order case passes under the broken
-        key too and would be a test that agrees with the bug half the time.
+        Only the reversed arrival can fail: a stable sort on an equal key keeps the input order.
         """
         report = {"findings": [finding(path, 5, 0.8) for path in arrival]}
 
@@ -144,11 +119,7 @@ class TestTheSampleHasAFloor:
     """AC1 requires at least 20 findings; the tool must have a red path when it cannot reach it."""
 
     def test_a_sample_below_the_floor_is_fatal(self) -> None:
-        """
-        Pools smaller than `--per-repo` shrink the sample silently, and AC1's "≥ 20" then lives only
-        in prose. Moot at the 163 near clusters measured 2026-08-01 — which is exactly when it is
-        cheap to add.
-        """
+        """Pools smaller than `--per-repo` would otherwise shrink the sample silently below AC1's 20."""
         pools = {"one": sample_clusters.tpx003_clusters("one", {"findings": [finding("a.py", 1, 0.8)]})}
         with pytest.raises(sample_clusters.SampleTooSmall, match="1"):
             sample_clusters.round_robin(pools, per_repo=4, minimum=20)
@@ -165,16 +136,8 @@ class TestTheSampleHasAFloor:
 
 class TestTheExactPopulationIsReachable:
     """
-    AC8 of `close-anti-fp-gate-with-public-reference`: the gate's population **includes exact
-    clusters**, and its false-positive share is reported near/exact separately and combined.
-
-    Measured 2026-08-01 on `corpus/runs/` at `7757b20`: **exact is 456 of 619 clusters**, and no
-    number this epic owns — 0.867, 0.750, the 0.667–0.867 band — was ever drawn from one. A sampler
-    that can only reach the near 163 makes the majority of what a user actually sees unmeasurable, so
-    "exact is unreachable" is a defect of the measuring instrument, not a property of the corpus.
-
-    The near-only default of §1 stands and is asserted above: it is AC1's population, and it is a
-    *default*, not a ceiling.
+    AC8 of `close-anti-fp-gate-with-public-reference`: the gate's population includes exact clusters,
+    the majority of what a user sees. Near stays the default.
     """
 
     def test_the_exact_population_selects_only_clusters_whose_weakest_edge_is_one(self) -> None:
@@ -193,13 +156,9 @@ class TestTheExactPopulationIsReachable:
 
     def test_an_unknown_population_is_fatal_rather_than_silently_near(self) -> None:
         """
-        Guards fail closed. A typo'd population that fell back to the near default would report a
-        near-only number under an `exact` heading — the one failure mode AC8 exists to prevent.
+        Fails closed: a fallback to near would report a near-only number under an `exact` heading.
 
-        `ty` flags the literal below, correctly: a *type-checked* caller cannot write it. The runtime
-        guard is for the callers that are not type-checked — the `--population` argument and the
-        `population` field of a classification artifact, both of which arrive as arbitrary strings —
-        so the diagnostic is suppressed rather than the test deleted.
+        The runtime guard serves untyped callers (`--population`, artifact fields), hence the `ty` suppression.
         """
         with pytest.raises(ValueError, match="sideways"):
             sample_clusters.tpx003_clusters("repo", {"findings": []}, population="sideways")  # ty: ignore[invalid-argument-type]
@@ -207,9 +166,7 @@ class TestTheExactPopulationIsReachable:
 
 class TestTheLimitTruncatesAfterInterleaving:
     """
-    The sample size is fixed by pre-registration, so the sampler needs a truncation rule — and
-    *where* it truncates is the whole point. Truncating each repository's pool before interleaving
-    is the single-repository prefix bug of `TestRoundRobin` under a new name; truncating the
+    Truncating each pool before interleaving is the single-repository prefix bug again; truncating the
     interleaved sequence keeps every repository represented.
     """
 
@@ -233,12 +190,8 @@ class TestTheLimitTruncatesAfterInterleaving:
 
 class TestTheEntryPointRefusesRatherThanSampleNothing:
     """
-    `main`'s two pre-flight refusals, both reachable without a single checkout on disk.
-
-    They are the difference between "no sample was drawn" and "the sample is empty", and the
-    sampler's whole output is Markdown that a human then annotates — an empty document is a
-    plausible thing to page past. Both are exit 2 ("could not start"), distinct from the exit 1
-    `SampleTooSmall` uses for "started, drew too few".
+    `main`'s two pre-flight refusals: exit 2 ("could not start"), distinct from `SampleTooSmall`'s exit 1,
+    so no empty sample is printed for a human to page past.
     """
 
     def test_an_unset_corpus_root_exits_two(
@@ -252,12 +205,7 @@ class TestTheEntryPointRefusesRatherThanSampleNothing:
     def test_a_runs_directory_holding_no_near_clusters_exits_two(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """
-        An empty pool must name `run_all.sh`, not print a zero-cluster sample.
-
-        This epic's verification policy counts a run over an empty finding set as RED, and a
-        sampler that emitted `# AC1 sample — 0 near clusters` would be that run wearing a heading.
-        """
+        """An empty pool must name `run_all.sh`, not print a zero-cluster sample."""
         monkeypatch.setenv("CORPUS_ROOT", str(tmp_path))
         empty_runs = tmp_path / "runs"
         empty_runs.mkdir()
@@ -268,14 +216,9 @@ class TestTheEntryPointRefusesRatherThanSampleNothing:
 
 class TestAMalformedFindingIsNeverSkipped:
     """
-    Review round 1, finding B2 — a guard that a key rename switched off.
-
-    `tpx003_clusters` used to do `if weakest is None: continue`. Measured on a copy of the corpus:
-    renaming `weakest` to `weakest_v2` on six findings dropped the sampled population from 618 to
-    612 with no error, no warning and no exit code. Every rate computed afterwards would have been
-    taken over a quietly smaller denominator — and the numbers would have looked entirely normal.
-
     Guards fail closed: a similarity finding that cannot state its similarity stops the run.
+
+    A skip-on-missing guard once let a renamed `weakest` key shrink the population silently.
     """
 
     def test_a_tpx003_finding_without_a_weakest_is_fatal_and_names_the_address(self) -> None:
