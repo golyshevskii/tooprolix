@@ -74,10 +74,12 @@ Several codes, blanket suppression, and repository-wide config live in
 
 ## Validation
 
-Rules are exercised on six pinned real repositories agent frameworks and mature libraries not
-only synthetic fixtures. Every threshold is read off that corpus rather than chosen by taste, and
-critical guards are mutation-proved: a test that stays green when its guarantee is broken is deleted,
-not kept for the count.
+Every threshold is read off six pinned real repositories — agent frameworks and mature libraries —
+rather than chosen by taste. The false-positive rate was then measured on ten held-out repositories
+that took no part in calibration: 11 of 40 sampled `TPX003` clusters, 0.275 against a
+pre-registered 0.40 ([`corpus/annotations.md`](corpus/annotations.md) §7, including the stricter
+reading that would fail). Critical guards are mutation-proved: a test that stays green when its
+guarantee is broken is deleted, not kept for the count.
 
 ## Why tooprolix
 
@@ -91,10 +93,6 @@ not kept for the count.
 | --- | --- |
 | [CLI and exit-code contract](docs/cli-contract.md) | Addresses, output channels, colour, exit codes, JSON schema |
 | [Rules and configuration](docs/rules-and-configuration.md) | Thresholds, suppression markers, `pyproject.toml` |
-| [`corpus/REPORT.md`](corpus/REPORT.md) | The corpus, the measurements, the open questions |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Toolchain, gates, commit and release conventions |
-
-## Contributing
-
-Run `make help` for the task list, and see [CONTRIBUTING.md](CONTRIBUTING.md) for the toolchain and
-the gates CI requires.
+| [`corpus/REPORT.md`](corpus/REPORT.md) | How the thresholds were calibrated on the pinned corpus |
+| [`corpus/annotations.md`](corpus/annotations.md) | Hand-labelled precision and the held-out false-positive gate |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Toolchain, gates, commit and release conventions; `make help` lists the tasks |

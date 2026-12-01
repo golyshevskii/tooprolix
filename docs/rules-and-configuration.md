@@ -13,10 +13,7 @@ For output format, exit codes, and the JSON schema, see [cli-contract.md](cli-co
 | `TPX002` | A docstring longer than its word limit | Released |
 | `TPX003` | One explanation repeated across comments and docstrings, reported once with every place it appears | Released |
 
-`tooprolix --rules` prints these same three columns. The CLI renders them from one array in
-`src/rules.rs`; this table is written by hand, and `the_rules_listing_agrees_with_every_documented_table`
-in `tests/cli.rs` requires the rows above to carry the same codes, statuses, descriptions and order
-the binary printed, so the two cannot drift apart unnoticed.
+`tooprolix --rules` prints these same three columns; a test keeps this table identical to it.
 
 ### Volume boundaries
 
@@ -44,12 +41,12 @@ Normalisation replaces punctuation with spaces before counting. That includes pu
 source references: `path/to/file.py:42` counts as five normalised words (`path`, `to`, `file`, `py`,
 `42`). This is the existing calibrated word unit, not a path-, URL-, or module-specific tokenizer.
 
-The two-line and eight-word conjunction belongs only to `TPX003`. One-line blocks such as
-`"""Initialize the class."""` dominate exact duplicate pairs on the measured corpus
-(`corpus/REPORT.md`, *Minimum prose-block size*), so they are excluded before both exact grouping and
-near-duplicate shingling. They still reach `TPX001` / `TPX002` volume measurement.
-
 ### What `TPX003` compares: narrative prose, not the reference scaffolding
+
+A block takes part in `TPX003` only if it spans at least **two physical lines and eight
+normalised words**. One-line blocks such as `"""Initialize the class."""` dominate exact duplicate
+pairs on the measured corpus (`corpus/REPORT.md`, *Minimum prose-block size*). The floor applies to
+`TPX003` only; short blocks still reach `TPX001` / `TPX002`.
 
 `TPX003` does not compare the whole block. It compares the **narrative** — the block with its
 API-reference scaffolding discarded first — because a finding says *"this explanation is written
@@ -98,9 +95,6 @@ summary of three words or more are still reported as one finding. That is the te
 class described in `corpus/annotations.md` §1.5, and §1.5 records the measurement showing it cannot
 be separated by raising the similarity threshold either — a genuine finding sits at the same score.
 Closing it needs a rule about templated summary lines, which is a judgement rather than a grammar.
-
-The grammar lives in one function, `extract::narrative`, and its unit tests carry one case per style
-plus the fail-safe cases above.
 
 ## Suppressions
 
@@ -187,17 +181,19 @@ in-file annotation, so disabling a rule centrally really disables it.
 appear in the JSON document's `excluded` list, and the text output stays silent about them. Excluding
 every measurable file is legal and reported on stderr.
 
-### `exclude` path shapes
-
 At **most one configuration source** is used per run: every selected path must resolve to the same
 nearest `pyproject.toml`. If every search reaches the filesystem root without finding one, the paths
 share the unconfigured defaults. A configured and an unconfigured path, or paths resolving to
 different files, are refused with exit 2 rather than making argument order choose limits or
-exclusions. Every glob in the one file that *is* found resolves against that file's own directory,
-not against the working directory — so one rule means the same thing run from the project root and
-run from a package inside it. Configuration is not hierarchical: a `pyproject.toml` that sits
-*below a selected directory* is never read, and its `exclude` does not apply to a run started above
-it.
+exclusions. The file is read and validated once per invocation. Configuration is not hierarchical:
+a `pyproject.toml` that sits *below a selected directory* is never read, and its `exclude` does not
+apply to a run started above it.
+
+### `exclude` path shapes
+
+Every glob resolves against the configuration file's own directory, not against the working
+directory — so one rule means the same thing run from the project root and run from a package
+inside it.
 
 The shape of the entry decides the depth:
 
