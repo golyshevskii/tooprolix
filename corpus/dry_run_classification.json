@@ -1,14 +1,14 @@
 {
-  "detector_tag": "v0.4.0 + contextual operator rule in normalize_comparable",
-  "detector_dirty": true,
-  "binary_sha256": "bf6af69c6eca4d3d641db19373a25a946a620ae1407a76a690c95c67472820e2",
-  "detector_commit": "32dfb82f78c7c6479a0bbccf64e58664f236b029",
-  "protocol": "EPIC.md Decisions #16, restated in corpus/annotations.md 1.4, applied in sections 4 and 5",
+  "detector_tag": "v0.5.8",
+  "detector_dirty": false,
+  "binary_sha256": "2297e51994989b7cf04ad72b292f36a7fee3661ccceb2e58a960c26d5be812f3",
+  "detector_commit": "3da8845f78e71df32532889911bca2f6a56e2b5f",
+  "protocol": "EPIC.md Decisions #16, restated in corpus/annotations.md 1.4, applied in sections 4 and 5, carried forward in section 9",
   "blind": false,
   "runs": [
     {
       "name": "OpenHands",
-      "sha256": "0822fe7b1f6f3b35de4db55ff086ddb0757b144faffe8901e62a9077c39bcfa8"
+      "sha256": "491ea3acd68b7c9befd44ecce2d63d3a0e6455c6a418f674cd4e418ba88c079e"
     },
     {
       "name": "crewAI",
@@ -16,19 +16,19 @@
     },
     {
       "name": "langgraph",
-      "sha256": "122df21c5358a91e04eee5668361fec238fdfb4eef4169cb2cfe3a337040849e"
+      "sha256": "682506b73a8709b3a27038661c700180825cacda459469535f84eff7d97f8fca"
     },
     {
       "name": "openai-agents-python",
-      "sha256": "b58b0cdec9a0b8b7c14000367e97654ea09bf6034bb59f502492c009bb929944"
+      "sha256": "168762d8c1f9c51d0f329b4f9d78de70fbe5043310151bb585f9d395b2765576"
     },
     {
       "name": "pydantic",
-      "sha256": "1ac991aada04b60e097f19db76faa39cea859373c0320687beb752a739b56ede"
+      "sha256": "0dab8fe3f6c0e78244e0e5aa527757acc9480c57825b792cdb4059b923a177ff"
     },
     {
       "name": "requests",
-      "sha256": "ac661901c88ada9f30fde78091cf1e234bcfa5154cca886af96f1330e45148b0"
+      "sha256": "cc413a239f600c626900bdce7a2b0d2cb4dc2cb00769dc16040bc0df4e797aa4"
     }
   ],
   "records": [
@@ -610,6 +610,6 @@
       }
     }
   ],
-  "measured_at_commit": "6242f300ef471cf490ca3e80636d87e2f858d6de",
-  "measured_at_note": "measured on branch commit 6242f300ef471cf490ca3e80636d87e2f858d6de; that commit was squashed away by the merge of PR #30 and is unreachable from main. The runs this artifact describes are byte-identical under the merged detector, which is why detector_commit names the durable commit instead."
+  "measured_at_commit": "3da8845f78e71df32532889911bca2f6a56e2b5f",
+  "measured_at_note": "re-pinned 2026-12-01 at tag v0.5.8, whose binary_sha256 is the executable in tooprolix-0.5.8-py3-none-macosx_11_0_arm64.whl on PyPI. The labels were taken on detector 32dfb82 (branch commit 6242f300, squashed by PR #30); #72 moved 7 TPX003 cluster addresses, none of them in the pre-registered draw, which re-draws to the same 30 clusters with identical members, similarity and population. The verdicts are carried forward on that basis; see corpus/annotations.md section 9."
 }

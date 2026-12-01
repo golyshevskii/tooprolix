@@ -184,11 +184,15 @@ done
 # blocks in the same commit as this record and move nothing at the default limits: every JSON in
 # `corpus/runs/` is byte-identical with and without them.
 #
-# **The committed `corpus/runs/*.json` are deliberately NOT regenerated with this table.**
-# `corpus/dry_run_classification.json` pins their SHA-256 hashes: they are the runs its 30
-# hand-labelled clusters were classified on, produced by detector `32dfb82`. Re-recording them would
-# claim that labelling for findings nobody labelled. So a green run of this script now leaves them
-# modified in the worktree; do not commit that diff without re-running the classification protocol.
+#
+# ## 2026-12-01 — `corpus/runs/*.json` regenerated at `v0.5.8`
+#
+# `corpus/dry_run_classification.json` pins the SHA-256 of every run its 30 hand-labelled clusters
+# were drawn from, so the runs above stayed stale for a day. The pre-registered draw re-draws to the
+# same 30 clusters on the new runs — every changed cluster sits outside it — so the verdicts carry
+# forward and the hashes were re-pinned with the runs; `corpus/annotations.md` §9 has the delta.
+# A green run of this script leaves the worktree clean again. If a future change makes it dirty,
+# re-draw before committing the runs: a record whose cluster moved needs a fresh verdict.
 # name | walk root | checkout | exit | .py walked | skipped | TPX001 | TPX002 | TPX003 | near | exact
 readonly EXPECTED=(
 	"OpenHands|OpenHands|OpenHands|1|914|0|3|12|65|21|44"

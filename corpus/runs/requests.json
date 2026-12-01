@@ -5,6 +5,26 @@
   "excluded": [],
   "findings": [
     {
+      "code": "TPX001",
+      "path": "requests/docs/conf.py",
+      "line": 207,
+      "end_line": 229,
+      "prose_kind": "comment",
+      "message": "requests/docs/conf.py:207-229: TPX001 comment is 154 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 154,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX001",
+      "path": "requests/docs/conf.py",
+      "line": 321,
+      "end_line": 358,
+      "prose_kind": "comment",
+      "message": "requests/docs/conf.py:321-358: TPX001 comment is 217 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 217,
+      "max_volume": 150
+    },
+    {
       "code": "TPX003",
       "path": "requests/src/requests/adapters.py",
       "line": 137,

@@ -1961,7 +1961,7 @@
       "line": 174,
       "end_line": 177,
       "prose_kind": "comment",
-      "message": "openai-agents-python/src/agents/usage.py:174-177: TPX003 same explanation in 2 places: openai-agents-python/tests/test_usage.py:394-397 (weakest openai-agents-python/src/agents/usage.py:174-177 ~ openai-agents-python/tests/test_usage.py:394-397, similarity 0.881)",
+      "message": "openai-agents-python/src/agents/usage.py:174-177: TPX003 same explanation in 2 places: openai-agents-python/tests/test_usage.py:394-399 (weakest openai-agents-python/src/agents/usage.py:174-177 ~ openai-agents-python/tests/test_usage.py:394-399, similarity 0.771)",
       "locations": [
         {
           "path": "openai-agents-python/src/agents/usage.py",
@@ -1972,7 +1972,7 @@
         {
           "path": "openai-agents-python/tests/test_usage.py",
           "line": 394,
-          "end_line": 397,
+          "end_line": 399,
           "prose_kind": "comment"
         }
       ],
@@ -1986,10 +1986,10 @@
         "second": {
           "path": "openai-agents-python/tests/test_usage.py",
           "line": 394,
-          "end_line": 397,
+          "end_line": 399,
           "prose_kind": "comment"
         },
-        "similarity": 0.8809523809523809
+        "similarity": 0.7708333333333334
       }
     },
     {
