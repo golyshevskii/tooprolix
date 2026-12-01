@@ -784,7 +784,7 @@ def test_the_expected_tag_job_manifest_names_every_ci_job() -> None:
 def test_the_release_day_runbook_checks_preapproval_jobs_before_approval_and_publish_afterward() -> None:
     """The environment-gated publish job cannot be its own precondition."""
     contributing = CONTRIBUTING.read_text(encoding="utf-8")
-    runbook = contributing[contributing.index("## First PyPI release day") :]
+    runbook = contributing[contributing.index("## Release day") :]
 
     preapproval_check = runbook.index("python scripts/check_tag_jobs.py")
     approval = runbook.index("Approve the `pypi` environment")

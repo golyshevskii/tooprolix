@@ -4,7 +4,7 @@
 reached `origin` before `tooprolix check` was run against any candidate repository. AC2's proof is
 that commit order on the remote, not a sentence in a report.
 
-⚠️ **Two amendments have been made since, both append-only, both dated, and both written while only
+**Two amendments have been made since, both append-only, both dated, and both written while only
 cluster *counts* were visible and no finding had been judged TP or FP:** Amendment 1 replaced a
 hand-assembled candidate pool with a pinned query (§3), and **Amendment 2 replaced the sampling
 design (§5.0)**. Superseded text is marked in place and kept. The threshold, the denominator, the
@@ -17,7 +17,7 @@ as a finding) and #17 (what the gate measures).
 
 ## 0. Open decisions — this file is not pre-registered until these are closed
 
-### 0.1 ✅ CLOSED — the threshold is 0.40, judged on the main reading
+### 0.1 CLOSED — the threshold is 0.40, judged on the main reading
 
 > **THRESHOLD = `0.40`**
 
@@ -50,7 +50,7 @@ there with their intervals — including the fact that the exact half of the pop
 measured before and came out, on the fixed detector, at 0.450 (0.258 – 0.658) under the stated reading and 0.750
 (0.531 – 0.888) under the strict one.
 
-### 0.2 ✅ CLOSED — the labelled set is the pre-registered sample of 40
+### 0.2 CLOSED — the labelled set is the pre-registered sample of 40
 
 **Decided by the owner, 2026-07-30.** AC5's "разметка **каждой** сырой находки" and ToDo 3's fixed
 sample size of 40 could not both hold on a repository that emits hundreds of clusters. It is
@@ -123,7 +123,7 @@ knows where `TPX003` is weak would apply.
 | 5 | actively maintained: `pushed_at` within 90 days of 2026-07-30 | `.pushed_at` | missing excludes |
 | 6 | at least **250** tracked `.py` files at the resolved SHA | `gh api repos/<o>/<n>/git/trees/<sha>?recursive=1`, counting blobs ending `.py`; `truncated == true` aborts | a tree that cannot be counted excludes |
 
-⚠️ **Arithmetic corrected 2026-07-30 (consilium, CONFIRMED): `72 / 840` is 0.086, not 0.076.** The
+**Arithmetic corrected 2026-07-30 (consilium, CONFIRMED): `72 / 840` is 0.086, not 0.076.** The
 figure was misstated when this section was written. It does not move the 250 floor materially — at
 0.086 a repository needs ≈ 465 `.py` files, which the floor never claimed to guarantee — and it does
 not touch the conclusion that `EverMind-AI/Raven` at 0.014 is roughly five times quieter than the
@@ -150,7 +150,7 @@ Resolved 2026-07-30 with `gh api` and `git ls-remote`. **No repository below has
 none has been run through `tooprolix`.** Changing any line of this table after this file is pushed
 invalidates the measurement.
 
-### 🔴 3.0 AMENDED 2026-07-30 (review round 1, finding B6) — §3.1/§3.2 below are SUPERSEDED
+### 3.0 AMENDED 2026-07-30 (review round 1, finding B6) — §3.1/§3.2 below are SUPERSEDED
 
 **This file was already pushed when this amendment was written, and the amendment is append-only on
 purpose.** AC2's proof is the ordering of commits on `origin`, so nothing above is rewritten and the
@@ -192,7 +192,7 @@ by **ASCII ascending on the clone URL** exactly as before.
 selected; `agno` is now entry 18. That change is the honest outcome of removing the discretion and
 it is taken as it fell.
 
-⚠️ **Named honestly: the query admits repositories that are not agent *frameworks*** — skills
+**Named honestly: the query admits repositories that are not agent *frameworks*** — skills
 collections and tutorial repositories reach the `.py` floor (`agentic-awesome-skills`,
 `Anthropic-Cybersecurity-Skills`, `ai-engineering-from-scratch`). A seventh filter was measured as a
 candidate fix — *declares an installable package at the repository root* — and **rejected on the
@@ -287,7 +287,7 @@ they move, and a person who knows the pool can guess where they land.
 | `BerriAI/litellm` | 4, licence | `spdx_id` = `NOASSERTION` |
 | `microsoft/autogen` | 4, licence | `spdx_id` = `CC-BY-4.0` — not a permissive software licence |
 
-⚠️ **The discretion that remains, named.** The order and the filters remove all discretion about
+**The discretion that remains, named.** The order and the filters remove all discretion about
 *which* member of the pool becomes the holdout. They do not remove the choice of pool *membership*,
 which was made by the annotator from knowledge of the ecosystem. That is why the whole pool is
 enumerated here — including the four rejects and the numbers that rejected them — rather than
@@ -332,7 +332,7 @@ not a reason to redefine the class.
 
 ## 5.0 AMENDMENT 2 — the sampling design, replaced 2026-07-30 before any labelling
 
-🔴 **This section supersedes §5.2 and §5.3 below, which are kept visible and marked.** It was written
+**This section supersedes §5.2 and §5.3 below, which are kept visible and marked.** It was written
 after pool entry 1 was scanned and **before a single finding was judged TP or FP.** What was visible
 when it was written: cluster *counts* only. What was not: any verdict, and therefore any FP rate.
 
@@ -370,13 +370,13 @@ next to it the clustered interval at ρ = 0.10 and ρ = 0.20 so the correlation 
 assumed away. **The gate comparison itself is unchanged: the combined main-reading rate against
 0.40.** The sensitivity is disclosure, not a second criterion.
 
-⚠️ **What this amendment deliberately does NOT do.** It does not touch the threshold, the
+**What this amendment deliberately does NOT do.** It does not touch the threshold, the
 denominator, the annotation rule, or the two-class rule. It changes only *how many repositories are
 scanned and how the 40 are spread across them* — the axis on which no verdict has been observed.
 
 ### 5.0.2 AMENDMENT 3 — the run health check, corrected 2026-07-30 before any labelling
 
-🔴 **This corrects a requirement the supervisor wrote into `preregistration.json` hours earlier, and
+**This corrects a requirement the supervisor wrote into `preregistration.json` hours earlier, and
 it was wrong when written.** `run_requirements` demanded `complete: true` and `skipped: 0` from every
 one of the ten fixed repositories. Two of them cannot satisfy it:
 
@@ -467,7 +467,7 @@ gate — a rate over an empty denominator is reported as `unavailable`, never as
 
 ### 5.2 SUPERSEDED by §5.0 — proportional allocation from the first repository
 
-⚠️ **Kept visible, no longer operative.** Applied to `Raven`'s own E=8 / N=4 this formula yields
+**Kept visible, no longer operative.** Applied to `Raven`'s own E=8 / N=4 this formula yields
 **27 exact / 13 near**, while `preregistration.json` — the operative half, and what `verify()`
 reads — pins 30 / 10. The JSON was written before any repository ran and so could not have applied
 the formula; the contradiction is real and §5.0 resolves it by fixing 30 / 10 across ten
@@ -494,7 +494,7 @@ second criterion.
 
 ### 5.3 SUPERSEDED by §5.0 — the walk-until-full stopping rule
 
-⚠️ **Kept visible, no longer operative.** Two defects, both found before any labelling: its walk
+**Kept visible, no longer operative.** Two defects, both found before any labelling: its walk
 **appends** repositories one after another while the code **interleaves** them round-robin, and a
 count-dependent stop makes how much is collected a function of detector output. §5.0 replaces it
 with a fixed ten repositories. The paragraph on an exhausted pool below still stands.
@@ -508,7 +508,7 @@ with a fixed ten repositories. The paragraph on an exhausted pool below still st
   exist, state `n` explicitly next to it, and never pad it from the other half. If the combined `n`
   is below 40 the gate is still evaluated, with `n` named in the result.
 
-⚠️ **Every repository the walk touches is burned.** Once `tooprolix check` has run against entry 2,
+**Every repository the walk touches is burned.** Once `tooprolix check` has run against entry 2,
 entry 2 is no longer held out and may not be re-used as a fresh holdout later.
 
 ### 5.4 If the threshold is missed
@@ -586,13 +586,13 @@ is the machine-readable half of this document, and `corpus/classification.py` re
 | "baseline is an output, not an input" | the baseline is **derived by code from the labels** (`baseline_from`), so it cannot exist before them |
 | the threshold comparison | `gate()` compares the measured share against the pre-registered number and **exits 1** when it is worse; a gate profile with a non-numeric threshold is **refused**, so the holdout cannot run until the owner sets one |
 
-🔴 **`limit` and `minimum` are two numbers now, and that closes a loophole.** They used to be the
+**`limit` and `minimum` are two numbers now, and that closes a loophole.** They used to be the
 same value, so a half asking for 5 against a pool yielding 3 failed, and the only way out was
 editing the artifact's `limit` afterwards — which made the sample size a post-run self-report. Both
 come from this file, so a shortfall is recorded by the pre-registered rule rather than by the person
 who saw the result.
 
-⚠️ **What the provenance binding still cannot do, stated rather than overclaimed.** Nothing here
+**What the provenance binding still cannot do, stated rather than overclaimed.** Nothing here
 proves which binary produced a given JSON; only re-running it does. What it rules out is a commit
 that does not exist, a dirty tree that does not admit it, and a binary on disk that is not the one
 named. The residue is an attestation, and §6 already calls it that.

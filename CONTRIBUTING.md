@@ -12,15 +12,13 @@ Every ordinary pull request title must follow
 The `!` is optional and marks a breaking change. Allowed types are `feat`, `fix`, `perf`,
 `refactor`, `test`, `docs`, `chore`, `ci` and `build`.
 
-release-plz derives the next version from the commits that land on `main`. The repository uses this
-small merge policy:
+release-plz derives the next version from the commits that land on `main`. The merge policy:
 
 - ordinary contributor PRs are **squash-merged**, so the validated PR title is the landed commit;
 - `release-plz-*` Release PRs use a **merge commit**, preserving the exact reviewed release commit;
 - rebase merge is disabled.
 
 GitHub cannot select a merge method by PR kind, so the maintainer applies the Release PR exception.
-Do not edit `Cargo.toml` versions or `CHANGELOG.md` by hand; release-plz owns both.
 
 The version effect is release-plz's native Cargo SemVer behaviour, measured with release-plz
 0.3.160:
@@ -31,46 +29,38 @@ The version effect is release-plz's native Cargo SemVer behaviour, measured with
 | `feat:` | patch | minor |
 | `feat!:` / `fix!:` / `BREAKING CHANGE:` | minor | major |
 
-While the crate is `0.x`, a feature is therefore still a patch and a breaking change is a minor.
 There is no automatic major release before `1.0.0`; choosing `1.0.0` is a deliberate API-stability
 decision. Do not enable `features_always_increment_minor`: release-plz documents that it violates
-Cargo SemVer for `0.x`.
-
-## `v0.3.4` shipped a breaking change as a patch, and is knowingly left as is
-
-Recorded so it is not rediscovered as a bug. `v0.3.4` should have been `v0.4.0`; the tag, the GitHub
-release and the CHANGELOG entry are live and all say patch. It is deliberately **not** retagged and
-neither `Cargo.toml` nor `CHANGELOG.md` is hand-edited — the rule above forbids exactly that, and the
-rule stands. The repository is public, so the historical tag and GitHub release remain visible; the
-first PyPI version is still chosen deliberately rather than repairing history.
+Cargo SemVer for `0.x`. `v0.3.4` should have been `v0.4.0`; it is knowingly left as released.
 
 ## Never edit versions or the changelog by hand
 
-- `[package] version` in `Cargo.toml` — written by release-plz.
-- `CHANGELOG.md` — written by release-plz.
-- `pyproject.toml` has no version field at all: `dynamic = ["version"]` takes it from `Cargo.toml`,
-  so there is exactly one number to bump and no way for the two to disagree.
+release-plz writes `[package] version` in `Cargo.toml` and `CHANGELOG.md`. `pyproject.toml` has no
+version field: `dynamic = ["version"]` takes it from `Cargo.toml`, so there is one number to bump.
 
-Merging the Release PR that release-plz opens is what creates the tag and the GitHub release.
-The two registries have deliberately different contracts:
+Merging the Release PR creates the tag and the GitHub release. The two registries differ:
 
-- **crates.io is off by a switch** — `[workspace] publish = false` in `release-plz.toml` keeps
-  release-plz to version, changelog, tag and GitHub release, never `cargo publish`;
+- **crates.io is off** — `[workspace] publish = false` in `release-plz.toml` keeps release-plz to
+  version, changelog, tag and GitHub release, and `release-plz.yml` withholds
+  `CARGO_REGISTRY_TOKEN` as a backstop. Do **not** add `publish = false` to `Cargo.toml` instead:
+  it silently disables release-plz entirely (see the comment there);
 - **PyPI is tag-only** — `build-artifacts.yml` records the exact artifact manifest, then its `pypi`
   environment uses Trusted Publishing after approval. No API token is stored.
 
-`release-plz.yml` still withholds `CARGO_REGISTRY_TOKEN` as a crates.io backstop.
+## Release day
 
-## First PyPI release day
+Environment approval is the boundary between verification and upload. Set the tag first:
 
-Treat environment approval as the boundary between verification and upload:
+```bash
+TAG=v0.5.8 VERSION="${TAG#v}"
+```
 
 1. Wait for `CI` and `Build artifacts` through `PyPI release manifest` to finish for the tag push.
    Download both runs' raw job payloads, then run:
 
    ```bash
-   python scripts/check_tag_jobs.py --tag-sha "$(git rev-parse 'v0.5.1^{commit}')" \
-     --tag-name v0.5.1 ci.json artifacts.json
+   python scripts/check_tag_jobs.py --tag-sha "$(git rev-parse "$TAG^{commit}")" \
+     --tag-name "$TAG" ci.json artifacts.json
    ```
 
 2. Review `release-manifest-<run-id>` against the tag target/tree SHA, run ID, exact four filenames,
@@ -84,7 +74,7 @@ Treat environment approval as the boundary between verification and upload:
    gh api repos/golyshevskii/tooprolix/actions/runs/<artifact-run>/jobs \
      --paginate > artifacts-after.json
    python scripts/check_tag_jobs.py --postupload \
-     --tag-sha "$(git rev-parse 'v0.5.1^{commit}')" --tag-name v0.5.1 \
+     --tag-sha "$(git rev-parse "$TAG^{commit}")" --tag-name "$TAG" \
      ci.json artifacts-after.json
    ```
 
@@ -92,14 +82,9 @@ Treat environment approval as the boundary between verification and upload:
    directory, then compare the exact names, sizes and SHA-256 hashes with the approved manifest:
 
    ```bash
-   python scripts/check_release_manifest.py --version 0.5.1 \
+   python scripts/check_release_manifest.py --version "$VERSION" \
      release-manifest.txt pypi-files
    ```
-
-> **Do not add `publish = false` to `Cargo.toml`.** It reads like the obvious way to say "not
-> published yet", and it silently disables release-plz entirely — no version bump, no changelog, no
-> tag, no release, and `release-plz update` still exits 0. `Cargo.toml` has a comment at that spot
-> saying so. Its absence there is intentional, not drift.
 
 ## Run the gates before you push
 
@@ -116,82 +101,55 @@ make rust.test        # cargo test                         -> CI job "ci-rust"
 make rust.doc         # cargo doc, warnings are errors      -> CI job "cargo-doc"
 ```
 
-`make rust.doc` is the rustdoc gate. `cargo doc` exits 0 on a broken intra-doc link — a link to a
-renamed function passes it — so `RUSTDOCFLAGS="-D warnings"` is what makes those diagnostics fail.
+`make rust.doc` sets `RUSTDOCFLAGS="-D warnings"`: plain `cargo doc` exits 0 on a broken intra-doc
+link.
 
-Those targets are grouped into `ci-python`, `ci-rust` and `cargo-doc`. A fourth work job,
-`coverage`, runs `make cov` — see below. The `ci-required` aggregate runs with `if: always()` and
-fails unless `ci-python`, `ci-rust` and `cargo-doc` all succeed. `coverage` is deliberately outside
-that aggregate: it protects the measuring instrument, not the shipped artifact.
-
-A separate `release-contract` check validates the PR title on open, edit, reopen and new pushes.
-It reads the trusted workflow from the base branch and never checks out or executes PR code. Keeping
-it separate avoids rerunning `ci.yml` when only the PR title or body changes.
-
-Branch protection requires exactly `ci-required` and `release-contract`, with the branch required
-to be up to date. The aggregate makes the three work jobs merge-blocking without coupling protection
-to their individual names; `coverage` remains advisory. CI still runs after a merge on `main`, so
-the exact commit that landed is graded as well as the proposed merge.
+Branch protection requires exactly `ci-required` and `release-contract`, with the branch up to
+date. `ci-required` runs with `if: always()` and fails unless `ci-python`, `ci-rust` and `cargo-doc`
+all succeed. The `coverage` job is advisory: it protects the measuring instrument, not the shipped
+artifact. `release-contract` validates the PR title from the base branch's workflow and never runs
+PR code. CI also runs after a merge on `main`, so the landed commit is graded too.
 
 `make rust.fmt` and `make lint.fix` are the fixing counterparts. `make help` lists everything.
 
 ## Toolchains
 
-- Rust is pinned in `rust-toolchain.toml` (**1.97.0**, with `clippy` and `rustfmt`). Do not run the
-  gates on `stable` — the pinned `ruff_*@0.0.6` crates require rustc ≥ 1.95, and an older `stable`
-  fails before compiling any of this crate.
-- Python comes from `uv`. **Two floors, and they are not the same number:**
-  - the **distribution** installs and runs on **≥ 3.11** (`requires-python`). It is a
-    `py3-none-<platform>` wheel carrying a native executable and no Python, so nothing in it cares
-    which interpreter installs it — `.github/workflows/build-artifacts.yml` smokes every artifact on
-    3.11, and `scripts/check_artifact.py` fails a build whose `Requires-Python` header says anything
-    narrower.
-  - **development** needs **≥ 3.12**: `measure_file` in `corpus/measure.py` raises below it
-    (`MIN_INTERPRETER`, PEP 701 — pre-3.12 `tokenize` hides identifiers inside f-strings and lowers
-    the restatement counts), so **`make test` itself fails on 3.11** rather than measuring
-    differently in silence. `ci.yml` runs **3.14** — above that floor, so `requires-python`'s open
-    upper bound is actually exercised. `tests/unit/test_measure.py` reddens if either floor swallows
-    the other, if CI drops back onto the floor, or if `ci.yml` declares `PYTHON_VERSION` anywhere but
-    once at the top (a job-level `env:` counts, in any quoting).
+- Rust is pinned in `rust-toolchain.toml` (with `clippy`, `rustfmt` and `llvm-tools`); the reason
+  is in its comment. Do not run the gates on `stable`.
+- Python comes from `uv`, with two floors:
+  - the **distribution** runs on **≥ 3.11** (`requires-python`): the wheel carries a native
+    executable and no Python, and `build-artifacts.yml` smokes every artifact on 3.11;
+  - **development** needs **≥ 3.12**: `corpus/measure.py` refuses older interpreters
+    (`MIN_INTERPRETER`, PEP 701 f-string tokens), so `make test` fails on 3.11. CI runs 3.14.
 
-  ruff's `target-version` and ty's `python-version` are **inferred** from `requires-python`, i.e.
-  3.11 — deliberately the lower of the two, because `build-artifacts.yml` runs `scripts/*.py` under
-  3.11 and a higher target would greenlight a construct that only breaks during the release build.
+  ruff's `target-version` and ty's `python-version` are inferred from `requires-python` (3.11),
+  because `build-artifacts.yml` runs `scripts/*.py` under 3.11.
 
   Use `uv run python3`, never a bare `python3`.
 
 ## Building and smoking the distribution
 
-There is no Rust extension module any more and no `make py.build`. The wheel carries the compiled
-executable (`[tool.maturin] bindings = "bin"`), so `import tooprolix` raises `ModuleNotFoundError`
-by design and there is nothing to rebuild into `.venv`.
+The wheel carries the compiled executable (`[tool.maturin] bindings = "bin"`), so
+`import tooprolix` raises `ModuleNotFoundError` by design.
 
 ```bash
 make rust.build       # cargo build, then otool/ldd that binary -> CI job "ci-rust"
 uvx maturin==1.14.1 build --release --locked --out dist   # a wheel for this machine
-# install it and run the COMMAND. The date is REQUIRED and is the oracle the check compares
-# against — without one it could only assert the SHAPE of a date, which accepted a binary built
-# from any other commit. Use `unknown` for an sdist built with no SOURCE_DATE_EPOCH.
+# The date is REQUIRED: it is the oracle the check compares against. Use `unknown` for an sdist
+# built with no SOURCE_DATE_EPOCH.
 scripts/install-smoke.sh dist/tooprolix-*.whl "$(git log -1 --format=%cs)"
-# ... and grade the archive itself: MIT metadata, a physical LICENSE, docs/ in the sdist, and a
-# description that is the TRANSFORMED README rather than whatever happens to be on disk.
+# MIT metadata, a physical LICENSE, docs/ in the sdist, and the TRANSFORMED README as description.
 uv run --no-project python scripts/check_artifact.py dist/tooprolix-*.whl README.md
 ```
 
-`make rust.build` is **not** a guard on the shipped wheels: it inspects the binary cargo just linked
-on the machine running it, not the release artifacts `build-artifacts.yml` produces.
-
-`scripts/install-smoke.sh` is the guard that replaced the pyo3 boundary tests: it installs the
-artifact into a throwaway project and asserts the command exists, prints exactly the expected
-version and date, that `import tooprolix` raises `ModuleNotFoundError` (the wheel ships an
-executable, not a module), and that it exits 1 with `TPX002` on a file with a finding and 0 on a
-clean one. `.github/workflows/build-artifacts.yml`
-runs the same script on every artifact it builds.
+`make rust.build` inspects the binary cargo just linked on this machine, not the release artifacts.
+`scripts/install-smoke.sh` installs an artifact into a throwaway project and checks the command,
+its exact version and date, the missing module, and exit 1 / 0 on a file with and without a
+finding. `build-artifacts.yml` runs it on every artifact it builds.
 
 ## Coverage
 
-Coverage is measured and printed; it is **not** published. There is no badge and no committed
-artifact — while the repository is private, no badge host can read one. Revisit when it goes public.
+Coverage is measured and printed, not published: there is no badge and no committed artifact.
 
 ```bash
 make rust.cov         # cargo llvm-cov -> prints "rust coverage: NN.N%"
@@ -199,72 +157,40 @@ make py.cov           # pytest --cov   -> prints "python coverage: NN.N%"
 make cov              # both                                        -> CI job "coverage"
 ```
 
-Both write their machine-readable report to `target/coverage/` and nothing else.
-
-`make rust.cov` needs one tool that this repository does not pin for you — `cargo llvm-cov` is a
-separate cargo subcommand crate, not a rustup component:
+Both write their machine-readable report to `target/coverage/` and nothing else. `make rust.cov`
+needs the subcommand, which is not pinned for you (`llvm-tools` is):
 
 ```bash
 cargo install cargo-llvm-cov --locked
 ```
 
-The `llvm-tools` component it shells out to *is* pinned, in `rust-toolchain.toml`. Without the
-subcommand you get `error: no such command: llvm-cov`; without the component `cargo llvm-cov` fails
-looking for `llvm-profdata`.
+`scripts/coverage_report.py` grades the report against the source tree and refuses a run that
+measured less than it claims (branch coverage off, a source file missing from the report), because
+a percentage is trivially raised by measuring less. If it fires, fix the denominator; do not
+silence it. Do not add a `--fail-under` threshold either.
 
-**`scripts/coverage_report.py` will refuse a run rather than print a flattering number**, and that
-is the part worth keeping in mind when you touch coverage configuration. A percentage is trivially
-raised by measuring less — dropping `branch = true`, orphaning a `.rs` file from the module tree,
-adding a `corpus/` subdirectory coverage.py cannot discover — and none of those leave any other
-trace. The script walks the source tree itself and compares it against what the report claims to
-have measured, and fails the run with a message naming the file. Its one ceiling is stated in the
-script at the line that implements it: a missing Rust file is reported only if its text contains a
-literal `fn `. That is what lets `src/detect.rs` — module documentation and `pub mod` declarations,
-no functions — be legitimately absent, which
-`test_a_rust_source_file_with_no_instrumentable_code_may_be_absent` holds in place; it also means a
-module whose functions all arrive from a macro expansion clears the filter and leaves the
-denominator without a word. If the check fires, fix the denominator; do not silence it.
+What the numbers do **not** include:
 
-Do not add a `--fail-under` threshold either: picking one before the code audits would be picking a
-number to match today's code.
-
-What the two numbers do **not** include, because a percentage implies it measured everything it
-could:
-
-- **`build.rs` is invisible to the Rust number.** It is a build script, compiled and run on the host
-  before the crate exists, so `cargo llvm-cov` never instruments it and it appears in no row of the
-  report. It is unmeasured, not covered.
-- **Rust branch coverage is not reported at all** on the pinned stable toolchain — llvm-cov's
-  `Branches` column reads `-`. The Rust number is **line** coverage; the Python number folds branches
-  in (`branch = true`). They are two different measures, which is why they are never added together
-  into a single figure and why neither is described as comparable to the other.
-- **The doctests are not in the Rust number.** `cargo llvm-cov` skips doctests unless `--doctests`
-  is passed, and that flag needs a nightly toolchain — on the pinned 1.97.0 it fails with
-  `error: 2 nightly options were parsed`. So the `Doc-tests tooprolix` target is absent from
-  `make rust.cov` entirely and code reached only by a doctest counts as uncovered. No test counts
-  are written down here, on purpose: nothing would fail when they drifted. Run `make rust.test`.
-- **The Python number measures `corpus/` only** (`[tool.coverage.run] source` in `pyproject.toml`),
-  which is the throwaway research tooling — the product itself is Rust. `tests/unit` is the runner's
-  input, never part of the denominator: a denominator containing the tests climbs when you write
-  more tests.
+- `build.rs` — a build script is never instrumented;
+- Rust branches — the Rust number is **line** coverage, the Python one includes branches, so they
+  are never added together;
+- doctests — `cargo llvm-cov --doctests` needs nightly;
+- the product in the Python number — it measures `corpus/` and `scripts/` only
+  (`[tool.coverage.run] source`), never `tests/`.
 
 ## Snapshot tests
 
-`src/snapshots/*.snap` are [insta](https://insta.rs) snapshots. **CI runs `cargo-test` with
-`INSTA_UPDATE=no`**, so a new or changed snapshot is a hard failure there — it is never written for
-you. Locally, a changed snapshot leaves a `.snap.new` beside it; accept it only after reading it:
+`src/snapshots/*.snap` are [insta](https://insta.rs) snapshots. CI runs the Rust tests with
+`INSTA_UPDATE=no`, so a new or changed snapshot is a hard failure there. Locally, a changed snapshot
+leaves a `.snap.new` beside it; accept it only after reading it:
 
 ```bash
 cargo insta review     # interactive diff, `a` accepts
 ```
 
-`cargo-insta` is a local developer tool (`cargo install cargo-insta --locked`, version matched to
-the `insta` pin in `Cargo.toml`); it is not a repository dependency. If it is unavailable, read the
-`.snap.new` and rename it by hand. **Never accept a snapshot you have not read** — that is how a bug
-gets committed as intent.
-
-Snapshots are taken against fixtures under `tests/fixtures/`, never against files that are edited
-for reasons unrelated to the code under test — otherwise fixing a typo turns CI red.
+`cargo-insta` is a local tool (`cargo install cargo-insta --locked`, version matched to the `insta`
+pin in `Cargo.toml`). Without it, read the `.snap.new` and rename it by hand. **Never accept a
+snapshot you have not read.** Snapshots are taken against fixtures under `tests/fixtures/` only.
 
 ## Dependency pins
 

@@ -1,12 +1,23 @@
 # Corpus measurement and detector thresholds
 
-Epic task 1 of 8, `tasks/epic/tooprolix/first-release`. Measured **2026-07-25**, before any
-detector exists — that ordering is the point: a corpus pinned after the fact can be chosen to
-flatter the implementation.
+> **Status: historical record of the `v0.1.0` calibration.** It is kept as written so the
+> decisions can be traced to the numbers they were made on, and it is not re-measured on release.
+> Current state lives elsewhere:
+>
+> * expected per-repository findings of the shipped CLI — `EXPECTED` in `corpus/run_all.sh`, asserted
+>   against `corpus/runs/*.json`;
+> * labelled precision and the held-out false-positive gate (PASS, 0.275 against 0.40) —
+>   `corpus/annotations.md` §7, pre-registered in `corpus/PREREGISTRATION.md`;
+> * the current extraction and rule semantics — `docs/rules-and-configuration.md`.
+>
+> "Task N" and "EPIC.md Decisions" refer to the first-release epic, tracked outside this repository.
 
-Every number in this document comes out of `corpus/measure.py`. Section 6 is that script's
-**verbatim stdout**, not a transcription. Each decision below cites the table and row it
-follows from, so nothing here has to be taken on trust.
+Measured **2026-07-25**, before any detector existed — that ordering is the point: a corpus pinned
+after the fact can be chosen to flatter the implementation.
+
+Every number in this document comes out of `corpus/measure.py`; `make corpus.measure` regenerates
+the raw distributions (see the Appendix). Each decision below cites the table and row it follows
+from, so nothing here has to be taken on trust.
 
 > **Revision 2**, after an external adversarial review. Seven defects that corrupted numbers
 > were fixed under TDD; the tables below are the re-measured output. What moved, and what did
@@ -18,11 +29,8 @@ follows from, so nothing here has to be taken on trust.
 ```bash
 uv run python3 corpus/measure.py --lock corpus/corpus.lock                   # the distributions
 uv run python3 corpus/measure.py --lock corpus/corpus.lock --inspect <repo>  # one repo in detail
-make test                                                                    # 57 guards
+make test                                                                    # the guards
 ```
-
-`uv run python3`, not bare `python`: a harness hook blocks the bare interpreter. The task file's
-`python corpus/measure.py ...` is intent, not a runnable command.
 
 **Interpreter: CPython 3.14.6, Darwin 25.5.0, arm64.** This matters and is enforced.
 Determinism holds on a fixed interpreter, *not* across versions: PEP 701 (Python 3.12) made
@@ -75,7 +83,7 @@ lives in the `src/extract.rs` module contract; the divergence is the same kind a
 
 A ratio computed over a virtualenv, a build tree or generated code is wrong, and every constant
 derived from it is wrong with it. The full exclusion list is **printed by the script itself** —
-see the `excluded ...` and `generated-header markers` lines at the top of section 6, emitted from
+see the `excluded ...` and `generated-header markers` lines at the top of the `make corpus.measure` output, emitted from
 the same constants the walk uses, so the list in this document cannot drift from the list that
 was applied. It covers virtualenvs, caches, build/dist trees, `node_modules`, `site-packages`,
 vendored and third-party trees, migrations, protobuf stubs, `.pyi` stubs, `*.egg-info`, and any
@@ -103,11 +111,13 @@ on its remote.
 
 Six repositories satisfy AC1's 5–10.
 
-⚠️ **The figures in the rest of this section and in "The four decisions" below predate the current
+**The figures in the rest of this section and in "The four decisions" below predate the current
 corpus pin** — they were computed on an earlier one and are not recomputed here, because nothing
 downstream re-derives a constant from them: the decisions carry their own numbers, and section 7
-measures the shipped tool against the pin in `corpus/corpus.lock` as it stands. Where a figure is
-per-repository, only repositories in the current pin are listed.
+measures the shipped tool against the pin in `corpus/corpus.lock` as it stands. The earlier pin
+held seven repositories: the six above plus one whose prose had already been audited by hand. That
+seventh is "the audited repository" and the seventh entry of "seven repos" below; it is not in the
+current pin.
 
 ## Cross-check: does this counter agree with the issue?
 
@@ -151,7 +161,7 @@ parallel structure). The bottom of that range does **not** clear 0.8, the sample
 the required size, and it is my unblinded judgement rather than a protocol. **The precision
 question is open and task 7 settles it.**
 
-What the decision rests on instead, from section 6.4 and the `--inspect` listing:
+What the decision rests on instead, from the `make corpus.measure` output and the `--inspect` listing:
 
 | | detector 1 (duplicates) | detector 2 (restatement) |
 |---|---|---|
@@ -191,7 +201,7 @@ win, and that is worth knowing.
 
 Two separate questions, two separate numbers.
 
-**Which metric** — section 6.5 "Metric agreement", both metrics scored on the *same* pairs at the
+**Which metric** — the "Metric agreement" table of `make corpus.measure`, both metrics scored on the *same* pairs at the
 same 0.75 cutoff. `jaccard_only` runs **0 to 2** (0 in most repositories); `difflib_only` runs
 **73 to 150**. So Jaccard >= 0.75 is very nearly a subset of difflib >= 0.75: difflib admits far
 more pairs at the same nominal number and finds almost nothing Jaccard misses. For a detector
@@ -238,7 +248,7 @@ That is precisely the `Initialize the class.` class this decision exists to kill
 pairs on the audited repository, because one-line comments carrying long copy-pasted strings clear
 it — the `# MySQL palette: https://coolors.co/...` comment appears 17 times.
 
-**One-line blocks are where the noise lives** (section 6.4, exact pairs by size):
+**One-line blocks are where the noise lives** (`make corpus.measure`, exact pairs by size):
 
 | repo | 1-line exact pairs | all exact pairs | share |
 |---|---|---|---|
@@ -270,18 +280,18 @@ sample to settle 8 against 10; on the evidence here they are the same decision.
 The line half is separately justified: `3ln/12w` gives 6 on that repository because 3 lines discards
 a genuine 2-line/20-word cross-file copy (J=1.000). Acknowledged cost of the word half: it silences
 841 of 2033 blocks (<8w) on the audited repository. That is the intent — that is the boilerplate mass
-— and section 6.3 gives the `<Nw` column per repo so task 3 can see the price.
+— and `make corpus.measure` prints the `<Nw` column per repo so task 3 can see the price.
 
 ## 4. Detector 3 (volume budget) — **stays OFF. No enabling task.**
 
-> 🔄 **REVERSED 2026-07-26 by the owner — see EPIC.md Decisions #1.** The measurement below is
+> **REVERSED 2026-07-26 by the owner — see EPIC.md Decisions #1.** The measurement below is
 > not overturned; its *precondition* changed. Volume ships as `TPX001`/`TPX002` with an opt-out
 > marker, so the question stopped being "does it flag" and became "how many markers does it
 > cost" — **10** on the audited repository at the shipped 200/150. That block therefore **does** flag and is silenced by one marker; §7 and
 > `corpus/annotations.md` §3 carry the measurement. Kept unedited below as the record of what
 > was true when written.
 
-The issue predicted an AC3-vs-AC5 conflict; section 6.3 measures it.
+The issue predicted an AC3-vs-AC5 conflict; the `make corpus.measure` size tails measure it.
 
 On the audited repository the largest prose block is **55 lines** — one block,
 the gate truth table, the one block the issue names as must-never-flag — and blocks **over 55
@@ -308,8 +318,7 @@ w_p90 spans 25-49 against line p90 6-19, so words separate the population better
 # Corrections in revision 2
 
 Seven defects found by external review, plus one coverage hole found by a third review after
-those fixes (item 8 below). `make test` runs 62 guards, and every fix listed here has a mutation
-proof recorded against it. **Which reported numbers moved:**
+those fixes (item 8 below). Every fix listed here has a mutation proof recorded against it. **Which reported numbers moved:**
 
 | Figure | rev 1 | rev 2 | Why |
 |---|---|---|---|
@@ -336,59 +345,34 @@ three grounds for decision 1 (the commented-out-code class is smaller outside py
 revision 1 claimed), which is why decision 1 above is restated to lead with the issue's mandate
 and the 137-vs-8 volume gap instead.
 
-What was fixed:
+What was fixed (each with a mutation proof; the details are in git history):
 
-1. **The duplicate machinery had no test at all.** Stubbing `duplicate_stats()` to
-   `return DuplicateStats()` left the old suite green while every threshold table went to zero;
-   so did disabling the prose exemption in the classifier. Now guarded by `tests/unit/test_duplicates.py`
-   (exact grouping, candidate generation, Jaccard on a hand-computed pair, the conjunction cutoff
-   on **both** the exact and the near-duplicate paths, the cap regression, sample uniformity).
-   The near-duplicate half of that was missing until item 8 — see there for what was and was not
-   actually guarded.
-2. **The DF cap deleted exactly what a duplicate detector is for.** 41 identical blocks put every
-   shingle they own in an over-cap bucket, so the tables read 0 while exact grouping read 820.
-   Exact groups now reach the tables arithmetically (all their pairs are J=1.0 by definition, so
-   no comparison is needed), and the cap's residual cost is printed as `capped_sh` / `capped_bl`
-   beside every table it affects. `cand_pr` is now index pairs **plus** exact pairs.
-3. **Compare-before-normalise in the exclusion filter.** `pkg.egg-info/generated.py`, `Vendor/`
-   and a symlink into `vendor/` all bypassed it. Paths are now resolved and case-folded before
-   comparison, `.egg-info` is matched as a path component, and one real file reached by two links
-   counts once.
-4. **The commented-out-code classifier was wrong in both directions**, and it sets the pivotal
-   figure behind decision 1. `# source / destination` (a `BinOp`) was scored as code; a bare
-   attribute access like `# config.retry_limit` was exempted as prose. Both fixed and tested.
-5. **Generated-file detection was a bare substring match** — a docstring saying "IDs are generated
-   by the server" excluded the whole file from every denominator. Markers are now anchored.
-6. **Checkout integrity was asserted from `HEAD == sha` alone**, so editing a file in
-   `corpus/checkouts/` changed stdout while the pin still "matched". A clean worktree with no
-   untracked `.py` is now required, and a dirty one fails loud.
-7. **`requires-python` said 3.11 while the script refuses to run below 3.12.** Latent only because
-   uv happened to select 3.14; now `>=3.12`, so ruff's `target-version` and ty's `python-version`
-   are no longer inferred from a version the script rejects. (Superseded: the two floors were later
-   split — see residual 3 below.)
+1. The duplicate machinery had no test at all — now `tests/unit/test_duplicates.py`.
+2. The DF cap deleted exactly the exact duplicates a duplicate detector is for — exact groups now
+   reach the tables arithmetically, and the cap's residual cost is printed as `capped_sh` /
+   `capped_bl`.
+3. The exclusion filter compared paths before normalising them — paths are now resolved and
+   case-folded, and one real file reached by two links counts once.
+4. The commented-out-code classifier was wrong in both directions (`# source / destination` scored
+   as code, `# config.retry_limit` as prose).
+5. Generated-file detection was a bare substring match — markers are now anchored.
+6. Checkout integrity was asserted from `HEAD == sha` alone — a clean worktree is now required.
+7. `requires-python` disagreed with the script's own floor — later split into two floors (residual
+   3 below).
 8. **The near-duplicate conjunction loop was never guarded, and this document claimed it was.**
-   Found by a third review after the fixes above. Changing `and` to `or` in the near-duplicate
-   size test left all 57 tests green: every conjunction test built *identical* blocks, which form
-   an exact group and are counted through the separate arithmetic path, so the near-duplicate loop
-   contributed to no assertion. That loop is not a corner case — **4 of the audited repository's 8
-   findings (the J=0.932 and J=0.941 pairs) and the whole 28/22/8 knee row go through it**, so the
-   expression carrying decision 3 was unverified while item 1 above asserted it was covered. Now
-   guarded by five tests built from near-identical, non-exact blocks (J=7/9=0.778, plus a
-   short-block pair whose texts differ but whose shingle sets are equal, since a 5-word block
-   cannot otherwise score above 0.75). Each asserts `exact_groups == 0`, which is what proves the
-   pair travelled the near-duplicate path. Mutation-proved three ways: `and` -> `or` (2 red),
-   stubbing the loop body (4 red), dropping the threshold check (1 red).
-
-   Nothing about this was RED-before-GREEN, and calling it TDD would be false: the code was
-   already correct and the defect was **in the test suite**, not in the behaviour. There was no
-   failing-for-the-right-reason state to observe — the honest equivalent is the mutation proof,
-   which is what is recorded. Recording it that way, and correcting item 1's overclaim above,
-   matters more than the fix: a guarantee this document asserts but no test enforces is worse than
-   an admitted gap, because five downstream tasks read these constants on the strength of it.
+   Every conjunction test built identical blocks, which travel the exact path, so `and` -> `or` in
+   the near-duplicate size test left the suite green — although 4 of the audited repository's 8
+   findings and the whole 28/22/8 knee row go through that loop. Now guarded by tests on
+   near-identical, non-exact blocks that assert `exact_groups == 0`. This was a defect in the test
+   suite, not the behaviour, so it was mutation-proved rather than RED-before-GREEN.
 
 ---
 
 # Conflicts and risks the next tasks inherit
+
+Status as of `v0.5.8`: 1 and 2 are closed by the held-out gate and the labelled samples
+(`corpus/annotations.md` §1 and §7), and 4 does not apply to the product — the Rust detector uses an
+exact index with no document-frequency cap (`src/detect/duplicate.rs`). 3 and 5 stand.
 
 1. **Issue AC5 will FAIL as written, and this is not a threshold error.** AC5 demands zero
    findings on the audited repository. At the decided cutoff there are **8**. The repo's
@@ -409,7 +393,7 @@ What was fixed:
    *near*-duplicate candidates (`capped_sh` 0-92 shingles, `capped_bl` 0-4937 blocks per repo).
    Near-duplicate counts are therefore lower bounds, and the columns say by how much. The product
    needs real sublinear generation (minhash/LSH) — that is the Rust task's problem.
-7. **`measure.py` is 1200+ lines for a one-off script.** Accepted as residual by the supervisor:
+5. **`measure.py` is 1200+ lines for a one-off script.** Accepted as residual by the supervisor:
    it has produced verified numbers five tasks depend on, and reshaping it risks those numbers for
    no product value. Do not port it to Rust; task 3 starts from the extraction contract, not from
    this file.
@@ -418,12 +402,19 @@ What was fixed:
 
 # 7. Validation on the shipped CLI — `validate-detectors-on-reference-corpus`, 2026-07-26
 
+> **This section is the `v0.1.0` snapshot.** The CLI contract has changed since — an unparseable
+> file is now skipped (exit 1, `complete: false`) rather than failing the run, and `exclude`
+> exists — so `corpus/runs/` no longer holds the numbers below. The current expected counts are
+> `EXPECTED` in `corpus/run_all.sh`, with the history of every change in its header comment; the
+> latest re-pin is `corpus/annotations.md` §9. The pyo3 export named below no longer exists: the
+> wheel ships only the executable.
+
 Everything in this section was produced by `./target/release/tooprolix` built from `2fbf384`, or by
-`tooprolix.prose_blocks` (its pyo3 export). Raw output is committed in `corpus/runs/`; the
-annotations are in `corpus/annotations.md`. Sections 1–6 above predate the detectors and are
+`tooprolix.prose_blocks` (its pyo3 export at the time). Raw output was committed in `corpus/runs/`;
+the annotations are in `corpus/annotations.md`. Sections 1–6 above predate the detectors and are
 untouched — where a number here disagrees with one above, the disagreement is named, not merged.
 
-## 7.1 🔴 The `.gitignore` trap, and the cause this epic had wrong
+## 7.1 The `.gitignore` trap, and the cause this epic had wrong
 
 **Recorded until 2026-07-26, in the task file and in `STATE.md`: the cause is
 `tooprolix/.gitignore:33` (`corpus/checkouts/`). That is false**, and the remedy it implied — "run
@@ -468,8 +459,8 @@ finding) would both be caught.
 | requests | `requests` | 37 | **37** | 12 032 |
 
 The gaps are hidden directories (`.github/…`, `.circleci/…`) which the walk skips by design — a
-deliberate divergence from ruff, documented in `src/cli.rs`, and the only defence 0.1.0 has against
-linting a virtualenv given that `exclude` is second-epic.
+deliberate divergence from ruff, documented in `src/cli.rs`, and the only defence 0.1.0 had against
+linting a virtualenv, since `exclude` shipped later.
 
 ### crewAI is measured at a narrowed root, and here is what that costs
 
@@ -499,8 +490,9 @@ Proof: a copy of pydantic with `.github` renamed to `zgithub` gives `TPX003` **1
 
 ## 7.4 The runs
 
-`CORPUS_ROOT=<outside> ./corpus/run_all.sh` → `corpus/runs/<name>.json`. The script **asserts** every
-cell below and fails naming the repository on any deviation, because a run that silently loses a
+`CORPUS_ROOT=<outside> ./corpus/run_all.sh` → `corpus/runs/<name>.json`. At `v0.1.0` the script
+**asserted** every cell below (it now asserts the current `EXPECTED`) and fails naming the
+repository on any deviation, because a run that silently loses a
 repository is the failure this whole section exists to prevent.
 
 | run | root | exit | `TPX001` | `TPX002` | `TPX003` | of them near |
@@ -523,7 +515,7 @@ one `TPX003` cluster, in pydantic, for the reason in §7.3.
 `TPX003` matches task 4a's recorded cluster counts exactly for langgraph (264), openai-agents (70),
 OpenHands (65) and requests (8). crewAI reads 90 against 118 because of the narrowed root.
 
-⚠️ **crewAI's two numbers are not comparable across the two walks, and that is a stated limit rather
+**crewAI's two numbers are not comparable across the two walks, and that is a stated limit rather
 than a discrepancy.** `tests/volume_corpus.rs` sees the whole checkout and reports `TPX002` **21**;
 the CLI row above is the narrowed `lib/crewai` root and reports **16**. The 515 `.py` files outside
 that root are recorded (§7.2); the findings *inside* them are not, because the whole repository
@@ -561,7 +553,7 @@ Machine: **Apple M1 Max, 10 cores (8 performance + 2 efficiency), 32 GiB RAM, ma
 CORPUS_ROOT=<outside> uv run python3 corpus/bench.py
 ```
 
-⚠️ **The harness checks its subject and every run before timing anything, and both halves are there
+**The harness checks its subject and every run before timing anything, and both halves are there
 because review defeated the version without them.** Three defects, three guards:
 
 1. The original was a heredoc here using `subprocess.run(..., check=False)`, discarding the exit code
@@ -586,7 +578,7 @@ because review defeated the version without them.** Three defects, three guards:
 | OpenHands | 240 504 | **448.0ms** | 440.8ms | 452.7ms |
 | openai-agents-python | 303 693 | **292.4ms** | 280.9ms | 316.9ms |
 
-⚠️ **These are wall-clock timings on one machine: re-runnable, not byte-reproducible.** The raw
+**These are wall-clock timings on one machine: re-runnable, not byte-reproducible.** The raw
 samples are not committed and no assertion depends on them. Three consecutive runs of the committed
 harness moved each median by up to ~15%, and an independent reviewer on the same corpus
 reproduced every row within that spread — noise far below the quantity being claimed, which is a 5 s budget. The reproducible artifact is the harness
@@ -624,11 +616,10 @@ tables, where length is set by the symbol rather than by the author.
 
 Words and `tokens_norm` landing within one block of each other is what the ratio measurement
 predicted: on normalised text cl100k charges about one token per word, so they are very nearly the
-same unit measured twice. What separates them is portability rather than precision — cl100k charges
-**2.14 tokens per word on Cyrillic against 1.01 on English**, so a token threshold fires roughly
-twice as early on a non-English codebase while a word threshold does not.
+same unit measured twice. What separates them is portability rather than precision, which decided
+the unit below.
 
-### ✅ Settled by the owner, 2026-07-26: the unit stays **words**
+### Settled by the owner, 2026-07-26: the unit stays **words**
 
 Decided on these numbers rather than deferred, and before `v0.1.0` is tagged, because until there is
 a tag the change is free and after it the change is breaking.
@@ -643,10 +634,13 @@ message the tool prints.
 What this measurement does establish, and it is the part worth keeping: **normalised beats raw**, by
 a factor of about three. That is the finding, and the shipped unit is on the right side of it.
 
-⚠️ 0.231 is not the rule's precision: the disagreement set is by construction the 51 hardest blocks
+0.231 is not the rule's precision: the disagreement set is by construction the 51 hardest blocks
 of 11 574, sitting exactly at the calibrated boundary. It ranks units; it is not a floor.
 
 ## 7.8 The anti-false-positive gate (issue AC4/AC5) is not closed here
+
+> **Closed since**, on ten held-out repositories rather than a hand-cleaned one: PASS, FP share
+> 0.275 against a pre-registered 0.40 (`corpus/PREREGISTRATION.md`, `corpus/annotations.md` §7).
 
 The gate needs a repository whose prose a human has already cleaned by hand — only there can a
 finding be told apart from a false positive. The pinned corpus contains no such repository, so

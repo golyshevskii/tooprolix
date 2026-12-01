@@ -1,13 +1,14 @@
 # Annotations — validate-detectors-on-reference-corpus (2026-07-26)
 
-Every number in this file comes out of `./target/release/tooprolix` (built from `2fbf384`) via
-`corpus/runs/*.json`, or out of the shipped pyo3 export `tooprolix.prose_blocks`. Nothing here was
-produced by a re-implementation of a detector.
+Every number in this file comes out of the shipped `tooprolix` binary via `corpus/runs/*.json`
+(holdout: `corpus/holdout_runs/`), or out of the pyo3 export `tooprolix.prose_blocks` that early
+builds still had. Nothing here was produced by a re-implementation of a
+detector. Each section names the build it was measured on; the runs are currently pinned to
+`v0.5.8` (§9).
 
 The runs the annotations are drawn from:
 
 ```bash
-export PYO3_PYTHON="$(uv python find)"
 cargo build --release --locked
 CORPUS_ROOT=<a directory with no ancestor .gitignore> ./corpus/run_all.sh
 ```
@@ -21,7 +22,7 @@ header for the one-file proof and `corpus/REPORT.md` §7.1 for the numbers.
 
 ### Protocol
 
-⚠️ **Provenance, stated exactly.** The **sampling** rules — near-only, round-robin, ordering, sample
+**Provenance, stated exactly.** The **sampling** rules — near-only, round-robin, ordering, sample
 size — were fixed *before* the sample was drawn, and `corpus/sample_clusters.py` is what enforces
 them. The **boundary rule** below was *not*: it was written **during** annotation, once a class of
 clusters appeared that the yes/no question did not obviously decide. That is the honest order of
@@ -56,7 +57,7 @@ looking at the data is a protocol the data can bend, and the band is the size of
   or `sync`/`async` — the shared text is one explanation stated twice, and the verdict is **yes**
   even when the parameter sets are identical.
 
-  ⚠️ **Criterion 2 was missing from the earlier statement of this rule, which said only "different
+  **Criterion 2 was missing from the earlier statement of this rule, which said only "different
   parameter sets".** Under that partial text, verdict #23 (identical parameter sets, recorded `no`)
   contradicted verdict #24 (identical parameter sets, recorded `yes`) four lines apart. All 24
   verdicts have been re-checked against the complete rule: **none changed**, because #23's two
@@ -81,7 +82,7 @@ looking at the data is a protocol the data can bend, and the band is the size of
 
 ### 1.2 The 24 verdicts
 
-🔴 **Provenance, added 2026-07-30 by `exclude-reference-scaffolding-from-tpx003`. The verdicts below
+**Provenance, added 2026-07-30 by `exclude-reference-scaffolding-from-tpx003`. The verdicts below
 are unchanged; what changed is the run they were drawn from.** The sample was selected by
 `corpus/sample_clusters.py` over the `corpus/runs/*.json` written by the detector **before** that
 task, i.e. at `772c1c3` / `v0.3.8`. `TPX003` now compares the narrative remainder of a block, so
@@ -149,7 +150,7 @@ Two things the sample is *not* evidence about, by construction: exact clusters (
 
 ### 1.4 Protocol migration — the same 24 re-judged under the accepted rule (2026-07-30)
 
-⚠️ **§1.2 above is NOT edited and its verdicts stand as the historical record.** This section is the
+**§1.2 above is NOT edited and its verdicts stand as the historical record.** This section is the
 **protocol migration** that EPIC.md Decisions #16 called for when it replaced §1's two-criterion
 boundary rule: *"Переразметить те 24 по принятому правилу стоит, но это миграция протокола, а не
 новое held-out доказательство."* Re-judging known cases is **not** new held-out evidence, and nothing
@@ -166,7 +167,7 @@ in substance *and* the annotator can name a concrete canonical owner or cross-re
 one copy without making either callable's reference incomplete. *"These words are similar"* is not a
 basis: the annotation must name the proposed fix.
 
-**Annotator: the supervisor. ⚠️ This re-annotation was NOT blind** — the detector's post-change
+**Annotator: the supervisor. This re-annotation was NOT blind** — the detector's post-change
 behaviour on several clusters was known beforehand. That is a bias risk and it is recorded rather
 than hidden, in the same spirit as §1's provenance note. The one piece of evidence against pure
 confirmation bias: **#20 was marked `no` although the detector keeps it**, i.e. a verdict was
@@ -188,11 +189,11 @@ recorded against the implementation's outcome.
 | 12 | no | **no** | templated summary only (`Sends a {POST\|PUT\|PATCH} request`) | — |
 | 13 | no | **no** | templated summary only (`{Update\|Delete} a webhook entry…`) | — |
 | 14 | yes | **NO — flipped** | after the strip only `…(sync path)`/`(async path)` remains | none without breaking `help()` |
-| 15 | yes | **yes** ⚠️ | *boundary.* Summary byte-identical across six helpers, not a per-callable template | a shared mixin/base |
+| 15 | yes | **yes** | *boundary.* Summary byte-identical across six helpers, not a per-callable template | a shared mixin/base |
 | 16 | yes | **NO — flipped** | after the strip only `Initialize the {async }SQLite session` remains | none without breaking `help()` |
-| 17 | yes | **yes** ⚠️ | *boundary.* Summary byte-identical; all that distinguishes them is the example | v3 cites v1 |
+| 17 | yes | **yes** | *boundary.* Summary byte-identical; all that distinguishes them is the example | v3 cites v1 |
 | 18 | yes | **yes** | three identical substantive sentences, no `Args` | `ok` owns it |
-| 19 | yes | **yes** ⚠️ | *boundary.* Summary byte-identical across a service and its store | the store owns it |
+| 19 | yes | **yes** | *boundary.* Summary byte-identical across a service and its store | the store owns it |
 | 20 | yes | **NO — flipped** | after the strip only `…with the agent{ asynchronously}` remains | none without breaking `help()` |
 | 21 | yes | **yes** | shared ordering-contract paragraph survives the strip | `BaseCheckpointSaver.alist` |
 | 22 | yes | **NO — flipped** | its first member is `"""` + `Args:` and nothing else — **no narrative exists** | — |
@@ -223,7 +224,7 @@ calls actionable.** The earlier reading — "four genuine findings were lost" �
 judging the new detector against the superseded ground truth of §1.2; all four (#8, #14, #16, #22)
 are `no` under the rule that replaced it.
 
-🔴 **The residual, and the measurement that kills the obvious fix.** Exactly two false positives
+**The residual, and the measurement that kills the obvious fix.** Exactly two false positives
 survive, #13 and #20, and they are **one shape**: a templated summary line whose two copies differ by
 a single token, which alone scores **0.800**. That is a narrower residual than the class this task
 removed — but it is **not** closable by the threshold either, and this is measured, not assumed:
@@ -275,7 +276,7 @@ grammar, and therefore outside what this task may decide.
   | `tokens_norm` (cl100k) | 157 | 8 | 221 | 165 |
   | `tokens_raw` (cl100k) | 248 | 8 | 338 | **164** |
 
-  ⚠️ **One cell is not exact, and it is printed rather than smoothed.** No `tokens_raw` threshold
+  **One cell is not exact, and it is printed rather than smoothed.** No `tokens_raw` threshold
   fires on exactly 165 of the 7 980 docstring blocks — the achievable counts step 164 → 166 — so the
   calibration takes the nearest reachable count within a cap of one alert, ties broken toward
   *fewer*, and the table prints what was measured rather than what was asked for. Beyond one alert
@@ -359,7 +360,7 @@ shipped JSON schema and in user-written `pyproject.toml` limits, so moving it is
 and second-epic work. Whether a one-block margin is worth reopening that is exactly the kind of call
 this number exists to inform.
 
-⚠️ **0.231 is not the volume rule's precision.** The disagreement set is by construction the set of
+**0.231 is not the volume rule's precision.** The disagreement set is by construction the set of
 blocks sitting right at the calibrated boundary, where the units differ — the hardest 51 of 11 574.
 The blocks all four units agree on are not in it. This number ranks the units against each other;
 it is not a floor for `TPX001`/`TPX002`.
@@ -378,6 +379,9 @@ gaps, so a stale label set cannot silently score a run.
 ---
 
 ## 3. The anti-false-positive gate (issue AC4/AC5) is NOT closed by this task
+
+> **Superseded by §7**: the gate was closed later on ten held-out repositories (PASS, 0.275
+> against a pre-registered 0.40). This section is kept as written.
 
 Stated forward, from what the corpus is: **the gate needs a repository whose prose a human has
 already cleaned by hand.** Only such a repository can tell a false positive from a real one — on any
@@ -402,7 +406,7 @@ is closed on it.
 
 ## 4. Dry run — the artifact schema and the marking rule, rehearsed on calibration data (2026-07-30)
 
-🔴 **Read this before any number below.** This is a **dry run on calibration data. It is not
+**Read this before any number below.** This is a **dry run on calibration data. It is not
 held-out evidence and it may not be cited as any part of the anti-false-positive gate.** Every
 cluster here comes out of `corpus/runs/*.json` — the same six repositories that calibrated the 150 /
 200 word limits and the 0.75 Jaccard threshold — and the whole point of
@@ -411,7 +415,7 @@ the tool. Its purpose is narrower and is stated as such: **shake the record form
 rule out before they are used where they count**, and produce numbers informed enough that the gate's
 threshold is set from something rather than guessed.
 
-⚠️ **The annotator was not blind.** The corpus numbers were fully visible before the draw, §1.4 had
+**The annotator was not blind.** The corpus numbers were fully visible before the draw, §1.4 had
 already been read, and nine of the ten near clusters below turned out to be clusters §1.4 had already
 judged. Same disclosure as §1.4's, for the same reason.
 
@@ -457,7 +461,7 @@ CORPUS_ROOT=… uv run python3 corpus/sample_clusters.py --population near  --pe
 precision has never been measured**: 0.875, 0.750, 0.867 and the 0.667–0.867 band are all near-only
 numbers. Whether the gate can pass at all may turn on the half nobody has looked at.
 
-⚠️ **The near half is almost entirely a re-draw of §1.4 and carries close to no new information.**
+**The near half is almost entirely a re-draw of §1.4 and carries close to no new information.**
 Nine of the ten near clusters are §1.4's #1, #2, #3, #4, #7, #10, #18, #20 and #21; only near 5 is
 new. That is a property of the ordering, not an accident, and it is why the near figure below should
 be read as a consistency check on §1.4 rather than as evidence. The exact half is entirely new.
@@ -487,7 +491,7 @@ separating *override repeats its base* (actionable) from *two unrelated callable
 ### 4.5 The 30 verdicts
 
 Full records — members, reason, named fix, FP shape, attributes — are in
-`corpus/dry_run_classification.json`; the table is the index. ⚠️ marks a boundary call.
+`corpus/dry_run_classification.json`; the table is the index. *(boundary)* marks a boundary call.
 
 #### Exact (20)
 
@@ -497,22 +501,22 @@ Full records — members, reason, named fix, FP shape, attributes — are in
 | 2 | crewAI | `a2a/extensions/base.py:179-183` (+1) | **FP** |
 | 3 | langgraph | `checkpoint/postgres/__init__.py:86-91` (+3) | **TP** |
 | 4 | openai-agents-python | `examples/agent_patterns/human_in_the_loop.py:20-27` (+2) | **FP** |
-| 5 | pydantic | `pydantic_core/core_schema.py:3587-3606` (+1) | **TP** ⚠️ |
+| 5 | pydantic | `pydantic_core/core_schema.py:3587-3606` (+1) | **TP** *(boundary)* |
 | 6 | requests | `src/requests/adapters.py:137-150` (+1) | **TP** |
 | 7 | OpenHands | `enterprise/migrations/env.py:86-87` (+1) | **FP** |
 | 8 | crewAI | `agent/core.py:1985-1996` (+1) | **FP** |
 | 9 | langgraph | `checkpoint/postgres/__init__.py:309-310` (+1) | **TP** |
 | 10 | openai-agents-python | `examples/agent_patterns/human_in_the_loop.py:41-48` (+1) | **FP** |
-| 11 | pydantic | `tests/serializers/test_dataclasses.py:261-266` (+2) | **TP** ⚠️ |
-| 12 | requests | `src/requests/cookies.py:584-591` (+1) | **TP** ⚠️ |
+| 11 | pydantic | `tests/serializers/test_dataclasses.py:261-266` (+2) | **TP** *(boundary)* |
+| 12 | requests | `src/requests/cookies.py:584-591` (+1) | **TP** *(boundary)* |
 | 13 | OpenHands | `enterprise/migrations/env.py:90-91` (+1) | **FP** |
 | 14 | crewAI | `agent_adapters/base_agent_adapter.py:42-46` (+1) | **TP** |
-| 15 | langgraph | `checkpoint/postgres/__init__.py:406-412` (+6) | **TP** ⚠️ |
+| 15 | langgraph | `checkpoint/postgres/__init__.py:406-412` (+6) | **TP** *(boundary)* |
 | 16 | openai-agents-python | `examples/agent_patterns/human_in_the_loop.py:66-73` (+1) | **FP** |
 | 17 | pydantic | `tests/serializers/test_simple.py:67-69` (+1) | **FP** |
 | 18 | requests | `tests/test_requests.py:2252-2254` (+1) | **FP** |
-| 19 | OpenHands | `enterprise/migrations/env.py:103-112` (+1) | **FP** ⚠️ |
-| 20 | crewAI | `agent_adapters/langgraph/langgraph_tool_adapter.py:23-27` (+1) | **TP** ⚠️ |
+| 19 | OpenHands | `enterprise/migrations/env.py:103-112` (+1) | **FP** *(boundary)* |
+| 20 | crewAI | `agent_adapters/langgraph/langgraph_tool_adapter.py:23-27` (+1) | **TP** *(boundary)* |
 
 #### Near (10)
 
@@ -571,7 +575,7 @@ Ten of the twelve FPs fall into three shapes; §1.5 named one of them.
    cross-reference is overwritten the next time the file is generated. Record 19 is marked as a
    boundary because a substantive paragraph *does* survive the strip there — the rule's first clause
    passes and only the second one fails.
-   ⚠️ Not in §1.5, and it is **exact-only**: a generator emits byte-identical text.
+   Not in §1.5, and it is **exact-only**: a generator emits byte-identical text.
 3. 🆕 **A bare external cross-reference used as a docstring.** Record 17: two adjacent tests whose
    entire docstring is `See https://github.com/pydantic/pydantic-core/pull/866`. There is no
    explanation to own — it is per-callable provenance — and removing either copy takes that test's
@@ -591,7 +595,7 @@ Ten of the twelve FPs fall into three shapes; §1.5 named one of them.
    rule declining to call a real duplication actionable, this one is the detector reporting an
    identity that **does not exist in the source**.
 
-   ➡️ **This shape was subsequently FIXED, by the owner's decision, in the same session — see §5.**
+   **This shape was subsequently FIXED, by the owner's decision, in the same session — see §5.**
    The sentence that stood here ("recorded, not fixed") described the state before that decision and
    is superseded: `normalize` was split into a counting form and a comparison form, and this cluster
    now scores 0.750 instead of 1.000. Everything else in §4 still describes the pre-fix detector, and
@@ -629,7 +633,7 @@ named fix and an `FP` with no named shape are both refused at load time.
 | delete one record from the committed artifact | `make test` **6 failed, 183 passed** — `test_the_dry_run_artifact_verifies_against_corpus_runs` names the lost address. Restored from a `cp` backup → 189 passed. |
 | append one byte to `corpus/runs/requests.json` | `corpus/classification.py` exits **1**: `requests: … hashes d8c6dd0d…, the artifact pins 70fdf84a…`. Restored → exit 0. |
 
-⚠️ Stated rather than glossed: the deletion reddens **six** tests, not one. Two are the guards of the
+Stated rather than glossed: the deletion reddens **six** tests, not one. Two are the guards of the
 deletion itself and two are the denominator guards; the other two fail for the wrong reason, because
 they build their fixtures from the shipped artifact and their fixture was the thing that was broken.
 They isolate correctly while the artifact is intact, which is the state the suite runs in.
@@ -638,7 +642,7 @@ They isolate correctly while the artifact is intact, which is the state the suit
 
 ## 5. Re-derivation on the fixed detector (2026-07-30, same session)
 
-🔴 **Still a dry run on calibration data, still a non-blind annotator.** §4's disclosures apply
+**Still a dry run on calibration data, still a non-blind annotator.** §4's disclosures apply
 unchanged. Re-measuring does not turn calibration data into held-out evidence.
 
 `close-anti-fp-gate-with-public-reference` fixed the operator erasure §4.7 shape 4 measured, so §4's
@@ -648,7 +652,7 @@ records.
 
 ### 5.0 What this was measured on
 
-⚠️ **Not a released detector.** The runs behind §5 come from a **working-tree build**, branch
+**Not a released detector.** The runs behind §5 come from a **working-tree build**, branch
 `test/anti-fp-gate-holdout` on base `e6adfed`, with the operator fix applied and **not committed**.
 The artifact records it as `v0.4.0 + normalize_comparable (UNCOMMITTED working tree)` rather than as
 a tag, because claiming a tag the binary does not correspond to is the exact defect AC9 exists to
@@ -671,7 +675,7 @@ characters that fuse the most clusters are `_` (11), `.` (7) and `` ` `` (4), ev
 the comparison depends on. Preserving punctuation generally would not fix a defect, it would delete
 the feature.
 
-🔴 **The first attempt applied the rule inside `normalize` itself and was wrong**, which the corpus
+**The first attempt applied the rule inside `normalize` itself and was wrong**, which the corpus
 caught rather than review: `OpenHands` `TPX001` went **3 → 35** and `langgraph` `TPX002` **74 → 79**,
 because an operator that survives is an operator `size_words` counts, silently recalibrating limits
 this task may not touch. After the split, `TPX001`/`TPX002` are byte-identical on all seven rows and
@@ -724,7 +728,7 @@ score, membership or population.
 Strict reading: exact **0.750** (15/20, 0.531 – 0.888), near 0.200, combined **0.567** (17/30,
 0.392 – 0.726).
 
-🔴 **Read the improvement correctly, because the obvious reading of it is wrong.** Exact did not go
+**Read the improvement correctly, because the obvious reading of it is wrong.** Exact did not go
 0.500 → 0.450 because the fix removed a false positive from the population. It went there because
 the drawn sample **lost one FP and gained one TP**: the operator-collision cluster fell out of the
 exact draw when it stopped being exact, and a TP moved up to fill the slot. The false positive still
@@ -736,7 +740,7 @@ distinguishable from the other at n = 20.
 
 ## 6. Review round 1 — the operator rule became contextual (2026-07-30)
 
-🔴 **Still calibration data, still a non-blind annotator.** §4's disclosures stand.
+**Still calibration data, still a non-blind annotator.** §4's disclosures stand.
 
 ### 6.1 The corpus was the wrong instrument, and it said so
 
@@ -798,7 +802,7 @@ split did not leak. The drawn sample of 30 is **unchanged**, so §5.4's rates st
 
 ## 7. The held-out measurement — the gate (2026-07-30)
 
-🟢 **This section IS held-out evidence.** Unlike §§4–6 it is not calibration data: none of the ten
+**This section IS held-out evidence.** Unlike §§4–6 it is not calibration data: none of the ten
 repositories took part in tuning anything, and the sampling design, the threshold and the pool query
 were all on `origin` before the first of them was cloned.
 
@@ -850,7 +854,7 @@ frozen before the data).
 Each run's SHA-256 is pinned in `corpus/preregistration.json` and re-checked by `verify`. Raven's run
 is byte-identical to the phase-3 run that preceded amendment 2, modulo the directory rename.
 
-### 7.5 🟢 The verdict
+### 7.5 The verdict
 
 | population | FP | n | rate | 95% Wilson | ρ=0.10 | ρ=0.20 |
 |---|---|---|---|---|---|---|
@@ -863,7 +867,7 @@ is byte-identical to the phase-3 run that preceded amendment 2, modulo the direc
 **Under the strict reading, reported as a band and not as the gate:** exact 14/30 = 0.467, near
 4/10 = 0.400, combined **18/40 = 0.450**.
 
-🔴 **State this plainly rather than bury it: the strict reading would be RED.** 0.450 > 0.400. The
+**State this plainly rather than bury it: the strict reading would be RED.** 0.450 > 0.400. The
 gate is green because the owner fixed the **main** reading as primary — a byte-identical summary line
 counts as a finding when a canonical owner can be named — and that decision was frozen on `origin`
 before any of these ten repositories was cloned. Seven clusters separate the two readings (E6, E7,
@@ -911,7 +915,7 @@ for **one** of them here (N6). The holdout is dominated by shapes the calibratio
    but the constraint here is packaging rather than pedagogy.
 5. **Templated summary line** (§1.5) — N6 only.
 
-⚠️ **The single most useful thing this measurement says about the product** is not the rate. It is
+**The single most useful thing this measurement says about the product** is not the rate. It is
 that on unseen repositories the dominant false positive is **licence and attribution boilerplate**,
 which the calibration corpus happened not to contain, and which no threshold can separate because it
 is byte-identical by design. Naming it is inside this task; fixing it is not.
@@ -986,7 +990,7 @@ asymmetry was the tell. The fix is one rule rather than five: **a line containin
 character anywhere carries no operators**, because it is typography. `size = 0` keeps its `=`; a
 divider keeps nothing.
 
-🔴 **The consequence was measured before the cause was accepted.** The ten holdout runs were produced
+**The consequence was measured before the cause was accepted.** The ten holdout runs were produced
 by the pre-fix binary, so a detector change would have broken AC9. Re-run of **all ten** holdout
 repositories and the full corpus after the fix:
 

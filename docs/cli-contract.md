@@ -27,41 +27,25 @@ measured once, while findings retain the winning typed spelling: an explicitly n
 the same file found by a directory walk, and the first explicit spelling wins between repeats. A
 missing or unsupported explicit target stops the whole invocation before any report is written.
 
-The nearest `pyproject.toml` is resolved independently from every target before sources are read.
-All targets must resolve to the same configuration source; targets with no file share the default
-context. Conflicting sources are an exit-2 startup error rather than an order-dependent choice.
-Within one invocation, each discovered configuration file is read and validated once; later targets
-reuse that snapshot. A subsequent invocation reads the file again.
+All targets must resolve to the same `pyproject.toml`, or all to none; anything else is an exit-2
+startup error (see [repository configuration](rules-and-configuration.md#repository-configuration)).
 
 ### `--version`
 
-One line, `tooprolix <version> (<commit date>)`. `-V` is the same thing, spelled ruff's way. No
-worked example is frozen here: the string moves at every release, and nothing in the suite would go
-red when the copy went stale.
+One line, `tooprolix <version> (<commit date>)`. `-V` is the same thing, spelled ruff's way.
 
-The version comes from `Cargo.toml` — the one owner of that number, which is why `pyproject.toml`
-declares `dynamic = ["version"]`. The date in brackets is the **date of the commit the binary was
-built from, not the date it was built**, so two builds of one commit print the same line and the
-string identifies what is running.
-
-A build whose source tree has no git history **of its own**, and no `SOURCE_DATE_EPOCH`, prints
-`unknown` rather than substituting today's date. "Of its own" is the load-bearing part: git's
-discovery walks upward, so an unpacked sdist or a `cargo vendor` directory sitting inside some
-unrelated checkout would otherwise report **that** repository's commit date as though it were this
-package's. The build script requires the repository git finds to be rooted exactly at this package.
-
-`SOURCE_DATE_EPOCH`, when set, wins over git. That is the [reproducible-builds
-convention](https://reproducible-builds.org/docs/source-date-epoch/), and it is the only way a
-package built from an archive rather than a checkout can carry a real date.
+The date in brackets is the **date of the commit the binary was built from, not the date it was
+built**, so two builds of one commit print the same line. `SOURCE_DATE_EPOCH`, when set, wins over
+git ([reproducible-builds
+convention](https://reproducible-builds.org/docs/source-date-epoch/)). A build with neither — for
+example an unpacked sdist, even one sitting inside an unrelated git checkout — prints `unknown`
+rather than today's date or another repository's.
 
 ### `--rules`
 
-Three columns — code, status, description — one rule per line, nothing else on stdout. The rows are
-not repeated here: their one documented owner is the table in
-[rules-and-configuration.md](rules-and-configuration.md), and
-`the_rules_listing_agrees_with_every_documented_table` in `tests/cli.rs` requires that table to carry
-the same codes, statuses, descriptions and order the binary prints. `--help` embeds the same lines,
-and both come from one array in `src/rules.rs`.
+Three columns — code, status, description — one rule per line, nothing else on stdout. `--help`
+embeds the same lines. The rows are listed in
+[rules-and-configuration.md](rules-and-configuration.md#the-rules).
 
 Each of the three flags takes no other argument — `tooprolix --version --rules` is an error, not a
 ranking, for the same reason `--format` given twice is. `--help` is the exception and ignores what
@@ -170,12 +154,9 @@ not asserted (2026-07-29, macOS/APFS, `aarch64-apple-darwin`):
 Both rows hold for the text format and for `--format json`, and the second holds for `--version`,
 `--rules` and `--help` as well.
 
-**The read-only-fd row is unix-only, and the reason is a standard-library behaviour worth knowing
-about.** `std::io::stdout()` silently discards `EBADF`: writing to an unwritable descriptor through
-it returns `Ok(())` while the bytes go nowhere. `tooprolix` therefore writes through a safely
-duplicated descriptor. That duplication is not available in safe code off unix, so on a non-unix
-platform an `EBADF`-shaped failure remains silent. It is specific to `EBADF` — a closed pipe and a
-full disk both travel through the same code correctly.
+**The read-only-fd row is unix-only.** Off unix, a write to an unwritable descriptor (`EBADF`) is
+silently discarded by the standard library; a closed pipe and a full disk behave as above
+everywhere.
 
 **`--format json` piped to a reader that stops early yields a TRUNCATED document**, not a smaller
 valid one. The JSON is a single document larger than any pipe buffer, so it cannot be written
