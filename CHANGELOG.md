@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.9](https://github.com/golyshevskii/tooprolix/compare/v0.5.8...v0.5.9) - 2026-12-01
+
+### Other
+
+- refresh stale documentation and cut duplication ([#87](https://github.com/golyshevskii/tooprolix/pull/87))
+- *(docs)* trim redundant comments and docstrings ([#85](https://github.com/golyshevskii/tooprolix/pull/85))
+
 ## [0.5.8](https://github.com/golyshevskii/tooprolix/compare/v0.5.7...v0.5.8) - 2026-11-30
 
 ### Added
