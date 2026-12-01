@@ -3,7 +3,7 @@
   "detector_dirty": false,
   "binary_sha256": "2297e51994989b7cf04ad72b292f36a7fee3661ccceb2e58a960c26d5be812f3",
   "detector_commit": "3da8845f78e71df32532889911bca2f6a56e2b5f",
-  "protocol": "EPIC.md Decisions #16, restated in corpus/annotations.md 1.4, applied in sections 4 and 5, carried forward in section 9",
+  "protocol": "EPIC.md Decisions #16, restated in corpus/annotations.md 1.4, applied in sections 4 and 5",
   "blind": false,
   "runs": [
     {
@@ -611,5 +611,5 @@
     }
   ],
   "measured_at_commit": "3da8845f78e71df32532889911bca2f6a56e2b5f",
-  "measured_at_note": "re-pinned 2026-12-01 at tag v0.5.8, whose binary_sha256 is the executable in tooprolix-0.5.8-py3-none-macosx_11_0_arm64.whl on PyPI. The labels were taken on detector 32dfb82 (branch commit 6242f300, squashed by PR #30); #72 moved 7 TPX003 cluster addresses, none of them in the pre-registered draw, which re-draws to the same 30 clusters with identical members, similarity and population. The verdicts are carried forward on that basis; see corpus/annotations.md section 9."
+  "measured_at_note": "re-pinned at v0.5.8; binary_sha256 is the PyPI macosx_11_0_arm64 wheel executable. Labels from detector 32dfb82 carry forward: the draw is unchanged (corpus/annotations.md section 9)."
 }

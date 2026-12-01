@@ -1014,57 +1014,21 @@ five named tests redden.
 
 ---
 
-## 9. Carried forward to `v0.5.8` — blank-line gluing moved the corpus, not the draw (2026-12-01)
+## 9. Re-pinned to `v0.5.8` (2026-12-01)
 
-🔴 **Still calibration data, still a non-blind annotator.** §4's disclosures stand. No verdict was
-re-judged and none was added.
-
-`fix: prevent blank lines from bypassing comment volume limits` (#72) glued own-line comments across
-blank lines. `corpus/run_all.sh`'s `EXPECTED` table was re-recorded for it on 2026-11-30; the runs
-were left stale, because `corpus/dry_run_classification.json` pinned the old bytes. That left `main`
-unable to run `corpus/bench.py` and every green `run_all.sh` with a dirty worktree.
-
-### 9.1 What this was measured on
-
-Tag **`v0.5.8`** (`3da8845`), clean tree. The pinned `binary_sha256` is the executable inside
-`tooprolix-0.5.8-py3-none-macosx_11_0_arm64.whl` as published on PyPI, so anyone can re-check it.
-A local `cargo build --release --locked` at the same commit writes byte-identical runs (its own
-binary hash differs). Trailing comments (#81) are in this build and move nothing at the default
-limits.
-
-### 9.2 Corpus delta — eight clusters, all outside the draw
-
-| | §6.4 | §9 |
-|---|---|---|
-| near | 163 | **163** |
-| exact | 456 | **459** |
-| total | 619 | **622** |
+#72 (blank-line gluing) changed eight clusters, all outside the drawn 30, so the draw and the rates
+are unchanged. Runs were regenerated at `v0.5.8` (`3da8845`); `binary_sha256` is the executable in
+the PyPI `macosx_11_0_arm64` wheel. Corpus: near 163, exact 456 -> 459, total 619 -> 622.
 
 | run | change | cluster | weakest |
 |---|---|---|---|
-| OpenHands | new | `enterprise/tests/unit/server/routes/test_jira_dc_integration_routes.py:692-695` (+1) | 1.000 |
-| langgraph | new | `libs/langgraph/tests/test_pregel.py:7672-7674` (+1) | 1.000 |
-| langgraph | new | `libs/sdk-py/langgraph_sdk/_async/stream.py:1661-1663` (+1) | 1.000 |
-| langgraph | gone | `libs/sdk-py/langgraph_sdk/_async/stream.py:70-71` (+1) | 1.000 |
-| pydantic | new | `tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py:107-109` (+7) | 1.000 |
-| pydantic | new | `tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py:140-142` (+7) | 1.000 |
-| pydantic | gone | `pydantic/mypy.py:815-816` (+1) | 1.000 |
-| openai-agents-python | rescored | `src/agents/usage.py:174-177` (+1), partner `tests/test_usage.py:394-397` → `394-399` | 0.881 → 0.771 |
+| OpenHands | new | `enterprise/tests/unit/server/routes/test_jira_dc_integration_routes.py:692-695` | 1.000 |
+| langgraph | new | `libs/langgraph/tests/test_pregel.py:7672-7674` | 1.000 |
+| langgraph | new | `libs/sdk-py/langgraph_sdk/_async/stream.py:1661-1663` | 1.000 |
+| langgraph | gone | `libs/sdk-py/langgraph_sdk/_async/stream.py:70-71` | 1.000 |
+| pydantic | new | `tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py:107-109` | 1.000 |
+| pydantic | new | `tests/mypy/outputs/mypy-plugin-strict_ini/plugin_fail.py:140-142` | 1.000 |
+| pydantic | gone | `pydantic/mypy.py:815-816` | 1.000 |
+| openai-agents-python | rescored | `src/agents/usage.py:174-177` | 0.881 -> 0.771 |
 
-The first seven are a block growing across a blank line and either reaching or losing a partner;
-the eighth is the same growth on one member of a near cluster. `crewAI` does not move.
-
-### 9.3 Sample delta — 30 of 30 carried forward unchanged
-
-Re-drawn by the identical pre-registered rule and diffed against the 30 records: **every address,
-member list, similarity and population is identical**. None of the changed clusters falls inside
-any run's drawn prefix, so none of them enters the sample and none leaves it. The verdicts are re-used
-**because the clusters they describe are byte-identical**, exactly as in §5.3 and §6.4.
-
-The eight changed clusters are **not labelled**, deliberately. The protocol classifies the drawn
-sample, not the population; a label on a finding outside the draw enters no rate, and adding one
-would be choosing which findings to annotate after seeing them.
-
-The rates stand: exact **0.450** (9/20, 0.258 – 0.658), near **0.200** (2/10, 0.057 – 0.510),
-combined **0.367** (11/30, 0.219 – 0.545), printed by
-`uv run python3 corpus/classification.py --profile dry_run --binary <the v0.5.8 wheel executable>`.
+The changed clusters are not labelled: the protocol labels the draw, not the population.

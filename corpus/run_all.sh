@@ -185,14 +185,8 @@ done
 # `corpus/runs/` is byte-identical with and without them.
 #
 #
-# ## 2026-12-01 — `corpus/runs/*.json` regenerated at `v0.5.8`
-#
-# `corpus/dry_run_classification.json` pins the SHA-256 of every run its 30 hand-labelled clusters
-# were drawn from, so the runs above stayed stale for a day. The pre-registered draw re-draws to the
-# same 30 clusters on the new runs — every changed cluster sits outside it — so the verdicts carry
-# forward and the hashes were re-pinned with the runs; `corpus/annotations.md` §9 has the delta.
-# A green run of this script leaves the worktree clean again. If a future change makes it dirty,
-# re-draw before committing the runs: a record whose cluster moved needs a fresh verdict.
+# `corpus/runs/*.json` are hash-pinned by `corpus/dry_run_classification.json`. Before committing
+# regenerated runs, re-draw the sample: a moved record needs a fresh verdict (annotations.md §9).
 # name | walk root | checkout | exit | .py walked | skipped | TPX001 | TPX002 | TPX003 | near | exact
 readonly EXPECTED=(
 	"OpenHands|OpenHands|OpenHands|1|914|0|3|12|65|21|44"
