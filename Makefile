@@ -6,7 +6,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 
 UV ?= uv
-# The toolchain is pinned in rust-toolchain.toml, so plain `cargo` already resolves to 1.97.0.
+# The toolchain is pinned in rust-toolchain.toml.
 CARGO ?= cargo
 
 # Paths the Python gates run on. This is a Rust project with two Python corners: the throwaway
@@ -238,14 +238,8 @@ rust.build: ## Build the binary and prove it links no libpython (it must run wit
 #   - THE COVERAGE RUN IS NOT THE TEST RUN. `cargo llvm-cov` skips doctests unless `--doctests` is
 #     passed, so the `Doc-tests tooprolix` target is absent from `make rust.cov` entirely and code
 #     reached only by a doctest is reported uncovered.
-#     `--doctests` is NOT available here, and that is measured rather than assumed: on the pinned
-#     stable 1.97.0 it fails with `error: 2 nightly options were parsed`, because cargo-llvm-cov
-#     drives rustdoc with `-Z unstable-options --persist-doctests`. Getting the doctests into the
-#     number would mean moving the whole repository to a nightly toolchain.
-#   - Rust BRANCH coverage is not reported at all: the `Branches` column of llvm-cov reads `-` on
-#     the pinned stable 1.97.0 (it needs a nightly-only flag). The Rust number is LINE coverage. The
-#     Python number has `branch = true` and folds branches into its figure — the two are reported
-#     separately for this reason among others, and are not comparable to each other.
+#     `--doctests` needs nightly (rustdoc `-Z` flags), so it stays off.
+#   - The Rust number is LINE coverage (branches need nightly); not comparable to the Python one.
 
 rust.cov: ## Measure Rust line coverage and print it
 	@mkdir -p $(COV_DIR)

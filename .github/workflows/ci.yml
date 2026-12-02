@@ -136,10 +136,7 @@ jobs:
           fi
 
   # ---------------------------------------------------------------------------
-  # The Rust gates. The toolchain is NOT chosen here: rust-toolchain.toml pins
-  # 1.97.0 plus the clippy/rustfmt components, and rustup honours it on first
-  # `cargo` invocation. The pinned ruff_* crates require rustc >= 1.95, so a
-  # runner default of `stable` is not guaranteed to be enough.
+  # The Rust gates. rustup takes the toolchain from rust-toolchain.toml.
   # ---------------------------------------------------------------------------
 
   ci-rust:

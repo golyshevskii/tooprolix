@@ -20,17 +20,9 @@ repository = "https://github.com/golyshevskii/tooprolix"
 # begin with. Verified rather than assumed: `cargo package` still passes its verification build
 # with this line, and a wheel still builds from the resulting sdist.
 exclude = ["corpus/"]
-# Tracks `rust-toolchain.toml`, which is the only Rust version anything here is ever compiled with.
-#
-# It said `1.95` — the floor the pinned ruff crates declare — until a review pointed out that no job
-# in `.github/workflows/ci.yml` compiles at 1.95: all three cargo jobs build under the 1.97.0 pin. An
-# MSRV nobody compiles is an unverifiable promise that rots silently, and the first 1.96-or-later
-# feature anyone writes would break a consumer on 1.95 with no signal here. Raising the floor to the
-# version we actually test is honest; claiming a lower one we never test is not.
-#
-# If a lower MSRV is ever wanted, it costs a job, not an edit: `cargo check` on
-# `dtolnay/rust-toolchain@<floor>`. Do not lower this line without adding that job.
-rust-version = "1.97"
+# Equals the ruff crates' floor and the rust-toolchain.toml pin, so CI compiles exactly this MSRV.
+# Lowering it needs a `cargo check` job on the new floor.
+rust-version = "1.98"
 # DO NOT ADD `publish = false` HERE. It looks like the obvious way to say "not published yet", and it
 # silently switches release-plz OFF completely — no version bump, no CHANGELOG.md, no tag, no GitHub
 # release. Measured with release-plz 0.3.160: with the key present, `release-plz update` exits 0 and
@@ -53,27 +45,10 @@ crate-type = ["rlib"]
 
 [dependencies]
 thiserror = "2.0.0"
-# `=` is an EXACT pin: `ruff_python_*` are ruff's internal crates published at 0.0.x, where a patch
-# bump is free to break the API (no semver contract).
-# Verified: `cargo update -p ruff_python_parser --precise 0.0.5` is rejected —
-# "failed to select a version for the requirement `ruff_python_parser = \"=0.0.6\"` / candidate
-# versions found which didn't match: 0.0.5". The guard is falsifiable: relaxing this line to
-# `">=0.0.5"` makes the same command SUCCEED and downgrades the lock to 0.0.5.
-# NOTE for whoever bumps this: at 0.0.x the `=` is belt-and-braces, because cargo's caret already
-# means "exactly this patch" for 0.0.z — a plain `"0.0.6"` rejects 0.0.5 identically (measured;
-# cargo reports the requirement as `^0.0.6`). Keep the `=` anyway: it states the intent, and it
-# starts doing real work the moment these crates reach 0.1.x, where `^0.1.6` would accept 0.1.7.
-#
-# `ruff_python_ast` is NOT speculative — the parser `use`s the AST types, it does not `pub use` them
-# (`crates/ruff_python_parser/src/lib.rs:74` at ruff a2635fd8), so `Stmt::Expr` cannot be named
-# without it and lib.rs does not compile. Verified: removing it gives
-# "use of unresolved module or unlinked crate `ruff_python_ast`".
-#
-# 0.0.6 is the newest version in the index AND is published from ruff a2635fd8 (tag 0.16.0), which is
-# what the local ruff reference checkout is checked out at — the reference and the compiled
-# dependency are the same source.
-ruff_python_ast = "=0.0.6"
-ruff_python_parser = "=0.0.6"
+# Exact pins: ruff's internal 0.0.x crates have no semver contract. 0.0.23 = ruff tag 0.17.6.
+# `ruff_python_ast` is direct because the parser uses its types without re-exporting them.
+ruff_python_ast = "=0.0.23"
+ruff_python_parser = "=0.0.23"
 # The three below are added by `implement-prose-block-extraction`. All three were ALREADY in
 # Cargo.lock as transitive dependencies of the parser (verified: `[[package]] ruff_python_parser`
 # lists all three), so naming them directly adds no new compiled code and no resolution churn under
@@ -90,9 +65,9 @@ ruff_python_parser = "=0.0.6"
 #     function ruff itself uses for it. It is NOT here because "comments live in trivia" — they do
 #     not; comments are in the parsed token stream (`TokenKind::Comment`), which is where we read
 #     them from, exactly as ruff does in `crates/ruff_python_index/src/indexer.rs:72`.
-ruff_python_trivia = "=0.0.6"
-ruff_source_file = "=0.0.6"
-ruff_text_size = "=0.0.6"
+ruff_python_trivia = "=0.0.23"
+ruff_source_file = "=0.0.23"
+ruff_text_size = "=0.0.23"
 # The four below are added by `build-cli-with-exit-contract-and-rule-codes`, which is the first task
 # that has a filesystem, a configuration file and a machine-readable output. Each is here for a named
 # reason, and each one is real cost: none of them was in Cargo.lock before, and `--locked` is on
