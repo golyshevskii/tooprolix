@@ -77,12 +77,17 @@ Everything else stays narrative, on purpose and in this direction on purpose:
 - a `Returns` line with no dashes under it is an English word, not a NumPy section;
 - an unterminated fence is not a fence;
 - a comment run is narrative in full — the grammar reads a line's trimmed text, and `# Args:` is not
-  `Args:` — except a module header: a comment that ends before the module's first statement (licence,
-  authorship, a rationale placed there) is not compared at all. Volume still counts it.
+  `Args:` — with two exceptions that are not compared at all, though volume still counts them:
+  - a module header: a comment that ends before the module's first statement after its docstring
+    (licence, authorship, a rationale placed there);
+  - commented-out code: a run that, without its `#` markers and shared indentation, parses as Python
+    with `=` or a bracket outside comments and strings. A list of bare names parses too, so it stays
+    narrative.
 
-Every one of those is a case the parser does **not** recognise, and each one keeps more text in the
-comparison. That bias is deliberate: an unrecognised construct can only preserve a finding, never
-invent one, whereas the opposite bias would delete findings through a parser bug silently.
+Apart from those two exceptions, every one of those is a case the parser does **not** recognise, and
+each one keeps more text in the comparison. That bias is deliberate: an unrecognised construct can
+only preserve a finding, never invent one, whereas the opposite bias would delete findings through a
+parser bug silently.
 
 A block whose narrative is shorter than **three words** — a docstring that is nothing but a parameter
 table, or one left with a bare `Send.` — takes no part in `TPX003` at all: once the table is
