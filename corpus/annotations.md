@@ -921,8 +921,8 @@ Round 2 (exact clusters all score 1.000; `(owner)` marks a settled disagreement)
 ## 11. Module headers leave TPX003 (2026-12-05)
 
 A comment block that ends before a module's first statement, or sits in a file with none, is no
-longer compared by TPX003; volume still counts it. Proposed by the consilium of §10 (rule A), measured
-on the shipped detector before and after:
+longer compared by TPX003; volume still counts it. Measured on the shipped detector before and
+after:
 
 | | before | after |
 |---|---|---|
