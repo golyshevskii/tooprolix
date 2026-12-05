@@ -61,11 +61,11 @@ done
 # regenerated runs, re-draw the sample: a moved record needs a fresh verdict (annotations.md §9).
 # name | walk root | checkout | exit | .py walked | skipped | TPX001 | TPX002 | TPX003 | near | exact
 readonly EXPECTED=(
-	"OpenHands|OpenHands|OpenHands|1|914|0|3|12|65|21|44"
+	"OpenHands|OpenHands|OpenHands|1|914|0|3|12|63|19|44"
 	"crewAI-full|crewAI|crewAI|1|1269|5|0|21|128|74|54"
 	"crewAI|crewAI/lib/crewai|crewAI|1|754|0|0|16|94|51|43"
 	"langgraph|langgraph|langgraph|1|445|0|2|74|261|47|214"
-	"openai-agents-python|openai-agents-python|openai-agents-python|1|834|0|2|14|72|12|60"
+	"openai-agents-python|openai-agents-python|openai-agents-python|1|834|0|2|14|70|12|58"
 	"pydantic|pydantic|pydantic|1|404|0|1|46|124|29|95"
 	"requests|requests|requests|1|37|0|2|3|6|3|3"
 )
