@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.11](https://github.com/golyshevskii/tooprolix/compare/v0.5.10...v0.5.11) - 2026-12-05
+
+### Fixed
+
+- *(duplicate)* do not compare module headers in TPX003 ([#95](https://github.com/golyshevskii/tooprolix/pull/95))
+- *(rules)* require a word boundary before a code named in a comment ([#92](https://github.com/golyshevskii/tooprolix/pull/92))
+
+### Other
+
+- hold own comments to the TPX001 limit and fold holdout round 2 in ([#94](https://github.com/golyshevskii/tooprolix/pull/94))
+- *(duplicate)* index only the rarest shingles of each block ([#90](https://github.com/golyshevskii/tooprolix/pull/90))
+
 ## [0.5.10](https://github.com/golyshevskii/tooprolix/compare/v0.5.9...v0.5.10) - 2026-12-02
 
 ### Other
