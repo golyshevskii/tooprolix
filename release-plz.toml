@@ -1,82 +1,23 @@
-# release-plz owns the version number and the changelog. Nobody edits either by hand.
-#
-# It derives the next version from the Conventional Commits since the last tag, opens a "Release PR"
-# that bumps `[package] version` in Cargo.toml and rewrites CHANGELOG.md, and — once that PR is
-# merged — creates the git tag and the GitHub release.
-#
-# NOTE: ruff is this project's reference for almost everything, but NOT for this. ruff has no
-# release-plz.toml; it hand-rolls releases in .github/workflows/release.yml. release-plz is our own
-# decision, so do not "align with ruff" by deleting this file.
+# release-plz owns the version and CHANGELOG.md: it opens the Release PR from Conventional Commits and,
+# once merged, tags and releases. Policy: CONTRIBUTING.md. ruff hand-rolls releases; this is our choice.
 
 [workspace]
-# PUBLISHING IS OFF, and this line is the switch: release-plz does version + changelog + tag +
-# GitHub release, and never runs `cargo publish`. It is deliberately here and NOT in Cargo.toml.
-#
-# Measured with release-plz 0.3.160: `publish = false` in Cargo.toml's `[package]` makes release-plz
-# skip the package entirely — `release-plz update` exits 0 with an empty diff. So the Cargo.toml form
-# would not "also disable publishing", it would disable the whole release pipeline. See the comment
-# at that spot in Cargo.toml before you move this line.
-#
-# `package-python-distribution-and-publish-0-1-0` is the task that turns publishing on, and it owns
-# PyPI/crates.io, wheels and trusted publishing.
+# Publishing to crates.io is off here, NOT via `publish = false` in Cargo.toml: that form makes
+# release-plz skip the package entirely (see the comment there).
 publish = false
 
-# The Release PR is the gate. With the default `release_always = true`, release-plz would tag and
-# release on EVERY push to main; we only want a release when the Release PR itself is merged.
+# Release only when the Release PR is merged, not on every push to main.
 release_always = false
 
 # cargo-semver-checks covers public Rust API compatibility, not Python, CLI or behavioural changes.
 semver_check = true
 
-# Tag and GitHub release stay on — they are the deliverable of ToDo 4 and are what
-# `package-python-distribution-and-publish-0-1-0` hangs the wheel build off.
+# The tag and GitHub release are what the wheel build hangs off.
 git_tag_enable = true
 git_release_enable = true
 
-# THE VERSION COMES FROM THE GIT TAG, NOT FROM crates.io. Without this line the promise that a
-# `!` commit produces 0.2.0 is simply false, and breaking changes would ship as patches.
-#
-# By default release-plz asks the registry what the last released version was. This crate is never
-# published (`publish = false` above), so the registry has nothing to say and release-plz falls back
-# to the version already in Cargo.toml — which means "the next version is the current version",
-# forever. Measured on a throwaway clone, tag `v0.1.0` on HEAD~ and a `feat!:` commit carrying a
-# `BREAKING CHANGE:` footer, identical in both runs except for this one line:
-#
-#   without git_only:  WARN Package `tooprolix@*.*.*` not found
-#                      INFO tooprolix: next version is 0.1.0
-#                      * `tooprolix`: 0.1.0                       ← no bump, nothing to release
-#
-#   with git_only:     INFO Latest release of package tooprolix: tag `v0.1.0` (version 0.1.0)
-#                      INFO tooprolix: next version is 0.2.0
-#                      * `tooprolix`: 0.1.0 -> 0.2.0              ← Cargo.toml AND Cargo.lock bumped
-#
-# So the `!` alone does NOT give the 0.2.0 boundary. This line is what gives it, and it has to be
-# here BEFORE the tag exists.
-#
-# Two costs, both measured rather than assumed:
-#
-#   1. `git_only` refuses to run on a dirty working tree ("please commit or stash these changes")
-#      and, once a tag exists, it verifies the package tarball — i.e. it runs `cargo package`, which
-#      compiles the crate. Before a tag exists it does neither: with no tag at all it logs
-#      "No release tag found matching pattern `^v(\d+\.\d+\.\d+)$`. Package tooprolix will be
-#      treated as initial release" and answers 0.1.0 in under a second. That is the state `main` is
-#      in today, so merging this changes nothing about the pending Release PR.
-#   2. That `cargo package` build compiles the crate, so a dependency needing a Python interpreter
-#      at build time would need one in CI here. None does: the wheel carries the native executable
-#      (`[tool.maturin] bindings = "bin"`) rather than a pyo3 extension module, so there is no pyo3
-#      in the dependency graph to compile — `cargo tree | grep -c pyo3` was 0 at `72fda14`,
-#      2026-07-31, and `Cargo.lock` is what would have to change for that to stop being true.
-#      Re-introducing pyo3
-#      re-introduces that requirement even if nothing uses it, and no gate here checks for it:
-#      `make rust.build` grades the linked binary, which an unused dependency does not change.
-#
-#      So `.github/workflows/release-plz.yml` still needs no Python step, and the reason is now
-#      structural rather than conditional: the warning about `[features] default` is void because
-#      there is no such feature to put anything in. What WOULD bring the trap back is adding pyo3 to
-#      `[dependencies]` again — and NOTHING in this repository would catch it. Measured 2026-07-31
-#      with `pyo3 = "0.29.0"` declared and unused: on a PATH with no interpreter the build dies in
-#      pyo3-ffi's build script (`error: no Python 3.x interpreter found`), and with one present
-#      `make rust.build` prints `ok: ... links no libpython` and exits 0, because rustc links no
-#      crate nothing references. The interpreter requirement is back; the linkage guard cannot see
-#      it.
+# The last version comes from the git tag: the crate is never on crates.io, so without this release-plz
+# finds no previous release and never bumps. Costs: it refuses a dirty tree and runs `cargo package`,
+# which compiles the crate — so a build-time Python dependency (pyo3) would break release-plz.yml,
+# and `make rust.build` would not notice an unused one.
 git_only = true

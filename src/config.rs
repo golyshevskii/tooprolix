@@ -1,36 +1,16 @@
 //! `[tool.tooprolix]` in `pyproject.toml`: six keys, and every way of getting them wrong.
 //!
-//! ```toml
-//! [tool.tooprolix]
-//! ignore = ["TPX003"]
-//! exclude = ["tests/fixtures", "vendor"]
-//! comment-max-volume = 150
-//! docstring-max-volume = 200
-//!
-//! [tool.tooprolix.per-file-comment-max-volume]
-//! "src/strict/" = 0
-//! ```
-//!
-//! No configuration file means [`Limits::default`], nothing ignored, nothing excluded.
-//!
-//! `exclude` puts paths outside the measurement (e.g. deliberately unparsable fixtures), which
-//! neither `.gitignore` nor a marker can do. Unlike an unreadable file, an excluded one does not
-//! set `complete: false` in [`crate::finding::Report`].
-//!
-//! The file is the nearest `pyproject.toml` at or above the canonicalised checked path, not the
-//! working directory, so `cd` cannot change which limits apply.
+//! Keys: `docs/rules-and-configuration.md`. No file, or no `[tool.tooprolix]`, means
+//! [`Limits::default`]. The file is the nearest `pyproject.toml` at or above the canonicalised
+//! checked path, so `cd` cannot change it. An excluded file does not set `complete: false` in
+//! [`crate::finding::Report`].
 //!
 //! | situation | behaviour |
 //! |---|---|
-//! | no file, or no `[tool.tooprolix]` | defaults, silently |
-//! | `tool` or `tool.tooprolix` is not a table | exit 2 |
-//! | unknown key | exit 2 |
-//! | unknown code in `ignore` | exit 2 (a marker only warns) |
-//! | `exclude` entry empty, `!`-prefixed, with `\` or `..`, or not a glob | exit 2: it would silently exclude everything or nothing |
-//! | `exclude` entry starting with `/` | exit 2: ruff reads it two opposite ways |
-//! | limit not a non-negative integer | exit 2 |
-//! | limit `0` | accepted: every block of that kind is a finding |
-//! | bad `per-file-*-max-volume` table, glob or limit | exit 2 |
+//! | `tool` or `tool.tooprolix` not a table, unknown key, unknown `ignore` code | exit 2 |
+//! | `exclude` entry empty, `!`-prefixed, with `\`, `..` or a leading `/`, or not a glob | exit 2 |
+//! | limit or `per-file-*-max-volume` entry malformed | exit 2 |
+//! | limit `0` | every block of that kind is a finding |
 //! | several per-file globs match one file | the smallest limit applies |
 //! | `ignore` names every code | accepted; [`crate::cli`] warns |
 //!

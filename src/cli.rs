@@ -9,21 +9,16 @@
 //! | part of the tree unread, with or without findings | **1** |
 //! | could not start: bad path, broken configuration | 2 |
 //!
-//! A partial run never returns 0. An unparsable file is a `skipped` entry and exit 1, not exit 2,
-//! so a tree holding a parser corpus can still be checked. Completeness lives in
-//! [`crate::finding::Report::complete`]; a partial `TPX003` is a different cluster graph.
-//! `exclude` ([`crate::config`]) is a boundary, not a refusal: it leaves `complete` alone.
+//! A partial run never returns 0. An unparsable file is a `skipped` entry (exit 1, not 2).
+//! Completeness lives in [`crate::finding::Report::complete`]; `exclude` ([`crate::config`]) does
+//! not clear it. Full contract: `docs/cli-contract.md`.
 //!
 //! # The walk
 //!
-//! * `.gitignore` is respected with `require_git` off; `exclude` is layered on top.
-//! * Symlinks are not followed: one back into the tree would count files twice.
-//! * Hidden entries are skipped, a deliberate divergence from ruff: with no default `exclude`, it
-//!   is the only defence against linting a virtualenv.
-//! * A path named directly is always checked. A non-Python file named directly is an error.
-//! * Output paths are as typed; the canonical form only finds `pyproject.toml`.
-//!
-//! A single-file run only finds `TPX003` duplicates inside that file, as [`help`] says.
+//! `.gitignore` is respected without git, symlinks are not followed, hidden entries are skipped
+//! (the only defence against linting a virtualenv). A path named directly is always checked; a
+//! non-Python one is an error. Output paths are as typed. A single-file run finds `TPX003` only
+//! inside that file ([`help`]).
 
 use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};

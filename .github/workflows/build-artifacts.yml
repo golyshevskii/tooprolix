@@ -1,68 +1,18 @@
 name: Build artifacts
 
-# Pull requests and main builds are reversible: they build, smoke and retain artifacts but never
-# publish. Only a successful `v*` tag build reaches the manifest and environment-gated PyPI jobs.
+# Pull requests and main builds never publish. Only a successful `v*` tag build reaches the
+# manifest and the environment-gated PyPI job. No `secrets.*` is referenced; the workflow default
+# is read-only, and only the final publish job gets `id-token: write`, after the manifest upload.
 #
-# Stated precisely, because the publishing task inherits this reasoning: a credential IS
-# provisioned. `permissions: contents: read` gives the job a read-scoped `GITHUB_TOKEN`, and
-# `actions/checkout` reads it to clone — `persist-credentials: false` only keeps it out of
-# `.git/config` afterwards, it does not stop the checkout step receiving it. What is absent is
-# no `secrets.*` is referenced anywhere in this file. The workflow default is read-only; the final
-# publish job alone receives `id-token: write`, after the immutable manifest has been uploaded.
+# Branches are narrowed to `main`, `v*` and pull requests: a bare `push:` (or a `release-plz-**`
+# pattern) also builds each release-plz branch-creation push.
 #
-# # Two axes, decided separately: the BRANCH axis is filtered, the PATH axis is not
+# No `paths:` filter, on purpose: a path list always misses a file that ships (README.md, build.rs,
+# LICENSE, docs/**), and a README-only change is exactly what breaks the transformer.
 #
-# `workflow_dispatch` alone is not enough: GitHub reads the dispatch definition from the default
-# branch, so on a feature branch that adds this file manual dispatch is not available at all.
-#
-# THE BRANCH AXIS IS NARROWED TO `main`, `v*` AND PULL REQUESTS. Under the bare `push:` this file
-# used to carry, the `v0.4.6` cycle ran six full artifact matrices of which at most two were
-# load-bearing — about 204 of its 226 billed minutes rebuilt trees already built or never released.
-# The cause is the branch axis: GitHub delivers a branch-CREATION push for every release-plz branch,
-# so the base tip is built before the release commit even exists.
-#
-# `pull_request` is the preflight, and what it grades is named rather than assumed: it checks out
-# `refs/pull/N/merge`, the MERGE tree, which is not necessarily the tree that gets tagged (for
-# `v0.4.6`, `3a1f67f` against `5d0ceef`). The `v*` tag is the authoritative matrix. The alternative
-# `push: branches: ['release-plz-**']` was rejected because a branch pattern also matches the
-# branch-CREATION event — the exact duplicate this filter exists to delete.
-#
-# THE `paths:` FILTER WAS REMOVED, AND ITS REMOVAL IS THE FIX. It listed five files —
-# `Cargo.toml`, `pyproject.toml`, this workflow, and the two scripts — under a header claiming those
-# five "decide what an artifact contains". They do not: `README.md` is the description PyPI renders,
-# `build.rs` decides the date, `src/**` and `Cargo.lock` are the binary, `LICENSE` and `docs/**` ride
-# in the archives. A README-only change — **precisely the change that breaks the transformer** —
-# skipped this workflow entirely, so not one of its checks could go red on it.
-#
-# Replacing the list with a longer list would only move the boundary: the next file nobody thought
-# of has the same effect, and the list rots silently because nothing tells you it is short. An
-# unfiltered trigger cannot be wrong about what matters. The cost is named rather than hidden: four
-# more jobs per push, roughly doubling the compile work `ci.yml` already does. Buy the filter back
-# only with a measurement showing that cost is real.
-#
-# # The supported matrix, and why it is three platforms rather than seventeen
-#
-# `linux x86_64`, `macOS arm64`, `Windows x86_64`, plus an sdist for everything else (Decisions
-# #19.3). All three run natively on free hosted runners, so **every published wheel is smoke-tested
-# on the operating system it claims**. Our reference, ruff, publishes 17 wheels of which 5 have no
-# install-smoke at all — its `macos-x86_64` job has no `Test` step whatsoever — and that is the
-# reason its width is deliberately NOT copied. Linux aarch64 and macOS x86_64 would mean QEMU or an
-# untested wheel; neither is taken on speculation.
-#
-# # The floor of each platform is DECLARED, not inherited from the runner
-#
-# A wheel that builds on the newest runner and is tagged for the oldest OS its platform tag names
-# fails at the user's dynamic loader, which is the one failure no gate here would otherwise see:
-#
-#   * linux   — `manylinux: 2_17`, i.e. glibc >= 2.17 (CentOS 7 / Ubuntu 14.04). The tag the wheel
-#     carries is checked below rather than assumed.
-#   * macOS   — `MACOSX_DEPLOYMENT_TARGET: "11.0"`. maturin defaults to exactly this for
-#     aarch64-apple-darwin (observed in its own output) and 11.0 is also the first macOS with Apple
-#     silicon, so nothing older can run an arm64 build anyway. It is written down because a default
-#     is not a promise.
-#   * windows — x86_64-pc-windows-msvc. There is no deployment-target knob; the floor is whatever
-#     the MSVC runtime the toolchain links against supports, which is Windows 10 for the pinned
-#     Rust. Said out loud rather than left blank.
+# Three platforms (linux x86_64, macOS arm64, Windows x86_64) plus an sdist: each wheel is
+# smoke-tested natively on the OS its tag claims. Declared floors: linux `manylinux: 2_17`
+# (glibc >= 2.17), macOS `MACOSX_DEPLOYMENT_TARGET: "11.0"`, Windows 10 via the MSVC runtime.
 
 on:
   workflow_dispatch:
@@ -74,28 +24,17 @@ on:
 permissions:
   contents: read
 
-# Keyed on the COMMIT, not the ref. One logical event used to deliver two pushes to one new ref
-# seconds apart — release-plz creates the branch at the base tip and pushes the release commit.
-# Keyed on the ref, the later run cancels the earlier one; on PR #37 that killed the release
-# commit's build while the base tip's survived.
-#
-# The branch filter above now stops those pushes reaching this workflow, so that race no longer
-# fires. THE KEY STILL DOES NOT GO BACK TO `github.ref`: keying on the commit is correct whatever
-# events are accepted. The event is also part of the key: duplicate runs of one event and SHA still
-# collapse, while a manual dispatch at a tag SHA cannot cancel the authoritative tag-push run.
-# Reverting either dimension would re-arm one of those races.
-# Enforced by test_an_artifact_build_is_only_cancelled_by_the_same_event_and_commit.
+# Keyed on event and commit, never `github.ref`: a ref key let a later push cancel the release
+# commit's build (PR #37), and without the event a manual dispatch at a tag SHA could cancel the
+# tag-push run. Enforced by test_an_artifact_build_is_only_cancelled_by_the_same_event_and_commit.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.sha }}
   cancel-in-progress: true
 
 env:
-  # The distribution floor, so every install-smoke below exercises the lowest interpreter
-  # `requires-python` promises. Not a matrix: the wheel is `py3-none-<platform>`, so only the
-  # installing interpreter is worth moving.
+  # The lowest interpreter `requires-python` promises; the wheel is `py3-none-<platform>`.
   PYTHON_VERSION: "3.11"
-  # Pinned, exactly as ruff pins it. maturin decides the wheel tag and the archive layout, so an
-  # unpinned "latest" would let the shape of the published artifact change without a commit here.
+  # Pinned: maturin decides the wheel tag and archive layout.
   MATURIN_VERSION: v1.14.1
   CARGO_INCREMENTAL: "0"
   CARGO_NET_RETRY: "10"
@@ -132,23 +71,15 @@ jobs:
           cargo about generate --frozen --fail --output-file "$RUNNER_TEMP/THIRD-PARTY-LICENSES.html" about.hbs
           diff -u THIRD-PARTY-LICENSES.html "$RUNNER_TEMP/THIRD-PARTY-LICENSES.html"
 
-      # THE ONLY WAY A RELEASE ARTIFACT LEARNS WHAT IT WAS BUILT FROM.
-      #
-      # `tooprolix --version` prints the COMMIT date, resolved by build.rs as SOURCE_DATE_EPOCH ->
-      # git -> `unknown`. An sdist carries no `.git`, and since `add-version-and-rules-commands` it
-      # will not borrow a surrounding repository's either — so without this line the wheel built
-      # from the sdist below prints `tooprolix 0.4.1 (unknown)`. Measured, not predicted: that is
-      # exactly what it printed, and it passed every other assertion in the smoke.
-      #
-      # `>> "$GITHUB_ENV"` so it reaches the maturin steps, which run in their own shells.
+      # build.rs resolves the `--version` date as SOURCE_DATE_EPOCH -> git -> `unknown`, and an
+      # sdist has no `.git`; `$GITHUB_ENV` carries it into the maturin steps.
       - name: Export SOURCE_DATE_EPOCH from the commit
         run: |
           echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
           echo "commit date: $(git log -1 --format=%cs)"
 
-      # Before maturin reads `readme = "README.md"`. The script rewrites EVERY relative address
-      # into an absolute GitHub URL and FAILS THE BUILD if the README is not the shape it expects —
-      # `twine check` validates the METADATA envelope and never the links inside the description.
+      # Before maturin reads README.md: relative links become absolute, or the build fails.
+      # `twine check` never looks at links.
       - name: Rewrite the README for the PyPI project page
         run: uv run --no-project --with 'readme_renderer[md]' python scripts/transform_readme.py README.md
 
@@ -159,16 +90,9 @@ jobs:
           command: sdist
           args: --out dist
 
-      # AC1: the sdist must be self-sufficient. A wheel built from the unpacked tarball, in a
-      # directory with no `.git` and no repository around it, is the only honest test of that — a
-      # `cargo package --list` shows what is inside but not whether it builds.
-      #
-      # THE WHEEL THIS STEP PRODUCES IS EVIDENCE, NOT A PUBLISHABLE ARTIFACT, and its own tag says
-      # so: measured in run 30605245528 it came out `py3-none-manylinux_2_34_x86_64`, because it is
-      # built directly on the runner rather than in the manylinux 2_17 container the matrix leg uses.
-      # glibc 2.34 is a far higher floor than the one this project promises. It lives in
-      # `dist-from-sdist/` and never in `dist/` for exactly that reason. Whoever adds the publish job
-      # uploads `dist/` and the matrix artifacts — never this one.
+      # Proves the sdist builds with no `.git` around it. This wheel is evidence only: built on the
+      # runner it is tagged manylinux_2_34, above the promised 2_17, so it stays out of `dist/` and
+      # is never published.
       - name: Build a wheel FROM the sdist
         run: |
           set -euo pipefail
@@ -178,12 +102,8 @@ jobs:
             --manifest-path from-sdist/tooprolix-*/Cargo.toml \
             --out dist-from-sdist --compatibility pypi
 
-      # EXACTLY ONE FILE PER DIRECTORY, OR THIS FAILS. `$(echo dist/*.whl)` looks like "the
-      # wheel" and is really a space-joined list: run 30604813542 had a stray wheel in `dist/` and
-      # handed uv `<macos wheel> <linux wheel>` as one path, which then failed with a URL-encoded
-      # space in it. That is a guard failing open — the step before it had already "passed" on the
-      # same two-file string, because `basename` on it returns the last one. Counting first is what
-      # makes the later steps grade one named artifact instead of whatever the glob swept up.
+      # Exactly one file per glob, or fail: a stray second wheel once turned "the wheel" into a
+      # space-joined list that earlier checks passed on.
       - name: Resolve the artifacts, exactly one of each
         run: |
           set -euo pipefail
@@ -202,37 +122,19 @@ jobs:
       - name: twine check
         run: uvx twine check --strict "$SDIST" "$WHEEL_FROM_SDIST"
 
-      # AC3 AND AC8, GATED IN CODE RATHER THAN OBSERVED IN A REPORT. `twine check --strict`
-      # validates the METADATA envelope and the description's markup; it never asks what the licence
-      # says, whether a LICENSE file is actually in the archive, whether the sdist carries the two
-      # documents the README links to, or which file the shipped description came from. All three
-      # exploits were measured green under every other gate here — see the script's own header.
-      #
-      # README.md on disk is the TRANSFORMED one at this point, which is the object AC8 names.
+      # Licence, LICENSE file, docs/ and description source, which `twine check` never inspects.
+      # README.md on disk is already the transformed one.
       - name: The archives carry MIT, required licence files, docs/, and the transformed README
         run: |
           uv run --no-project python scripts/check_artifact.py "$SDIST" README.md
           uv run --no-project python scripts/check_artifact.py "$WHEEL_FROM_SDIST" README.md
 
-      # AC4 for the source path, with an ORACLE rather than a shape check: the expected date is
-      # `git log -1 --format=%cs`, computed here from the checkout, so a binary built from any other
-      # commit fails. Without it the smoke accepted `tooprolix 0.4.1 (2000-01-01)` — measured.
+      # The expected date comes from the checkout, so a binary built from another commit fails.
       - name: install-smoke the wheel built from the sdist
         run: scripts/install-smoke.sh "$WHEEL_FROM_SDIST" "$(git log -1 --format=%cs)"
 
-      # THE NON-CIRCULAR HALF, AND IT PINS AN ACCEPTED LIMITATION RATHER THAN HIDING ONE.
-      #
-      # Every other step here runs with SOURCE_DATE_EPOCH exported, so "the sdist produces a dated
-      # binary" was only ever proved in an environment that handed it the date. A real
-      # `pip install tooprolix` from the sdist — what a user on a platform outside the matrix gets —
-      # has no such environment and no `.git`, so `build.rs` falls through to `unknown`.
-      #
-      # Measured, and ACCEPTED: `unknown` is what `build.rs` was designed to say when it cannot know
-      # its provenance, in preference to borrowing a surrounding repository's date (the bug task #7
-      # fixed). `--help` documents it to users. So the behaviour is pinned as an expectation instead
-      # of being left as something the matrix quietly never exercises: `env -u SOURCE_DATE_EPOCH`
-      # plus the literal expected date `unknown`. The day an offline sdist starts printing something
-      # else — a wall clock, a borrowed commit — this step goes red.
+      # A real `pip install` from the sdist has no SOURCE_DATE_EPOCH and no `.git`, so the date is
+      # `unknown` by design (never a borrowed one). Pinned so any other output goes red.
       - name: install-smoke the sdist offline, where the date is honestly unknown
         run: env -u SOURCE_DATE_EPOCH scripts/install-smoke.sh "$SDIST" unknown
 
@@ -242,14 +144,8 @@ jobs:
           name: artifacts-sdist
           path: dist/*.tar.gz
 
-      # THE BINARIES THIS JOB UPLOADS ARE WHAT ACTUALLY GETS PUBLISHED, so this job proves for
-      # itself which commit it built. Change this workflow's checkout to `ref: main` and every leg
-      # builds the wrong tree while every REST job still self-reports `head_sha=<tag>` — the tag-job
-      # grader would accept it, because `head_sha` is a label the run attaches to itself.
-      #
-      # LAST, after the artifacts are built and smoked, so a second checkout inserted between the
-      # checkout and the build cannot leave a correct-looking record of a tree nobody built. Same
-      # step, same shell, as every job in `ci.yml`.
+      # These uploads get published, so the job proves which commit it built: REST `head_sha` is a
+      # self-reported label. Kept last so a later second checkout cannot fake the record.
       - name: The gates above ran on the commit this event names
         shell: bash
         run: |
@@ -261,24 +157,12 @@ jobs:
             exit 1
           fi
 
-  # THE THREE WHEEL LEGS RUN ON THE EVENTS THAT PRECEDE A TAG, NOT ON EVERY PULL REQUEST.
+  # Wheels run on dispatch, tags and the release-plz PR, not every PR (they are 29 of 32 billed
+  # minutes); ordinary PRs keep `sdist`. An event condition, never a path one. `github.head_ref` is
+  # empty outside `pull_request`, so the release-plz clause cannot match a push.
   #
-  # Per PR, running them everywhere costs sdist 3 + linux 3 + macos 20 (the x10 private-repo
-  # multiplier) + windows 6 = 32 billed minutes, of which the wheels are 29. An ordinary PR keeps
-  # `sdist`, which grades the README transform, the archive contents and the offline-sdist
-  # behaviour. A cross-platform break is still caught before the tag, because the release-plz PR
-  # runs the full matrix. Nothing is removed from the TAG matrix — each leg there is the only smoke
-  # test of the operating system its wheel tag claims.
-  #
-  # AN EVENT CONDITION, NOT A PATH ONE. A path filter would skip the wheels on a README-only change,
-  # precisely the change able to break the transformer that rewrites the description PyPI renders.
-  # `github.head_ref` is set only on `pull_request` and `startsWith` on the empty string is false,
-  # so the release-plz clause cannot leak into a push event.
-  #
-  # THESE LEGS MUST NEVER BE REGISTERED AS REQUIRED CHECKS. GitHub does not expand a skipped matrix
-  # job: on ordinary PR #52 it reported one `skipped` check named literally
-  # `wheel ${{ matrix.platform.name }}`, while release events report three platform-specific names.
-  # Any one of those contexts disappears on the other event. The required name is `ci-required`.
+  # Never make these legs required checks: a skipped matrix job reports one check named literally
+  # `wheel ${{ matrix.platform.name }}`, so the names differ by event. Require `ci-required`.
   wheels:
     needs: sdist
     name: wheel ${{ matrix.platform.name }}
@@ -289,9 +173,7 @@ jobs:
       || startsWith(github.ref, 'refs/tags/v')
       || startsWith(github.head_ref, 'release-plz-')
     strategy:
-      # `fail-fast: false` so one red platform still leaves the other two measured. AC4's rule is
-      # "an artifact that could not be smoked is excluded from the matrix", and deciding that needs
-      # every platform's answer, not the first failure.
+      # One red platform still leaves the other two measured.
       fail-fast: false
       matrix:
         platform:
@@ -299,8 +181,7 @@ jobs:
             runner: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             manylinux: "2_17"
-            # The tag the wheel is REQUIRED to carry, checked against the file maturin produced.
-            # "it built on the runner" is not a floor.
+            # The tag the wheel must carry, checked against what maturin produced.
             expect_tag: py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64
           - name: macos-arm64
             runner: macos-15
@@ -339,27 +220,15 @@ jobs:
           target: ${{ matrix.platform.target }}
           manylinux: ${{ matrix.platform.manylinux }}
           args: --release --locked --out dist --compatibility pypi
-          # THE MANYLINUX WHEEL BUILDS INSIDE A DOCKER CONTAINER, AND THE JOB'S ENVIRONMENT DOES
-          # NOT FOLLOW IT IN. Found by the smoke rather than by reading the action: run 30605047058
-          # was green through `Build wheel`, the tag check and `twine check`, and then
-          #
-          #   FAIL: --version printed 'tooprolix 0.4.1 (unknown)'
-          #
-          # — the linux artifact did not know what commit it was built from, while the natively
-          # built macOS wheel in the same run printed a real date. Without the version assertion in
-          # `scripts/install-smoke.sh` this run would have uploaded that wheel as a pass. This is
-          # ignored on the macOS and Windows legs, which use no container.
+          # The manylinux build runs in a container the job env does not reach; without this the
+          # linux wheel prints `(unknown)` as its date. Ignored on the container-less legs.
           docker-options: -e SOURCE_DATE_EPOCH
         env:
-          # Declared rather than inherited — see the header. maturin already defaults to 11.0 here;
-          # a default is not a promise, and this is the line that keeps the tag honest if it changes.
+          # maturin's default today; declared so a changed default cannot move the tag.
           MACOSX_DEPLOYMENT_TARGET: "11.0"
 
-      # The count comes FIRST, and it is not tidiness. `$(echo dist/*.whl)` is a space-joined
-      # list, and `basename` on such a list silently answers with the last entry — so in run
-      # 30604813542 a check reported PASS on a directory holding a foreign macOS wheel beside the
-      # real one, and the failure only surfaced two steps later inside uv. A guard that grades
-      # whatever the glob swept up is not grading the artifact.
+      # Count first: `$(echo dist/*.whl)` is a space-joined list, and later checks would grade
+      # whatever the glob swept up.
       - name: Resolve the built wheel, exactly one
         shell: bash
         run: |
@@ -377,25 +246,9 @@ jobs:
         shell: bash
         run: uvx twine check --strict "$WHEEL"
 
-      # AC2 and AC3/AC8 in one committed gate — `scripts/check_artifact.py`, which the sdist job
-      # runs too and which has its own tests.
-      #
-      # `expect_tag` is declared in the matrix above rather than derived here, so it is fixed
-      # independently of whatever the build produced. The script requires BOTH the archive's
-      # `.dist-info/WHEEL` and the filename to agree with it: the in-archive read is what a resolver
-      # honours, the filename read is what catches a rename.
-      #
-      # It compares TAG SETS, not strings. `.dist-info/WHEEL` carries one `Tag:` line per tag
-      # while the filename carries PEP 425's compressed set, and run 30613111390 went red on the
-      # linux leg for exactly that difference in representation. macOS and Windows wheels are
-      # single-tag, which is why only CI could find it.
-      #
-      # WHAT THIS DOES NOT CHECK, said plainly: no symbol versions are audited. Nothing opens the
-      # ELF to compare its `GLIBC_*` requirements against the 2.17 the tag promises — **the
-      # manylinux build container IS the whole guarantee** for that, being a sysroot old enough that
-      # a newer symbol cannot be linked in the first place. If the linux leg ever stops going
-      # through `manylinux: 2_17`, this keeps passing while the promise breaks, and `auditwheel`
-      # becomes the missing step.
+      # `expect_tag` comes from the matrix, not the build; both `.dist-info/WHEEL` and the filename
+      # must match it, compared as tag sets. No ELF symbol audit: the manylinux 2_17 container is
+      # the whole glibc guarantee, so dropping it from the linux leg needs `auditwheel` instead.
       - name: The wheel is the promised tag and carries MIT, its LICENSE, and the transformed README
         shell: bash
         run: |

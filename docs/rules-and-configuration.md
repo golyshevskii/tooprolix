@@ -174,6 +174,30 @@ everything under it. When several globs match one file, the **smallest** limit a
 order never decides and a broader glob cannot lift a ban. An opt-out marker silences a banned block
 like any other finding.
 
+The defaults were chosen by the price of false positives; true positives were never labelled.
+Ceiling, findings on a hand-audited repository:
+
+| `docstring-max-volume` | `TPX002` | `comment-max-volume` | `TPX001` |
+|---|---|---|---|
+| 150 | 15 | 100 | 6 |
+| **200** | **8** | **150** | **2** |
+| 250 | 3 | 200 | 1 |
+| 300 | 2 | 250 | 1 |
+
+Floor, findings per corpus repository at the defaults:
+
+| repository | docstring blocks | `TPX002` | comment blocks | `TPX001` |
+|---|---|---|---|---|
+| `openai-agents-python` | 867 | 14 | 647 | 2 |
+| `crewAI` | 2996 | 21 | 385 | 0 |
+| `langgraph` | 1336 | 74 | 792 | 2 |
+| `OpenHands` | 2307 | 12 | 1007 | 3 |
+| `pydantic` | 919 | 46 | 752 | 1 |
+| `requests` | 173 | 3 | 170 | 0 |
+
+Comments get a lower limit because the population is shorter: at a common 200 words `TPX002` flags
+1.99% of docstrings, `TPX001` 0.076% of comment runs.
+
 A rule listed in `ignore` **cannot** be switched back on by a marker — configuration wins over an
 in-file annotation, so disabling a rule centrally really disables it.
 

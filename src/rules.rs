@@ -1,42 +1,15 @@
-//! Rule codes and the per-block opt-out marker.
+//! Rule codes (`TPX001` comment volume, `TPX002` docstring volume, `TPX003` duplicates) and the
+//! per-block opt-out marker. The codes are frozen into the JSON schema and into users' markers.
 //!
-//! # The codes
+//! The marker sits on the line immediately above the block it silences: `# !TPX002`,
+//! `# !TPX001,TPX002` or `# !TPX*`, then optionally a space and a reason. The space after `#` is
+//! required, so a shebang is never a marker; `# !important` is prose. Grammar:
+//! `docs/rules-and-configuration.md`. No `noqa`: `ruff check --fix` deletes `noqa` comments naming
+//! codes it does not know (`tests/ruff_compatibility.rs`).
 //!
-//! | code | rule | shape of the finding |
-//! |---|---|---|
-//! | `TPX001` | a comment run longer than its word limit | one block |
-//! | `TPX002` | a docstring longer than its word limit | one block |
-//! | `TPX003` | one explanation repeated across blocks | a cluster of blocks |
-//!
-//! The codes are frozen into the JSON schema and into every marker users write.
-//!
-//! # The opt-out marker
-//!
-//! ```python
-//! # !TPX002
-//! """A docstring that earns its length."""
-//! ```
-//!
-//! The marker is a comment on the physical line immediately above the block it silences.
-//!
-//! ```python
-//! # !TPX002                          silence one rule
-//! # !TPX001,TPX002                   several
-//! # !TPX*                            every rule on this block
-//! # !TPX002 the table below is the contract   a reason, after the codes
-//! ```
-//!
-//! * The space after `#` is required, so a shebang is never a marker.
-//! * The directive must start with `TPX*` or `TPX` plus digits; anything else (`# !important`,
-//!   `# !HTTP2`) is an ordinary comment, so English cannot silence a block.
-//! * Only a comma separates codes. The list ends at the first space; the rest is a reason.
-//! * `TPX*` is a literal, not a glob. Squashed codes (`TPX001TPX002`) are not split.
-//! * No `noqa`: `ruff check --fix` deletes `noqa` comments naming codes it does not know
-//!   (`tests/ruff_compatibility.rs`).
-//!
-//! An unknown code in a marker warns and silences nothing; in [`crate::config`] it exits 2. A line
-//! that aimed at a marker and missed (e.g. the 0.1.0 `# tooprolix: noqa`) is reported by
-//! [`is_near_miss`]. No token meant as a code may widen a marker's scope.
+//! An unknown code in a marker warns and silences nothing; in [`crate::config`] it exits 2.
+//! [`is_near_miss`] reports a line that aimed at a marker and missed. No token meant as a code may
+//! widen a marker's scope.
 
 use crate::extract::ProseKind;
 
@@ -240,16 +213,9 @@ fn tokens(list: &str) -> impl Iterator<Item = &str> {
 
 /// Whether `line` was *trying* to be an opt-out marker and failed.
 ///
-/// Only ever `true` for a line [`parse_marker`] rejected. It fires when:
-///
-/// * the line is `# !…` and its first token starts with `tp` in any case (`# !TP*`,
-///   `# !TPX_001`); `starts_with`, not `contains`, because `HTTP2` contains `tp`;
-/// * or the body names `TPX` followed by a digit or `*`, in any case (`# TPX002`, `#!TPX002`,
-///   a 0.1.0 marker with a code);
-/// * or the body is the 0.1.0 blanket `# tooprolix: noqa`.
-///
-/// `# TPX002 needs fixing` above a block is a false positive; it costs one stderr line and
-/// changes no exit code.
+/// Only ever `true` for a line [`parse_marker`] rejected: a `# !…` whose first token starts with
+/// `tp`, a body naming `TPX` plus a digit or `*` at a word start, or the 0.1.0 `# tooprolix: noqa`.
+/// A false positive costs one stderr line and no exit code.
 ///
 /// ```
 /// use tooprolix::rules::is_near_miss;

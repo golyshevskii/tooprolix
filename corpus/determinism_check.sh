@@ -1,46 +1,20 @@
 #!/usr/bin/env bash
 #
-# AC2 — the tool is deterministic and never asks a model anything.
+# AC2: the tool is deterministic and never asks a model anything. Each claim is proved able to fail:
+#   1. Byte-identical output: five runs (two let a per-run coin flip pass half the time) on a repository
+#      with many findings, in both formats; an empty run fails rather than agreeing trivially.
+#   2. No network at run time: runs under `sandbox-exec (deny network*)`, after a `curl` control proves
+#      the sandbox actually denies.
+#   3. No network or ML crate in `Cargo.lock`: a deny-list grep, first proved against a synthetic lock.
 #
-# Three claims, each proved against an artifact rather than against a description of one:
-#
-#   1. **Byte-identical output.** Repeated runs of the shipped binary over the same checkout, in
-#      both output formats, compared with `cmp`. Deliberately on a repository with **many**
-#      findings: "the runs agreed" is trivially true of empty outputs, and this epic's verification
-#      policy counts a check that passed on an empty detector output as RED, not green. The
-#      minimum is asserted before the comparison, so an empty run fails here instead of passing.
-#
-#      **Five passes, not two, and the number was chosen by a mutation rather than by taste.**
-#      Replacing the output sort with a per-process coin flip — real run-to-run nondeterminism —
-#      left a two-pass comparison *green*: two flips agree half the time. Five passes miss it once
-#      in sixteen. A flaky guard that passes half the time is worse than none, because it is the
-#      half that gets believed.
-#
-#   2. **No network at run time.** The run is repeated under `sandbox-exec` with `(deny network*)`.
-#      A sandbox that denies nothing would pass this vacuously, so the sandbox itself is tested
-#      first: `curl` must fail inside it and succeed outside it. If that control does not
-#      distinguish, the check aborts rather than reporting a pass.
-#
-#   3. **No network or ML crate is linked in at all.** `Cargo.lock` is the committed dependency
-#      set, and it is grepped for a named deny list. The grep is likewise proved able to fail: it
-#      is run once against a synthetic lock file carrying `reqwest`, and must report it.
-#
-# Usage:
-#   CORPUS_ROOT=/somewhere/outside ./corpus/determinism_check.sh
-#
-# `CORPUS_ROOT` carries the same requirement as `corpus/run_all.sh` — outside
-# an ancestor `.gitignore` listing `lib/`, which the walk collects. See that
-# file's header for the measurement.
+# Usage: CORPUS_ROOT=/somewhere/outside ./corpus/determinism_check.sh
+# CORPUS_ROOT must be outside any `.gitignore` listing `lib/`; see corpus/run_all.sh.
 #
 set -euo pipefail
 
 readonly REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BINARY="${TOOPROLIX_BIN:-$REPO_ROOT/target/release/tooprolix}"
-# Absolute before the `-x` check, for the reason spelled out in corpus/run_all.sh: this guard runs
-# in the caller's cwd while every run below happens inside `(cd "$CORPUS_ROOT" && "$BINARY" …)`, so
-# a relative path is judged against one directory and executed against another. It matters more
-# here than anywhere — claim 1 of this script is that repeated runs of ONE binary agree, and it
-# cannot be that if the binary is chosen by whichever directory is current.
+# Absolute before the `-x` check: the guard runs in the caller's cwd, the runs in $CORPUS_ROOT.
 if [[ "$BINARY" != /* ]]; then
 	BINARY="$PWD/$BINARY"
 fi
@@ -52,16 +26,8 @@ readonly LOCKFILE="$REPO_ROOT/Cargo.lock"
 readonly SUBJECT="${DETERMINISM_SUBJECT:-pydantic}"
 readonly MIN_FINDINGS=10
 
-# Crates that would mean a network call or a model. Matched against the `name = "…"` entries of
-# Cargo.lock as a whole name or a `<name>-<suffix>` family, so `openssl` catches `openssl-sys` and
-# `hyper` catches `hyper-tls`, while a bare substring search cannot fire on an unrelated crate.
-#
-# The anchoring is not cosmetic: as a substring, `ort` matched `portable-atomic` and this script
-# reported a network dependency that does not exist. A check that cries wolf gets switched off.
-#
-# `getrandom`/`rand` are NOT here on purpose: they are randomness, not network, they arrive through
-# `tempfile`/`ahash`-style transitive use, and banning them would make this list look strict while
-# saying nothing. Determinism of the *output* is claim 1's job, proved by `cmp` on real output.
+# Network/ML crates, matched as a whole name or `<name>-<suffix>` family: as a substring, `ort` hit
+# `portable-atomic`. `getrandom`/`rand` are randomness, not network; output determinism is claim 1.
 readonly FORBIDDEN=(
 	reqwest hyper ureq curl isahc surf attohttpc
 	tokio async-std smol mio socket2 trust-dns hickory
@@ -102,9 +68,7 @@ for format in text json; do
 	done
 done
 
-# `jq` prints nothing when stdout was empty — a run that failed rather than a run with no findings.
-# The two need different words: "produced  findings" is what this said before, and an operator
-# reading it looks for a detector bug instead of a missing subject.
+# Empty `jq` output means the run failed, not that it found nothing; say so.
 if ! findings="$(jq -e '.findings | length' "$work/json.1" 2>/dev/null)"; then
 	findings="no document at all ($(head -c 200 "$work/text.1.err" | tr '\n' ' '))"
 fi

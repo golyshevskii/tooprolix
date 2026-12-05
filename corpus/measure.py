@@ -39,7 +39,7 @@ def _require_corpus_interpreter() -> None:
 
 
 # Directory components marking code that is not the repo's own prose (venvs, build output,
-# vendored, generated); counting them skews every ratio. Listed verbatim in REPORT.md.
+# vendored, generated); counting them skews every ratio. The script prints this list with its output.
 EXCLUDED_DIRS: frozenset[str] = frozenset(
     {
         ".git",
