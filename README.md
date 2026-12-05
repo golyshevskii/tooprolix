@@ -64,6 +64,8 @@ version and the date of the commit it was built from.
 Some prose earns its length. Put a marker on the line directly above the block:
 
 ```python
+import httpx
+
 # !TPX003
 # The retry contract is restated here on purpose, so this module can be read on
 # its own without opening the client it talks to.

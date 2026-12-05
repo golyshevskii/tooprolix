@@ -77,7 +77,8 @@ Everything else stays narrative, on purpose and in this direction on purpose:
 - a `Returns` line with no dashes under it is an English word, not a NumPy section;
 - an unterminated fence is not a fence;
 - a comment run is narrative in full — the grammar reads a line's trimmed text, and `# Args:` is not
-  `Args:`.
+  `Args:` — except a module header: a comment that ends before the module's first statement (licence,
+  authorship, a rationale placed there) is not compared at all. Volume still counts it.
 
 Every one of those is a case the parser does **not** recognise, and each one keeps more text in the
 comparison. That bias is deliberate: an unrecognised construct can only preserve a finding, never

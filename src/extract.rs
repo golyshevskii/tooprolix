@@ -127,7 +127,8 @@ pub struct ProseBlock {
     ///
     /// Differs from [`Self::normalized`] when the block has scaffolding (`Args:`, `:param:`,
     /// examples) or relational operators, which this form keeps: `reject when size > 0` here,
-    /// `reject when size 0` there. Empty means nothing but scaffolding;
+    /// `reject when size 0` there. Empty means nothing but scaffolding, or a module header (a comment
+    /// that ends before the first statement);
     /// [`crate::detect::duplicate::duplicates`] skips such a block, volume still counts it.
     pub narrative: String,
 }

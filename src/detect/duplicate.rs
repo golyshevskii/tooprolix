@@ -2030,9 +2030,12 @@ preserve_existing_api_key: bool = False
             1,
             "after an import or a module docstring the same text is an explanation"
         );
+        assert_eq!(headers.len(), 3, "every header is still extracted");
         assert!(
-            headers.iter().all(|block| !block.normalized.is_empty()),
-            "volume still measures the header"
+            headers
+                .iter()
+                .all(|block| block.size_words() > 0 && block.narrative.is_empty()),
+            "volume still measures each header, TPX003 compares none: {headers:?}"
         );
     }
 }
