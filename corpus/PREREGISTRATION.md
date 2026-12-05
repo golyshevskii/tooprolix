@@ -10,6 +10,9 @@ hand-assembled candidate pool with a pinned query (§3), and **Amendment 2 repla
 design (§5.0)**. Superseded text is marked in place and kept. The threshold, the denominator, the
 annotation rule and the two-class rule have never been amended.
 
+**Amendment 4 (2026-12-05, §8)** adds a second round of ten repositories and compares the 95%
+Wilson upper bound over both rounds pooled.
+
 Task: `close-anti-fp-gate-with-public-reference`. Rule of record: EPIC.md Decisions #16 (what counts
 as a finding) and #17 (what the gate measures).
 
@@ -601,3 +604,23 @@ The artifact format is frozen by the dry run: `corpus/dry_run_classification.jso
 example of it, `corpus/classification.py` is its parser and checker, and
 `tests/unit/test_classification_artifact.py` is its guard, mutation-proved in both directions
 (`corpus/annotations.md` §4.9).
+
+---
+
+## 8. AMENDMENT 4 — round 2 and a pooled interval gate (2026-12-05)
+
+The registered text is `a93d79b` in `refs/pull/93/head`, pushed before any of pool entries 11–20 was
+cloned. Its rules, in short:
+
+* **Why:** round 1's 11/40 = 0.275 has a 95% Wilson interval of 0.161 – 0.428, so it cannot rule out a
+  share above 0.40. The threshold stays 0.40.
+* **Population:** entries 11–20 of §3.0.1 at their pinned SHAs; no new query or filter.
+* **Detector:** both rounds on `ece8549`, `cargo build --release --locked`, macOS arm64, binary sha256
+  `7fb3d70f4788f5641d846d95815a7659f308a3fdf02a2910b364e6942302a4ac`. Round 1 is re-run on it; clusters
+  that enter the draw get fresh verdicts under §4.
+* **Draw, runs, annotation:** as Amendments 2 and 3 (30 exact + 10 near, round-robin; a run with more
+  than 1% of files skipped is not a measurement). Claude labels under §4, codex re-labels blind,
+  the owner settles disagreements before counting, and both readings are recorded.
+* **Gate:** PASS iff the 95% Wilson upper bound of the FP share over the 80 pooled records, main
+  reading, is ≤ 0.40 (at most 23 FP). A red result follows §5.4 without amendment.
+* **Committed:** results and verdicts only (`annotations.md` §10); the runs and artifacts stay in PR #93.
