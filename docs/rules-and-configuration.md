@@ -48,6 +48,13 @@ normalised words**. One-line blocks such as `"""Initialize the class."""` domina
 pairs on the measured corpus (`corpus/REPORT.md`, *Minimum prose-block size*). The floor applies to
 `TPX003` only; short blocks still reach `TPX001` / `TPX002`.
 
+A file that `.gitattributes` marks `linguist-generated` or `linguist-vendored`, as GitHub reads those
+attributes, takes no part in `TPX003`: nobody can merge copies a generator writes. Its volume still
+counts. Every `.gitattributes` from the file's directory up to the repository root applies, with
+git's precedence: the deeper file wins, then the last line naming the attribute. `attr=false`,
+`-attr` and `!attr` do not mark, nor does a line git refuses, such as one ending in `# comment`;
+macros, a symlinked `.gitattributes`, `.git/info/attributes` and the global file are not read.
+
 `TPX003` does not compare the whole block. It compares the **narrative** — the block with its
 API-reference scaffolding discarded first — because a finding says *"this explanation is written
 twice, delete or merge one copy"*, and for a parameter table that advice cannot be taken. `help(post)`

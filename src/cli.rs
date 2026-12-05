@@ -31,6 +31,7 @@ use ignore::{WalkBuilder, overrides::Override};
 use ruff_source_file::UniversalNewlines;
 use thiserror::Error as ThisError;
 
+use crate::attributes::Attributes;
 use crate::config::{self, Config};
 use crate::detect::duplicate::duplicates;
 use crate::detect::volume::{Limits, volume};
@@ -962,10 +963,16 @@ fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<S
     let mut skipped = Vec::new();
     // Collected, not printed: the loop runs in walk order. [`warn_sorted`] orders them.
     let mut warnings = Vec::new();
+    let mut attributes = Attributes::default();
 
     for file in files {
         match extract::read_source(file).and_then(|text| {
-            let blocks = extract::extract(file, &text)?;
+            let mut blocks = extract::extract(file, &text)?;
+            if attributes.marked(file) {
+                for block in &mut blocks {
+                    block.narrative.clear();
+                }
+            }
             Ok(sources_of(
                 blocks,
                 &text,
