@@ -1,0 +1,2431 @@
+{
+  "schema_version": "2",
+  "complete": true,
+  "skipped": [],
+  "excluded": [],
+  "findings": [
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py",
+      "line": 38,
+      "end_line": 40,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py:38-40: TPX003 same explanation in 2 places: 15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py:45-47 (weakest 15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py:38-40 ~ 15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py:45-47, similarity 0.848)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 38,
+          "end_line": 40,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 45,
+          "end_line": 47,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 38,
+          "end_line": 40,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 45,
+          "end_line": 47,
+          "prose_kind": "comment"
+        },
+        "similarity": 0.8484848484848485
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py",
+      "line": 73,
+      "end_line": 88,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py:73-88: TPX003 same explanation in 2 places: 15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py:87-100 (weakest 15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py:73-88 ~ 15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py:87-100, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 73,
+          "end_line": 88,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 87,
+          "end_line": 100,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 73,
+          "end_line": 88,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 87,
+          "end_line": 100,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py",
+      "line": 93,
+      "end_line": 103,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py:93-103: TPX003 same explanation in 2 places: 15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py:106-116 (weakest 15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py:93-103 ~ 15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py:106-116, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 93,
+          "end_line": 103,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 106,
+          "end_line": 116,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 93,
+          "end_line": 103,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 106,
+          "end_line": 116,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/agentic_generative_ui.py",
+      "line": 53,
+      "end_line": 60,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/agentic_generative_ui.py:53-60: TPX003 same explanation in 4 places: 15-ag-ui/integrations/ag2/python/examples/server/api/agentic_generative_ui.py:38-45, 15-ag-ui/integrations/pydantic-ai/python/examples/server/api/agentic_generative_ui.py:66-73, 15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/generative_ui.py:88-95 (weakest 15-ag-ui/integrations/adk-middleware/python/examples/server/api/agentic_generative_ui.py:53-60 ~ 15-ag-ui/integrations/ag2/python/examples/server/api/agentic_generative_ui.py:38-45, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/agentic_generative_ui.py",
+          "line": 53,
+          "end_line": 60,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/ag2/python/examples/server/api/agentic_generative_ui.py",
+          "line": 38,
+          "end_line": 45,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/agentic_generative_ui.py",
+          "line": 66,
+          "end_line": 73,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/generative_ui.py",
+          "line": 88,
+          "end_line": 95,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/agentic_generative_ui.py",
+          "line": 53,
+          "end_line": 60,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/ag2/python/examples/server/api/agentic_generative_ui.py",
+          "line": 38,
+          "end_line": 45,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/agentic_generative_ui.py",
+      "line": 73,
+      "end_line": 82,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/agentic_generative_ui.py:73-82: TPX003 same explanation in 4 places: 15-ag-ui/integrations/ag2/python/examples/server/api/agentic_generative_ui.py:63-72, 15-ag-ui/integrations/pydantic-ai/python/examples/server/api/agentic_generative_ui.py:87-96, 15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/generative_ui.py:109-118 (weakest 15-ag-ui/integrations/adk-middleware/python/examples/server/api/agentic_generative_ui.py:73-82 ~ 15-ag-ui/integrations/ag2/python/examples/server/api/agentic_generative_ui.py:63-72, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/agentic_generative_ui.py",
+          "line": 73,
+          "end_line": 82,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/ag2/python/examples/server/api/agentic_generative_ui.py",
+          "line": 63,
+          "end_line": 72,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/agentic_generative_ui.py",
+          "line": 87,
+          "end_line": 96,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/generative_ui.py",
+          "line": 109,
+          "end_line": 118,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/agentic_generative_ui.py",
+          "line": 73,
+          "end_line": 82,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/ag2/python/examples/server/api/agentic_generative_ui.py",
+          "line": 63,
+          "end_line": 72,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py",
+      "line": 21,
+      "end_line": 28,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py:21-28: TPX003 same explanation in 4 places: 15-ag-ui/integrations/agno/python/examples/server/api/backend_tool_rendering.py:19-26, 15-ag-ui/integrations/llama-index/python/examples/server/routers/backend_tool_rendering.py:17-24, 15-ag-ui/integrations/pydantic-ai/python/examples/server/api/backend_tool_rendering.py:52-59 (weakest 15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py:21-28 ~ 15-ag-ui/integrations/agno/python/examples/server/api/backend_tool_rendering.py:19-26, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py",
+          "line": 21,
+          "end_line": 28,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/agno/python/examples/server/api/backend_tool_rendering.py",
+          "line": 19,
+          "end_line": 26,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/llama-index/python/examples/server/routers/backend_tool_rendering.py",
+          "line": 17,
+          "end_line": 24,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/backend_tool_rendering.py",
+          "line": 52,
+          "end_line": 59,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py",
+          "line": 21,
+          "end_line": 28,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/agno/python/examples/server/api/backend_tool_rendering.py",
+          "line": 19,
+          "end_line": 26,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py",
+      "line": 63,
+      "end_line": 67,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py:63-67: TPX003 same explanation in 5 places: 15-ag-ui/integrations/ag2/python/examples/server/api/backend_tool_rendering.py:47-51, 15-ag-ui/integrations/agno/python/examples/server/api/backend_tool_rendering.py:61-65, 15-ag-ui/integrations/llama-index/python/examples/server/routers/backend_tool_rendering.py:59-63, 15-ag-ui/integrations/pydantic-ai/python/examples/server/api/backend_tool_rendering.py:15-19 (weakest 15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py:63-67 ~ 15-ag-ui/integrations/ag2/python/examples/server/api/backend_tool_rendering.py:47-51, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py",
+          "line": 63,
+          "end_line": 67,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/ag2/python/examples/server/api/backend_tool_rendering.py",
+          "line": 47,
+          "end_line": 51,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/agno/python/examples/server/api/backend_tool_rendering.py",
+          "line": 61,
+          "end_line": 65,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/llama-index/python/examples/server/routers/backend_tool_rendering.py",
+          "line": 59,
+          "end_line": 63,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/backend_tool_rendering.py",
+          "line": 15,
+          "end_line": 19,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py",
+          "line": 63,
+          "end_line": 67,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/ag2/python/examples/server/api/backend_tool_rendering.py",
+          "line": 47,
+          "end_line": 51,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py",
+      "line": 80,
+      "end_line": 88,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py:80-88: TPX003 same explanation in 5 places: 15-ag-ui/integrations/ag2/python/examples/server/api/backend_tool_rendering.py:64-71, 15-ag-ui/integrations/agno/python/examples/server/api/backend_tool_rendering.py:81-89, 15-ag-ui/integrations/llama-index/python/examples/server/routers/backend_tool_rendering.py:76-84, 15-ag-ui/integrations/pydantic-ai/python/examples/server/api/backend_tool_rendering.py:95-103 (weakest 15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py:80-88 ~ 15-ag-ui/integrations/ag2/python/examples/server/api/backend_tool_rendering.py:64-71, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py",
+          "line": 80,
+          "end_line": 88,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/ag2/python/examples/server/api/backend_tool_rendering.py",
+          "line": 64,
+          "end_line": 71,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/agno/python/examples/server/api/backend_tool_rendering.py",
+          "line": 81,
+          "end_line": 89,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/llama-index/python/examples/server/routers/backend_tool_rendering.py",
+          "line": 76,
+          "end_line": 84,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/backend_tool_rendering.py",
+          "line": 95,
+          "end_line": 103,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/backend_tool_rendering.py",
+          "line": 80,
+          "end_line": 88,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/ag2/python/examples/server/api/backend_tool_rendering.py",
+          "line": 64,
+          "end_line": 71,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/predictive_state_updates.py",
+      "line": 46,
+      "end_line": 60,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/predictive_state_updates.py:46-60: TPX003 same explanation in 2 places: 15-ag-ui/integrations/langgraph/python/examples/agents/predictive_state_updates/agent.py:21-29 (weakest 15-ag-ui/integrations/adk-middleware/python/examples/server/api/predictive_state_updates.py:46-60 ~ 15-ag-ui/integrations/langgraph/python/examples/agents/predictive_state_updates/agent.py:21-29, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/predictive_state_updates.py",
+          "line": 46,
+          "end_line": 60,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/predictive_state_updates/agent.py",
+          "line": 21,
+          "end_line": 29,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/predictive_state_updates.py",
+          "line": 46,
+          "end_line": 60,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/predictive_state_updates/agent.py",
+          "line": 21,
+          "end_line": 29,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/shared_state.py",
+      "line": 81,
+      "end_line": 129,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/examples/server/api/shared_state.py:81-129: TPX002 docstring is 271 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 271,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/a2ui_google_sdk.py",
+      "line": 1,
+      "end_line": 29,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/a2ui_google_sdk.py:1-29: TPX002 docstring is 264 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 264,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/a2ui_tool.py",
+      "line": 646,
+      "end_line": 648,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/a2ui_tool.py:646-648: TPX003 same explanation in 2 places: 15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py:731-733 (weakest 15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/a2ui_tool.py:646-648 ~ 15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py:731-733, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/a2ui_tool.py",
+          "line": 646,
+          "end_line": 648,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py",
+          "line": 731,
+          "end_line": 733,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/a2ui_tool.py",
+          "line": 646,
+          "end_line": 648,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py",
+          "line": 731,
+          "end_line": 733,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py",
+      "line": 27,
+      "end_line": 42,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py:27-42: TPX001 comment is 156 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 156,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py",
+      "line": 219,
+      "end_line": 302,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py:219-302: TPX002 docstring is 736 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 736,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py",
+      "line": 592,
+      "end_line": 646,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py:592-646: TPX002 docstring is 358 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 358,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py",
+      "line": 1707,
+      "end_line": 1729,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py:1707-1729: TPX001 comment is 228 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 228,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py",
+      "line": 1752,
+      "end_line": 1768,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py:1752-1768: TPX001 comment is 172 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 172,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py",
+      "line": 2861,
+      "end_line": 2882,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py:2861-2882: TPX001 comment is 199 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 199,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py",
+      "line": 3114,
+      "end_line": 3119,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py:3114-3119: TPX003 same explanation in 2 places: 15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py:3229-3234 (weakest 15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py:3114-3119 ~ 15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py:3229-3234, similarity 0.857)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py",
+          "line": 3114,
+          "end_line": 3119,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py",
+          "line": 3229,
+          "end_line": 3234,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py",
+          "line": 3114,
+          "end_line": 3119,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/adk_agent.py",
+          "line": 3229,
+          "end_line": 3234,
+          "prose_kind": "comment"
+        },
+        "similarity": 0.8571428571428571
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/endpoint.py",
+      "line": 320,
+      "end_line": 372,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/endpoint.py:320-372: TPX002 docstring is 335 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 335,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/event_translator.py",
+      "line": 852,
+      "end_line": 866,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/event_translator.py:852-866: TPX001 comment is 167 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 167,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/event_translator.py",
+      "line": 985,
+      "end_line": 995,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/event_translator.py:985-995: TPX003 same explanation in 2 places: 15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/event_translator.py:1236-1245 (weakest 15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/event_translator.py:985-995 ~ 15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/event_translator.py:1236-1245, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/event_translator.py",
+          "line": 985,
+          "end_line": 995,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/event_translator.py",
+          "line": 1236,
+          "end_line": 1245,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/event_translator.py",
+          "line": 985,
+          "end_line": 995,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/src/ag_ui_adk/event_translator.py",
+          "line": 1236,
+          "end_line": 1245,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_adk_130_invocation_id_override.py",
+      "line": 1,
+      "end_line": 26,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/tests/test_adk_130_invocation_id_override.py:1-26: TPX002 docstring is 201 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 201,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_adk_agent.py",
+      "line": 515,
+      "end_line": 516,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/tests/test_adk_agent.py:515-516: TPX003 same explanation in 2 places: 15-ag-ui/integrations/adk-middleware/python/tests/test_adk_agent.py:576-577 (weakest 15-ag-ui/integrations/adk-middleware/python/tests/test_adk_agent.py:515-516 ~ 15-ag-ui/integrations/adk-middleware/python/tests/test_adk_agent.py:576-577, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_adk_agent.py",
+          "line": 515,
+          "end_line": 516,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_adk_agent.py",
+          "line": 576,
+          "end_line": 577,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_adk_agent.py",
+          "line": 515,
+          "end_line": 516,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_adk_agent.py",
+          "line": 576,
+          "end_line": 577,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_duplicate_function_response.py",
+      "line": 243,
+      "end_line": 246,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/tests/test_duplicate_function_response.py:243-246: TPX003 same explanation in 2 places: 15-ag-ui/integrations/adk-middleware/python/tests/test_tool_result_flow.py:1723-1727 (weakest 15-ag-ui/integrations/adk-middleware/python/tests/test_duplicate_function_response.py:243-246 ~ 15-ag-ui/integrations/adk-middleware/python/tests/test_tool_result_flow.py:1723-1727, similarity 0.772)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_duplicate_function_response.py",
+          "line": 243,
+          "end_line": 246,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_tool_result_flow.py",
+          "line": 1723,
+          "end_line": 1727,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_duplicate_function_response.py",
+          "line": 243,
+          "end_line": 246,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_tool_result_flow.py",
+          "line": 1723,
+          "end_line": 1727,
+          "prose_kind": "comment"
+        },
+        "similarity": 0.7719298245614035
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_endpoint.py",
+      "line": 33,
+      "end_line": 37,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/tests/test_endpoint.py:33-37: TPX003 same explanation in 4 places: 15-ag-ui/integrations/adk-middleware/python/tests/test_endpoint_error_handling.py:24-28, 15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py:910-914, 15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py:1344-1348 (weakest 15-ag-ui/integrations/adk-middleware/python/tests/test_endpoint.py:33-37 ~ 15-ag-ui/integrations/adk-middleware/python/tests/test_endpoint_error_handling.py:24-28, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_endpoint.py",
+          "line": 33,
+          "end_line": 37,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_endpoint_error_handling.py",
+          "line": 24,
+          "end_line": 28,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py",
+          "line": 910,
+          "end_line": 914,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py",
+          "line": 1344,
+          "end_line": 1348,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_endpoint.py",
+          "line": 33,
+          "end_line": 37,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_endpoint_error_handling.py",
+          "line": 24,
+          "end_line": 28,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_llmagent_hitl_confirmation.py",
+      "line": 2,
+      "end_line": 24,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/tests/test_llmagent_hitl_confirmation.py:2-24: TPX002 docstring is 201 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 201,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_lro_sse_id_remap.py",
+      "line": 1063,
+      "end_line": 1065,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/tests/test_lro_sse_id_remap.py:1063-1065: TPX003 same explanation in 2 places: 15-ag-ui/integrations/adk-middleware/python/tests/test_lro_sse_persistence.py:298-300 (weakest 15-ag-ui/integrations/adk-middleware/python/tests/test_lro_sse_id_remap.py:1063-1065 ~ 15-ag-ui/integrations/adk-middleware/python/tests/test_lro_sse_persistence.py:298-300, similarity 0.750)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_lro_sse_id_remap.py",
+          "line": 1063,
+          "end_line": 1065,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_lro_sse_persistence.py",
+          "line": 298,
+          "end_line": 300,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_lro_sse_id_remap.py",
+          "line": 1063,
+          "end_line": 1065,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_lro_sse_persistence.py",
+          "line": 298,
+          "end_line": 300,
+          "prose_kind": "comment"
+        },
+        "similarity": 0.75
+      }
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_lro_sse_id_remap.py",
+      "line": 1356,
+      "end_line": 1374,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/tests/test_lro_sse_id_remap.py:1356-1374: TPX001 comment is 167 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 167,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py",
+      "line": 936,
+      "end_line": 937,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py:936-937: TPX003 same explanation in 3 places: 15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py:1054-1055, 15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py:1104-1105 (weakest 15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py:936-937 ~ 15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py:1054-1055, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py",
+          "line": 936,
+          "end_line": 937,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py",
+          "line": 1054,
+          "end_line": 1055,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py",
+          "line": 1104,
+          "end_line": 1105,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py",
+          "line": 936,
+          "end_line": 937,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_message_history.py",
+          "line": 1054,
+          "end_line": 1055,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_multi_instance_hitl.py",
+      "line": 492,
+      "end_line": 493,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/adk-middleware/python/tests/test_multi_instance_hitl.py:492-493: TPX003 same explanation in 2 places: 15-ag-ui/integrations/adk-middleware/python/tests/test_tool_tracking_hitl.py:117-118 (weakest 15-ag-ui/integrations/adk-middleware/python/tests/test_multi_instance_hitl.py:492-493 ~ 15-ag-ui/integrations/adk-middleware/python/tests/test_tool_tracking_hitl.py:117-118, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_multi_instance_hitl.py",
+          "line": 492,
+          "end_line": 493,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_tool_tracking_hitl.py",
+          "line": 117,
+          "end_line": 118,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_multi_instance_hitl.py",
+          "line": 492,
+          "end_line": 493,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_tool_tracking_hitl.py",
+          "line": 117,
+          "end_line": 118,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_multi_lro_resume_gating.py",
+      "line": 2,
+      "end_line": 28,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/tests/test_multi_lro_resume_gating.py:2-28: TPX002 docstring is 256 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 256,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/adk-middleware/python/tests/test_pending_tool_calls_gating.py",
+      "line": 2,
+      "end_line": 37,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/adk-middleware/python/tests/test_pending_tool_calls_gating.py:2-37: TPX002 docstring is 274 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 274,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/ag2/python/examples/server/api/tool_based_generative_ui.py",
+      "line": 1,
+      "end_line": 4,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/ag2/python/examples/server/api/tool_based_generative_ui.py:1-4: TPX003 same explanation in 2 places: 15-ag-ui/integrations/pydantic-ai/python/examples/server/api/tool_based_generative_ui.py:1-4 (weakest 15-ag-ui/integrations/ag2/python/examples/server/api/tool_based_generative_ui.py:1-4 ~ 15-ag-ui/integrations/pydantic-ai/python/examples/server/api/tool_based_generative_ui.py:1-4, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/ag2/python/examples/server/api/tool_based_generative_ui.py",
+          "line": 1,
+          "end_line": 4,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/tool_based_generative_ui.py",
+          "line": 1,
+          "end_line": 4,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/ag2/python/examples/server/api/tool_based_generative_ui.py",
+          "line": 1,
+          "end_line": 4,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/tool_based_generative_ui.py",
+          "line": 1,
+          "end_line": 4,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/agent-spec/python/ag_ui_agentspec/__init__.py",
+      "line": 1,
+      "end_line": 5,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/agent-spec/python/ag_ui_agentspec/__init__.py:1-5: TPX003 same explanation in 5 places: 15-ag-ui/integrations/agent-spec/python/tests/conftest.py:1-5, 15-ag-ui/integrations/agent-spec/python/tests/test_agentspecloader.py:1-5, 15-ag-ui/integrations/agent-spec/python/tests/test_langgraph_runner.py:1-5, 15-ag-ui/integrations/agent-spec/python/tests/test_tracing_exporter.py:1-5 (weakest 15-ag-ui/integrations/agent-spec/python/ag_ui_agentspec/__init__.py:1-5 ~ 15-ag-ui/integrations/agent-spec/python/tests/conftest.py:1-5, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/agent-spec/python/ag_ui_agentspec/__init__.py",
+          "line": 1,
+          "end_line": 5,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/agent-spec/python/tests/conftest.py",
+          "line": 1,
+          "end_line": 5,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/agent-spec/python/tests/test_agentspecloader.py",
+          "line": 1,
+          "end_line": 5,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/agent-spec/python/tests/test_langgraph_runner.py",
+          "line": 1,
+          "end_line": 5,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/agent-spec/python/tests/test_tracing_exporter.py",
+          "line": 1,
+          "end_line": 5,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/agent-spec/python/ag_ui_agentspec/__init__.py",
+          "line": 1,
+          "end_line": 5,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/agent-spec/python/tests/conftest.py",
+          "line": 1,
+          "end_line": 5,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/agno/python/examples/server/api/agentic_chat.py",
+      "line": 1,
+      "end_line": 4,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/agno/python/examples/server/api/agentic_chat.py:1-4: TPX003 same explanation in 2 places: 15-ag-ui/integrations/agno/python/examples/server/api/backend_tool_rendering.py:1-4 (weakest 15-ag-ui/integrations/agno/python/examples/server/api/agentic_chat.py:1-4 ~ 15-ag-ui/integrations/agno/python/examples/server/api/backend_tool_rendering.py:1-4, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/agno/python/examples/server/api/agentic_chat.py",
+          "line": 1,
+          "end_line": 4,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/agno/python/examples/server/api/backend_tool_rendering.py",
+          "line": 1,
+          "end_line": 4,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/agno/python/examples/server/api/agentic_chat.py",
+          "line": 1,
+          "end_line": 4,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/agno/python/examples/server/api/backend_tool_rendering.py",
+          "line": 1,
+          "end_line": 4,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/aws-strands/python/examples/server/__init__.py",
+      "line": 43,
+      "end_line": 47,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/aws-strands/python/examples/server/__init__.py:43-47: TPX003 same explanation in 3 places: 15-ag-ui/integrations/claude-agent-sdk/python/examples/server.py:23-26, 15-ag-ui/integrations/langroid/python/examples/server/__main__.py:15-18 (weakest 15-ag-ui/integrations/aws-strands/python/examples/server/__init__.py:43-47 ~ 15-ag-ui/integrations/claude-agent-sdk/python/examples/server.py:23-26, similarity 0.955)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/__init__.py",
+          "line": 43,
+          "end_line": 47,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/claude-agent-sdk/python/examples/server.py",
+          "line": 23,
+          "end_line": 26,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/langroid/python/examples/server/__main__.py",
+          "line": 15,
+          "end_line": 18,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/__init__.py",
+          "line": 43,
+          "end_line": 47,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/claude-agent-sdk/python/examples/server.py",
+          "line": 23,
+          "end_line": 26,
+          "prose_kind": "comment"
+        },
+        "similarity": 0.9545454545454546
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_dynamic_schema.py",
+      "line": 23,
+      "end_line": 25,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_dynamic_schema.py:23-25: TPX003 same explanation in 2 places: 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/_a2ui_subagent.py:22-24 (weakest 15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_dynamic_schema.py:23-25 ~ 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/_a2ui_subagent.py:22-24, similarity 0.815)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_dynamic_schema.py",
+          "line": 23,
+          "end_line": 25,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/_a2ui_subagent.py",
+          "line": 22,
+          "end_line": 24,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_dynamic_schema.py",
+          "line": 23,
+          "end_line": 25,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/_a2ui_subagent.py",
+          "line": 22,
+          "end_line": 24,
+          "prose_kind": "comment"
+        },
+        "similarity": 0.8148148148148148
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_dynamic_schema.py",
+      "line": 67,
+      "end_line": 69,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_dynamic_schema.py:67-69: TPX003 same explanation in 3 places: 15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py:134-136, 15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_recovery.py:57-59 (weakest 15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_dynamic_schema.py:67-69 ~ 15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py:134-136, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_dynamic_schema.py",
+          "line": 67,
+          "end_line": 69,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 134,
+          "end_line": 136,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_recovery.py",
+          "line": 57,
+          "end_line": 59,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_dynamic_schema.py",
+          "line": 67,
+          "end_line": 69,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/a2ui_fixed_schema.py",
+          "line": 134,
+          "end_line": 136,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/shared_state.py",
+      "line": 67,
+      "end_line": 72,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/aws-strands/python/examples/server/api/shared_state.py:67-72: TPX003 same explanation in 2 places: 15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py:100-103 (weakest 15-ag-ui/integrations/aws-strands/python/examples/server/api/shared_state.py:67-72 ~ 15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py:100-103, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/shared_state.py",
+          "line": 67,
+          "end_line": 72,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py",
+          "line": 100,
+          "end_line": 103,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/aws-strands/python/examples/server/api/shared_state.py",
+          "line": 67,
+          "end_line": 72,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py",
+          "line": 100,
+          "end_line": 103,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py",
+      "line": 1,
+      "end_line": 24,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py:1-24: TPX002 docstring is 216 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 216,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py",
+      "line": 245,
+      "end_line": 268,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py:245-268: TPX002 docstring is 256 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 256,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py",
+      "line": 660,
+      "end_line": 661,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py:660-661: TPX003 same explanation in 2 places: 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/a2ui_tool.py:663-664 (weakest 15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py:660-661 ~ 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/a2ui_tool.py:663-664, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py",
+          "line": 660,
+          "end_line": 661,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/a2ui_tool.py",
+          "line": 663,
+          "end_line": 664,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py",
+          "line": 660,
+          "end_line": 661,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/a2ui_tool.py",
+          "line": 663,
+          "end_line": 664,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py",
+      "line": 692,
+      "end_line": 720,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/aws-strands/python/src/ag_ui_strands/a2ui_tool.py:692-720: TPX002 docstring is 247 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 247,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/adapter.py",
+      "line": 166,
+      "end_line": 187,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/adapter.py:166-187: TPX002 docstring is 226 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 226,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/adapter.py",
+      "line": 232,
+      "end_line": 248,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/adapter.py:232-248: TPX001 comment is 183 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 183,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/adapter.py",
+      "line": 281,
+      "end_line": 298,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/adapter.py:281-298: TPX001 comment is 165 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 165,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/handlers.py",
+      "line": 247,
+      "end_line": 248,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/handlers.py:247-248: TPX003 same explanation in 2 places: 15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/utils.py:456-457 (weakest 15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/handlers.py:247-248 ~ 15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/utils.py:456-457, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/handlers.py",
+          "line": 247,
+          "end_line": 248,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/utils.py",
+          "line": 456,
+          "end_line": 457,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/handlers.py",
+          "line": 247,
+          "end_line": 248,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/claude-agent-sdk/python/ag_ui_claude_sdk/utils.py",
+          "line": 456,
+          "end_line": 457,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/claude-agent-sdk/python/tests/test_concurrency_integration.py",
+      "line": 1,
+      "end_line": 30,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/claude-agent-sdk/python/tests/test_concurrency_integration.py:1-30: TPX002 docstring is 244 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 244,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/claude-agent-sdk/python/tests/test_serialize_and_robustness.py",
+      "line": 172,
+      "end_line": 187,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/claude-agent-sdk/python/tests/test_serialize_and_robustness.py:172-187: TPX001 comment is 172 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 172,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/claude-agent-sdk/python/tests/test_serialize_and_robustness.py",
+      "line": 339,
+      "end_line": 362,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/claude-agent-sdk/python/tests/test_serialize_and_robustness.py:339-362: TPX001 comment is 210 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 210,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/claude-managed-agents/python/ag_ui_claude_managed_agents/agent.py",
+      "line": 292,
+      "end_line": 296,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/claude-managed-agents/python/ag_ui_claude_managed_agents/agent.py:292-296: TPX003 same explanation in 2 places: 15-ag-ui/integrations/claude-managed-agents/python/ag_ui_claude_managed_agents/turn.py:214-218 (weakest 15-ag-ui/integrations/claude-managed-agents/python/ag_ui_claude_managed_agents/agent.py:292-296 ~ 15-ag-ui/integrations/claude-managed-agents/python/ag_ui_claude_managed_agents/turn.py:214-218, similarity 0.778)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/claude-managed-agents/python/ag_ui_claude_managed_agents/agent.py",
+          "line": 292,
+          "end_line": 296,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/claude-managed-agents/python/ag_ui_claude_managed_agents/turn.py",
+          "line": 214,
+          "end_line": 218,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/claude-managed-agents/python/ag_ui_claude_managed_agents/agent.py",
+          "line": 292,
+          "end_line": 296,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/claude-managed-agents/python/ag_ui_claude_managed_agents/turn.py",
+          "line": 214,
+          "end_line": 218,
+          "prose_kind": "docstring"
+        },
+        "similarity": 0.7777777777777778
+      }
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/_capabilities.py",
+      "line": 718,
+      "end_line": 735,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/_capabilities.py:718-735: TPX001 comment is 153 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 153,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/_capabilities.py",
+      "line": 887,
+      "end_line": 925,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/_capabilities.py:887-925: TPX002 docstring is 254 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 254,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/_copyutil.py",
+      "line": 126,
+      "end_line": 163,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/_copyutil.py:126-163: TPX002 docstring is 326 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 326,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/_frames.py",
+      "line": 1,
+      "end_line": 69,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/_frames.py:1-69: TPX002 docstring is 655 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 655,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/a2ui_tool.py",
+      "line": 1,
+      "end_line": 27,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/a2ui_tool.py:1-27: TPX002 docstring is 251 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 251,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/attribution.py",
+      "line": 1,
+      "end_line": 43,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/attribution.py:1-43: TPX002 docstring is 338 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 338,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/crews.py",
+      "line": 272,
+      "end_line": 297,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/crews.py:272-297: TPX002 docstring is 217 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 217,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+      "line": 397,
+      "end_line": 431,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:397-431: TPX002 docstring is 278 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 278,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+      "line": 526,
+      "end_line": 532,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:526-532: TPX003 same explanation in 2 places: 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:596-601 (weakest 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:526-532 ~ 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:596-601, similarity 0.828)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+          "line": 526,
+          "end_line": 532,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+          "line": 596,
+          "end_line": 601,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+          "line": 526,
+          "end_line": 532,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+          "line": 596,
+          "end_line": 601,
+          "prose_kind": "comment"
+        },
+        "similarity": 0.8275862068965517
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+      "line": 741,
+      "end_line": 778,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:741-778: TPX002 docstring is 333 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 333,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+      "line": 1387,
+      "end_line": 1405,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:1387-1405: TPX001 comment is 166 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 166,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+      "line": 1452,
+      "end_line": 1481,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:1452-1481: TPX002 docstring is 218 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 218,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+      "line": 1894,
+      "end_line": 1918,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:1894-1918: TPX002 docstring is 251 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 251,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+      "line": 1950,
+      "end_line": 1990,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:1950-1990: TPX002 docstring is 337 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 337,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+      "line": 2053,
+      "end_line": 2066,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:2053-2066: TPX001 comment is 156 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 156,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+      "line": 2139,
+      "end_line": 2158,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:2139-2158: TPX001 comment is 189 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 189,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py",
+      "line": 2730,
+      "end_line": 2756,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/endpoint.py:2730-2756: TPX002 docstring is 229 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 229,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/enterprise.py",
+      "line": 64,
+      "end_line": 173,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/enterprise.py:64-173: TPX001 comment is 298 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 298,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/events.py",
+      "line": 24,
+      "end_line": 42,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/events.py:24-42: TPX001 comment is 183 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 183,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_chat.py",
+      "line": 15,
+      "end_line": 17,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_chat.py:15-17: TPX003 same explanation in 6 places: 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py:105-107, 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py:92-94, 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/predictive_state_updates.py:83-85, 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py:157-159, 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/tool_based_generative_ui.py:61-63 (weakest 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_chat.py:15-17 ~ 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py:105-107, similarity 0.920)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_chat.py",
+          "line": 15,
+          "end_line": 17,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+          "line": 105,
+          "end_line": 107,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py",
+          "line": 92,
+          "end_line": 94,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/predictive_state_updates.py",
+          "line": 83,
+          "end_line": 85,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py",
+          "line": 157,
+          "end_line": 159,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/tool_based_generative_ui.py",
+          "line": 61,
+          "end_line": 63,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_chat.py",
+          "line": 15,
+          "end_line": 17,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+          "line": 105,
+          "end_line": 107,
+          "prose_kind": "comment"
+        },
+        "similarity": 0.92
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_chat.py",
+      "line": 36,
+      "end_line": 38,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_chat.py:36-38: TPX003 same explanation in 6 places: 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py:127-129, 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py:114-116, 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/predictive_state_updates.py:105-107, 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py:179-181, 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/tool_based_generative_ui.py:80-82 (weakest 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_chat.py:36-38 ~ 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py:127-129, similarity 0.926)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_chat.py",
+          "line": 36,
+          "end_line": 38,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+          "line": 127,
+          "end_line": 129,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py",
+          "line": 114,
+          "end_line": 116,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/predictive_state_updates.py",
+          "line": 105,
+          "end_line": 107,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py",
+          "line": 179,
+          "end_line": 181,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/tool_based_generative_ui.py",
+          "line": 80,
+          "end_line": 82,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_chat.py",
+          "line": 36,
+          "end_line": 38,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+          "line": 127,
+          "end_line": 129,
+          "prose_kind": "comment"
+        },
+        "similarity": 0.9259259259259259
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+      "line": 19,
+      "end_line": 20,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py:19-20: TPX003 same explanation in 3 places: 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py:14-15, 15-ag-ui/integrations/langgraph/python/examples/agents/agentic_generative_ui/agent.py:29-30 (weakest 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py:19-20 ~ 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py:14-15, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+          "line": 19,
+          "end_line": 20,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py",
+          "line": 14,
+          "end_line": 15,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_generative_ui/agent.py",
+          "line": 29,
+          "end_line": 30,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+          "line": 19,
+          "end_line": 20,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py",
+          "line": 14,
+          "end_line": 15,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+      "line": 59,
+      "end_line": 65,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py:59-65: TPX003 same explanation in 2 places: 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py:54-60 (weakest 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py:59-65 ~ 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py:54-60, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+          "line": 59,
+          "end_line": 65,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py",
+          "line": 54,
+          "end_line": 60,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+          "line": 59,
+          "end_line": 65,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py",
+          "line": 54,
+          "end_line": 60,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+      "line": 77,
+      "end_line": 79,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py:77-79: TPX003 same explanation in 7 places: 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py:72-74, 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/predictive_state_updates.py:56-58, 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py:132-134, 15-ag-ui/integrations/langgraph/python/examples/agents/human_in_the_loop/agent.py:55-57, 15-ag-ui/integrations/langgraph/python/examples/agents/predictive_state_updates/agent.py:41-43, 15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py:116-118 (weakest 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py:77-79 ~ 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py:72-74, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+          "line": 77,
+          "end_line": 79,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py",
+          "line": 72,
+          "end_line": 74,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/predictive_state_updates.py",
+          "line": 56,
+          "end_line": 58,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py",
+          "line": 132,
+          "end_line": 134,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/human_in_the_loop/agent.py",
+          "line": 55,
+          "end_line": 57,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/predictive_state_updates/agent.py",
+          "line": 41,
+          "end_line": 43,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py",
+          "line": 116,
+          "end_line": 118,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/agentic_generative_ui.py",
+          "line": 77,
+          "end_line": 79,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/human_in_the_loop.py",
+          "line": 72,
+          "end_line": 74,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py",
+      "line": 1,
+      "end_line": 3,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py:1-3: TPX003 same explanation in 2 places: 15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py:1-3 (weakest 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py:1-3 ~ 15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py:1-3, similarity 0.800)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        },
+        "similarity": 0.8
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py",
+      "line": 18,
+      "end_line": 20,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py:18-20: TPX003 same explanation in 2 places: 15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py:24-26 (weakest 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py:18-20 ~ 15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py:24-26, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py",
+          "line": 18,
+          "end_line": 20,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py",
+          "line": 24,
+          "end_line": 26,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/examples/shared_state.py",
+          "line": 18,
+          "end_line": 20,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py",
+          "line": 24,
+          "end_line": 26,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/mcp.py",
+      "line": 1,
+      "end_line": 42,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/mcp.py:1-42: TPX002 docstring is 410 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 410,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/utils.py",
+      "line": 64,
+      "end_line": 68,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/utils.py:64-68: TPX003 same explanation in 2 places: 15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/utils.py:263-267 (weakest 15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/utils.py:64-68 ~ 15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/utils.py:263-267, similarity 0.833)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/utils.py",
+          "line": 64,
+          "end_line": 68,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/utils.py",
+          "line": 263,
+          "end_line": 267,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/crew-ai/python/ag_ui_crewai/utils.py",
+          "line": 64,
+          "end_line": 68,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/utils.py",
+          "line": 263,
+          "end_line": 267,
+          "prose_kind": "docstring"
+        },
+        "similarity": 0.8333333333333334
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/tests/test_attribution.py",
+      "line": 1,
+      "end_line": 22,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/tests/test_attribution.py:1-22: TPX002 docstring is 207 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 207,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/tests/test_task_cancellation.py",
+      "line": 1,
+      "end_line": 25,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/tests/test_task_cancellation.py:1-25: TPX002 docstring is 207 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 207,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/crew-ai/python/tests/test_task_cancellation.py",
+      "line": 961,
+      "end_line": 1000,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/crew-ai/python/tests/test_task_cancellation.py:961-1000: TPX002 docstring is 341 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 341,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/a2ui_tool.py",
+      "line": 1,
+      "end_line": 32,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/a2ui_tool.py:1-32: TPX002 docstring is 223 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 223,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/agent.py",
+      "line": 259,
+      "end_line": 261,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/agent.py:259-261: TPX003 same explanation in 2 places: 15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/agent.py:554-556 (weakest 15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/agent.py:259-261 ~ 15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/agent.py:554-556, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/agent.py",
+          "line": 259,
+          "end_line": 261,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/agent.py",
+          "line": 554,
+          "end_line": 556,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/agent.py",
+          "line": 259,
+          "end_line": 261,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/agent.py",
+          "line": 554,
+          "end_line": 556,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX001",
+      "path": "15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/utils.py",
+      "line": 331,
+      "end_line": 346,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/langgraph/python/ag_ui_langgraph/utils.py:331-346: TPX001 comment is 171 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 171,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat/agent.py",
+      "line": 1,
+      "end_line": 3,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat/agent.py:1-3: TPX003 same explanation in 3 places: 15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py:1-3, 15-ag-ui/integrations/langgraph/python/examples/agents/backend_tool_rendering/agent.py:1-3 (weakest 15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat/agent.py:1-3 ~ 15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py:1-3, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat/agent.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/backend_tool_rendering/agent.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat/agent.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat/agent.py",
+      "line": 11,
+      "end_line": 12,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat/agent.py:11-12: TPX003 same explanation in 9 places: 15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py:94-95, 15-ag-ui/integrations/langgraph/python/examples/agents/agentic_generative_ui/agent.py:176-177, 15-ag-ui/integrations/langgraph/python/examples/agents/backend_tool_rendering/agent.py:34-35, 15-ag-ui/integrations/langgraph/python/examples/agents/human_in_the_loop/agent.py:246-247, 15-ag-ui/integrations/langgraph/python/examples/agents/predictive_state_updates/agent.py:161-162, 15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py:276-277, 15-ag-ui/integrations/langgraph/python/examples/agents/subgraphs/agent.py:337-338, 15-ag-ui/integrations/langgraph/python/examples/agents/tool_based_generative_ui/agent.py:68-69 (weakest 15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat/agent.py:11-12 ~ 15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py:94-95, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat/agent.py",
+          "line": 11,
+          "end_line": 12,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py",
+          "line": 94,
+          "end_line": 95,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_generative_ui/agent.py",
+          "line": 176,
+          "end_line": 177,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/backend_tool_rendering/agent.py",
+          "line": 34,
+          "end_line": 35,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/human_in_the_loop/agent.py",
+          "line": 246,
+          "end_line": 247,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/predictive_state_updates/agent.py",
+          "line": 161,
+          "end_line": 162,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/shared_state/agent.py",
+          "line": 276,
+          "end_line": 277,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/subgraphs/agent.py",
+          "line": 337,
+          "end_line": 338,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/tool_based_generative_ui/agent.py",
+          "line": 68,
+          "end_line": 69,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat/agent.py",
+          "line": 11,
+          "end_line": 12,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py",
+          "line": 94,
+          "end_line": 95,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py",
+      "line": 26,
+      "end_line": 35,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py:26-35: TPX003 same explanation in 2 places: 15-ag-ui/integrations/langgraph/python/examples/agents/tool_based_generative_ui/agent.py:24-33 (weakest 15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py:26-35 ~ 15-ag-ui/integrations/langgraph/python/examples/agents/tool_based_generative_ui/agent.py:24-33, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py",
+          "line": 26,
+          "end_line": 35,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/tool_based_generative_ui/agent.py",
+          "line": 24,
+          "end_line": 33,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/agentic_chat_reasoning/agent.py",
+          "line": 26,
+          "end_line": 35,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/langgraph/python/examples/agents/tool_based_generative_ui/agent.py",
+          "line": 24,
+          "end_line": 33,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/langgraph/python/tests/test_oss28_sse_drop_recovery.py",
+      "line": 1,
+      "end_line": 34,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/langgraph/python/tests/test_oss28_sse_drop_recovery.py:1-34: TPX002 docstring is 269 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 269,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "15-ag-ui/integrations/langgraph/python/tests/test_reasoning_canonical_id.py",
+      "line": 1,
+      "end_line": 25,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/langgraph/python/tests/test_reasoning_canonical_id.py:1-25: TPX002 docstring is 207 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 207,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/shared_state.py",
+      "line": 92,
+      "end_line": 99,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/shared_state.py:92-99: TPX003 same explanation in 2 places: 15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/shared_state.py:106-113 (weakest 15-ag-ui/integrations/pydantic-ai/python/examples/server/api/shared_state.py:92-99 ~ 15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/shared_state.py:106-113, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/shared_state.py",
+          "line": 92,
+          "end_line": 99,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/shared_state.py",
+          "line": 106,
+          "end_line": 113,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/shared_state.py",
+          "line": 92,
+          "end_line": 99,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/shared_state.py",
+          "line": 106,
+          "end_line": 113,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/shared_state.py",
+      "line": 108,
+      "end_line": 115,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/shared_state.py:108-115: TPX003 same explanation in 2 places: 15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/shared_state.py:122-129 (weakest 15-ag-ui/integrations/pydantic-ai/python/examples/server/api/shared_state.py:108-115 ~ 15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/shared_state.py:122-129, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/shared_state.py",
+          "line": 108,
+          "end_line": 115,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/shared_state.py",
+          "line": 122,
+          "end_line": 129,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/pydantic-ai/python/examples/server/api/shared_state.py",
+          "line": 108,
+          "end_line": 115,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/shared_state.py",
+          "line": 122,
+          "end_line": 129,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/integrations/server-starter-all-features/python/examples/example_server/agentic_chat.py",
+      "line": 1,
+      "end_line": 3,
+      "prose_kind": "docstring",
+      "message": "15-ag-ui/integrations/server-starter-all-features/python/examples/example_server/agentic_chat.py:1-3: TPX003 same explanation in 2 places: 15-ag-ui/integrations/server-starter-all-features/python/examples/example_server/backend_tool_rendering.py:1-3 (weakest 15-ag-ui/integrations/server-starter-all-features/python/examples/example_server/agentic_chat.py:1-3 ~ 15-ag-ui/integrations/server-starter-all-features/python/examples/example_server/backend_tool_rendering.py:1-3, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/integrations/server-starter-all-features/python/examples/example_server/agentic_chat.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "15-ag-ui/integrations/server-starter-all-features/python/examples/example_server/backend_tool_rendering.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/integrations/server-starter-all-features/python/examples/example_server/agentic_chat.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "15-ag-ui/integrations/server-starter-all-features/python/examples/example_server/backend_tool_rendering.py",
+          "line": 1,
+          "end_line": 3,
+          "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/basic_agent.py",
+      "line": 1,
+      "end_line": 7,
+      "prose_kind": "comment",
+      "message": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/basic_agent.py:1-7: TPX003 same explanation in 3 places: 15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/generative_ui.py:1-7, 15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/shared_state.py:1-7 (weakest 15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/basic_agent.py:1-7 ~ 15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/generative_ui.py:1-7, similarity 1.000)",
+      "locations": [
+        {
+          "path": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/basic_agent.py",
+          "line": 1,
+          "end_line": 7,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/generative_ui.py",
+          "line": 1,
+          "end_line": 7,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/shared_state.py",
+          "line": 1,
+          "end_line": 7,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/basic_agent.py",
+          "line": 1,
+          "end_line": 7,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "15-ag-ui/sdks/community/rust/crates/ag-ui-client/scripts/generative_ui.py",
+          "line": 1,
+          "end_line": 7,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    }
+  ]
+}

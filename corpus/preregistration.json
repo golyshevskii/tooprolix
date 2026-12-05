@@ -192,7 +192,89 @@
       ],
       "is_gate": true,
       "threshold_reading": "main",
-      "repositories": 10
+      "repositories": 10,
+      "runs": {
+        "11-hermes-agent": {
+          "sha256": "6e7403b4d20a06aeb9629639ce8b1d330165f4d78903583b5472f99f7989fac0",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 3658
+        },
+        "12-knowhere": {
+          "sha256": "cc88d7c7da2bee6579cd87553673e6de862f9da58cf5f2b8dc1215f3e00d4ae3",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 624
+        },
+        "13-N.E.K.O": {
+          "sha256": "ca9555812f6cc000d6c0781cdafd058ec879118e1a3f20b026ba3e4e2b6faf4e",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2526
+        },
+        "14-solace-agent-mesh": {
+          "sha256": "e069fa29aa74770332ac6ada1d5397c05b32eb0accf6dfb195b729c489883129",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 973
+        },
+        "15-ag-ui": {
+          "sha256": "f05018c664834901b55cde4afd519339c2b92fc2e546baf61277d287d805cde9",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 441
+        },
+        "16-ReMe": {
+          "sha256": "0522b4a9a799aaec7ea2238f6c52bcb584a5b565154a8953c75a73de2b5a90f2",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 271
+        },
+        "17-agentUniverse": {
+          "sha256": "48c7419b8086046918dfd8164832af2fc39cbe9d8ed222fb9ab4c71d23cc239c",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 1,
+          "excluded": 0,
+          "files_walked": 1758
+        },
+        "18-agno": {
+          "sha256": "5f33385c243466a692b4758c274b3fd3b33153db5332a814f548aa0784dbcd69",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 4295
+        },
+        "19-airweave": {
+          "sha256": "02146087542809187afd72730b3657719bd5771873a451e2702880d67dffbb55",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1522
+        },
+        "20-browser-use": {
+          "sha256": "bbe5a21f759a75c443f73290a0a6d8e76e62c270515c2f4c8563aa7b6ebbb8c6",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 370
+        }
+      }
     }
   }
 }

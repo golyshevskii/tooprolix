@@ -1036,3 +1036,76 @@ the PyPI `macosx_11_0_arm64` wheel. Corpus: near 163, exact 456 -> 459, total 61
 | openai-agents-python | rescored | `src/agents/usage.py:174-177` | 0.881 -> 0.771 |
 
 The changed clusters are not labelled: the protocol labels the draw, not the population.
+
+## 10. Round 2 and the pooled interval gate — RED (2026-12-05)
+
+Pre-registered by `corpus/PREREGISTRATION.md` §8 (amendment 4), pushed as `a93d79b` before any of
+pool entries 11–20 was cloned. Detector `ece8549` for both rounds, binary sha256 `7fb3d70f…`.
+
+### 10.1 Round 1 re-pinned
+
+Re-run at `ece8549`: walk counts identical, 37 of 40 drawn clusters unchanged. Fresh verdicts: N11
+(`memory_example.py:22`, duplicated example file) TP, E31 (`eval_4_target.py:156`, templated summary
+in an eval fixture) FP, N12 (the SPDX cluster, formerly E10, now 144 members and near) FP. N8 (TP)
+and N9 (FP) left the draw. The share stays **11/40 = 0.275**; strict 18/40.
+
+### 10.2 Round 2 runs
+
+| # | repository | `.py` walked | skipped | near | exact |
+|---|---|---|---|---|---|
+| 11 | NousResearch/hermes-agent | 3658 | 0 | 64 | 141 |
+| 12 | Ontos-AI/knowhere | 624 | 0 | 2 | 0 |
+| 13 | Project-N-E-K-O/N.E.K.O | 2526 | 0 | 13 | 66 |
+| 14 | SolaceLabs/solace-agent-mesh | 973 | 0 | 14 | 35 |
+| 15 | ag-ui-protocol/ag-ui | 441 | 0 | 12 | 33 |
+| 16 | agentscope-ai/ReMe | 271 | 0 | 2 | 7 |
+| 17 | agentuniverse-ai/agentUniverse | 1758 | 1 | 27 | 214 |
+| 18 | agno-agi/agno | 4295 | 0 | 186 | 584 |
+| 19 | airweave-ai/airweave | 1522 | 0 | 10 | 38 |
+| 20 | browser-use/browser-use | 370 | 0 | 1 | 20 |
+
+`17` skips one unparseable test module (0.06%). `knowhere` has no exact cluster, so the 30 exact
+come from nine repositories.
+
+### 10.3 Annotation and the disagreements
+
+Claude labelled all 40; codex (`gpt-6.2-astra`, medium) labelled the same 40 blind, without seeing
+these verdicts, and agreed on 34. All six disagreements were Claude FP / codex TP. The owner took
+codex's reading on two (E9: a nameable owner for a byte-identical summary; N2: a base-class contract)
+and kept FP on four (E1, E22, N5, N8). Both readings are in each record (`codex_reading`).
+
+### 10.4 The verdict
+
+| population | round 2 | pooled 80 | 95% Wilson (pooled) | ρ=0.10 | ρ=0.20 |
+|---|---|---|---|---|---|
+| exact | 13/30 = 0.433 | 20/60 = 0.333 | 0.227 – 0.459 | 0.219 – 0.472 | 0.211 – 0.483 |
+| near | 5/10 = 0.500 | 9/20 = 0.450 | 0.258 – 0.658 | 0.258 – 0.658 | 0.258 – 0.658 |
+| **all** | **18/40 = 0.450** | **29/80 = 0.362** | **0.266 – 0.472** | 0.254 – 0.487 | 0.244 – 0.501 |
+
+**`RED: 95% Wilson upper bound 0.472 of FP share 0.362 against the pre-registered threshold 0.400`,
+exit code 1.** It is red under every resolution of the disagreements: codex's reading on all six
+gives 25/80, upper bound 0.421. Strict reading: round 2 24/40, pooled 42/80 = 0.525.
+
+Round 2 alone is red on its point estimate too (0.450). Round 1's 0.275 was the low end.
+
+Per repository (FP/n): hermes-agent 1/5, knowhere 0/1, N.E.K.O 2/5, solace-agent-mesh 3/5, ag-ui
+4/4, ReMe 0/4, agentUniverse 4/4, agno 3/4, airweave 1/4, browser-use 0/4.
+
+### 10.5 The false-positive shapes
+
+| shape | records | count |
+|---|---|---|
+| per-file boilerplate: licence header, author/timestamp header, `alembic init` template | E7, N3, E19–E21, E10–E12 | 8 |
+| self-contained examples (integration examples, cookbook recipes); in E13–E15 the docstring is the LLM tool description | E13–E15, E22, E24, N5, N8 | 7 |
+| templated summary, nothing else surviving | N7, N9 | 2 |
+| per-site import-order guard that already cites its owner | E1 | 1 |
+
+Boilerplate is again the largest class, as in §7.7. Self-contained examples are the second, and they
+dominate the two 4/4 repositories (`ag-ui` integration examples, `agentUniverse` file headers).
+
+### 10.6 What follows
+
+§5.4 applies: the threshold, the constants and the labels stay as they are. The cheapest lever the
+data names is boilerplate: 8 of 18 round-2 FPs and 4 of round 1's 11 are per-file headers or generated
+templates that are byte-identical by design. Fixing that is a separate change, measured on a fresh
+round.

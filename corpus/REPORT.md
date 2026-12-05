@@ -6,8 +6,8 @@
 >
 > * expected per-repository findings of the shipped CLI — `EXPECTED` in `corpus/run_all.sh`, asserted
 >   against `corpus/runs/*.json`;
-> * labelled precision and the held-out false-positive gate (PASS, 0.275 against 0.40) —
->   `corpus/annotations.md` §7, pre-registered in `corpus/PREREGISTRATION.md`;
+> * labelled precision and the held-out false-positive gate (RED since amendment 4: 29/80, upper
+>   bound 0.472 against 0.40) — `corpus/annotations.md` §10, pre-registered in `corpus/PREREGISTRATION.md`;
 > * the current extraction and rule semantics — `docs/rules-and-configuration.md`.
 >
 > "Task N" and "EPIC.md Decisions" refer to the first-release epic, tracked outside this repository.
@@ -642,6 +642,7 @@ of 11 574, sitting exactly at the calibrated boundary. It ranks units; it is not
 
 > **Closed since**, on ten held-out repositories rather than a hand-cleaned one: PASS, FP share
 > 0.275 against a pre-registered 0.40 (`corpus/PREREGISTRATION.md`, `corpus/annotations.md` §7).
+> Red since round 2: 29/80, upper bound 0.472 (§10).
 
 The gate needs a repository whose prose a human has already cleaned by hand — only there can a
 finding be told apart from a false positive. The pinned corpus contains no such repository, so

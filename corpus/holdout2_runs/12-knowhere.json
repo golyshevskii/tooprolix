@@ -1,0 +1,124 @@
+{
+  "schema_version": "2",
+  "complete": true,
+  "skipped": [],
+  "excluded": [],
+  "findings": [
+    {
+      "code": "TPX002",
+      "path": "12-knowhere/apps/api/app/core/exception_handlers.py",
+      "line": 1,
+      "end_line": 48,
+      "prose_kind": "docstring",
+      "message": "12-knowhere/apps/api/app/core/exception_handlers.py:1-48: TPX002 docstring is 212 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 212,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX003",
+      "path": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py",
+      "line": 872,
+      "end_line": 876,
+      "prose_kind": "docstring",
+      "message": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py:872-876: TPX003 same explanation in 4 places: 12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py:960-964, 12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py:982-986, 12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py:1004-1008 (weakest 12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py:872-876 ~ 12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py:960-964, similarity 0.750)",
+      "locations": [
+        {
+          "path": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py",
+          "line": 872,
+          "end_line": 876,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py",
+          "line": 960,
+          "end_line": 964,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py",
+          "line": 982,
+          "end_line": 986,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py",
+          "line": 1004,
+          "end_line": 1008,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py",
+          "line": 872,
+          "end_line": 876,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py",
+          "line": 960,
+          "end_line": 964,
+          "prose_kind": "docstring"
+        },
+        "similarity": 0.75
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py",
+      "line": 916,
+      "end_line": 920,
+      "prose_kind": "docstring",
+      "message": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py:916-920: TPX003 same explanation in 2 places: 12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py:938-942 (weakest 12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py:916-920 ~ 12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py:938-942, similarity 0.750)",
+      "locations": [
+        {
+          "path": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py",
+          "line": 916,
+          "end_line": 920,
+          "prose_kind": "docstring"
+        },
+        {
+          "path": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py",
+          "line": 938,
+          "end_line": 942,
+          "prose_kind": "docstring"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py",
+          "line": 916,
+          "end_line": 920,
+          "prose_kind": "docstring"
+        },
+        "second": {
+          "path": "12-knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py",
+          "line": 938,
+          "end_line": 942,
+          "prose_kind": "docstring"
+        },
+        "similarity": 0.75
+      }
+    },
+    {
+      "code": "TPX002",
+      "path": "12-knowhere/packages/shared-python/shared/core/exceptions/knowhere_exception.py",
+      "line": 1,
+      "end_line": 60,
+      "prose_kind": "docstring",
+      "message": "12-knowhere/packages/shared-python/shared/core/exceptions/knowhere_exception.py:1-60: TPX002 docstring is 268 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 268,
+      "max_volume": 200
+    },
+    {
+      "code": "TPX002",
+      "path": "12-knowhere/packages/shared-python/shared/core/exceptions/knowhere_exception.py",
+      "line": 73,
+      "end_line": 115,
+      "prose_kind": "docstring",
+      "message": "12-knowhere/packages/shared-python/shared/core/exceptions/knowhere_exception.py:73-115: TPX002 docstring is 230 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
+      "words": 230,
+      "max_volume": 200
+    }
+  ]
+}

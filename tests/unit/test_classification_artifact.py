@@ -11,6 +11,7 @@ Run: make test
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from pathlib import Path
 from typing import Any
@@ -597,3 +598,64 @@ class TestTheRunDocumentIsValidatedNotJustOneOfItsKeys:
 
         with pytest.raises(sample_clusters.MalformedRun, match="expected list"):
             sample_clusters.load_runs(runs, "all")
+
+
+HOLDOUT2 = CORPUS / "holdout2_classification.json"
+HOLDOUT2_RUNS = CORPUS / "holdout2_runs"
+
+
+class TestTheRoundTwoGateResultIsPinned:
+    """Every number `corpus/annotations.md` §10 publishes."""
+
+    def test_the_profile_is_frozen_as_an_upper_bound_gate_pooled_with_round_one(self) -> None:
+        profile = classification.load_preregistration(PREREGISTRATION).profile("holdout2")
+
+        assert (profile.is_gate, profile.threshold, profile.criterion) == (True, 0.40, "wilson_upper")
+        assert profile.pool_with is not None
+        assert (profile.pool_with.profile, profile.pool_with.runs.name) == ("holdout", "holdout_runs")
+
+    def test_round_two_verifies_against_its_pre_registered_runs(self) -> None:
+        profile = classification.load_preregistration(PREREGISTRATION).profile("holdout2")
+
+        classification.verify(classification.load(HOLDOUT2), HOLDOUT2_RUNS, profile)
+
+    @pytest.mark.parametrize(("population", "false_positives", "total"), [("exact", 13, 30), ("near", 5, 10)])
+    def test_the_round_two_rates(self, population: str, false_positives: int, total: int) -> None:
+        artifact = classification.load(HOLDOUT2)
+
+        assert (artifact.false_positive_count(population), artifact.denominator(population)) == (false_positives, total)
+
+    def test_the_pooled_gate_is_red_on_its_upper_bound(self) -> None:
+        pooled = classification.pool(classification.load(HOLDOUT2), classification.load(HOLDOUT))
+        profile = classification.load_preregistration(PREREGISTRATION).profile("holdout2")
+
+        passed, explanation = classification.gate(pooled, profile)
+
+        assert (pooled.false_positive_count("all"), pooled.denominator("all")) == (29, 80)
+        assert not passed
+        assert "upper bound 0.472" in explanation
+
+    def test_it_is_red_even_on_the_codex_reading_of_every_record(self) -> None:
+        """The disagreements the owner settled cannot be what turned the gate red."""
+        round_two = classification.load(HOLDOUT2)
+        codex = dataclasses.replace(
+            round_two,
+            records=tuple(
+                dataclasses.replace(record, classification=record.attributes["codex_reading"])
+                for record in round_two.records
+            ),
+        )
+        pooled = classification.pool(codex, classification.load(HOLDOUT))
+
+        passed, explanation = classification.gate(
+            pooled, classification.load_preregistration(PREREGISTRATION).profile("holdout2")
+        )
+
+        assert (pooled.false_positive_count("all"), pooled.denominator("all")) == (25, 80)
+        assert not passed, explanation
+
+    def test_the_command_line_exits_one_on_the_red_pooled_gate(self, capsys: pytest.CaptureFixture[str]) -> None:
+        code = classification.main(["--artifact", str(HOLDOUT2), "--runs", str(HOLDOUT2_RUNS), "--profile", "holdout2"])
+
+        assert code == 1
+        assert "pooled with profile 'holdout'" in capsys.readouterr().out
