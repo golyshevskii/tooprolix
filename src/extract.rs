@@ -3,21 +3,17 @@
 //! [`crate::detect::duplicate`] and [`crate::detect::volume`] consume blocks; extraction compares
 //! nothing.
 //!
-//! * **Sources** — a path with extension `py`, case-insensitive. Anything else is
-//!   [`Error::UnsupportedSource`], not an empty result. All constants were measured on `.py` only.
-//! * **Docstrings** — a string literal as the first statement of a module, class or function body
-//!   (ruff's rule). The whole statement tree is walked, so nested `def`s are reached.
-//! * **Comments** — read from the token stream. Own-line comments glue into one block across any
-//!   gap with no content: blank or whitespace-only lines and a lone `\` line join. Code, a trailing
-//!   comment or an excluded comment ends the run. A trailing comment (`x = 1  # why`) is its own
-//!   one-line block, unless it is another tool's directive (`# pragma: no cover`, `# fmt: skip`).
-//! * **Excluded** — a `#!` shebang on line 1 (by line, so a BOM cannot hide it), an encoding cookie
-//!   on lines 1–2, `# noqa…`, `# type: …`, and the opt-out marker line, decided by
-//!   [`crate::rules::is_marker`]. The suppressed block starts below the marker.
-//! * **Normalisation** — [`normalize`], the same rule the thresholds were measured with
-//!   (`corpus/measure.py::normalise`).
-//! * **Duplicate candidates** — [`MIN_BLOCK_LINES`] and [`MIN_BLOCK_WORDS`], both; applied by
-//!   [`crate::detect::duplicate`]. Smaller blocks are kept for volume.
+//! * **Sources** — `.py`, case-insensitive; anything else is [`Error::UnsupportedSource`].
+//! * **Docstrings** — a string literal first in a module, class or function body, nested `def`s
+//!   included.
+//! * **Comments** — own-line comments glue across blank lines and a lone `\` join; code, a
+//!   trailing or an excluded comment ends the run. A trailing comment is its own block unless it
+//!   is another tool's directive (`# fmt: skip`).
+//! * **Excluded** — a line-1 shebang, an encoding cookie on lines 1–2, `# noqa…`, `# type: …`, and
+//!   the opt-out marker ([`crate::rules::is_marker`]).
+//! * **Normalisation** — [`normalize`], as `corpus/measure.py::normalise` measured it.
+//! * **Duplicate candidates** — [`MIN_BLOCK_LINES`] and [`MIN_BLOCK_WORDS`]; smaller blocks are
+//!   kept for volume.
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -318,20 +314,11 @@ const SPHINX_FIELDS_WITHOUT_ARGUMENT: [&str; 6] =
 /// The block with its API-reference scaffolding removed, [`normalize`]d — what `TPX003` compares.
 ///
 /// A parameter table repeated across `post`/`put` cannot be merged, so it is not compared.
-/// Removed, and nothing else:
-///
-/// * **Google** — a line exactly in `GOOGLE_SECTIONS`, plus following blank or deeper lines;
-/// * **NumPy-style** — a `NUMPY_SECTIONS` name underlined by dashes of the same length and
-///   indentation, plus its body up to the next underlined header or a shallower line;
-/// * **Sphinx / reST** — a line opening `:name:` or `:name arg:` with `name` in `SPHINX_FIELDS`,
-///   plus deeper continuation lines;
-/// * **examples** — a closed ```` ``` ```` fence and a doctest's `>>>`/`...` input. Doctest output
-///   stays narrative.
-///
-/// Anything unrecognised or malformed stays narrative, so a parser gap can only keep a finding.
-/// Comment runs are narrative in full (`# Args:` is not `Args:`).
-///
-/// Known ceiling: an un-underlined paragraph at a `NumPy` section's indentation is removed with it.
+/// Removed: Google `GOOGLE_SECTIONS` blocks, underlined `NUMPY_SECTIONS` blocks, Sphinx
+/// `SPHINX_FIELDS` lines with their continuations, closed ```` ``` ```` fences and doctest input.
+/// Anything unrecognised stays narrative, so a parser gap can only keep a finding; comment runs
+/// are narrative in full. Known ceiling: an un-underlined paragraph at a `NumPy` section's
+/// indentation is removed with it.
 ///
 /// # Examples
 ///

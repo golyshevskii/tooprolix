@@ -1,22 +1,16 @@
 //! Duplicate prose detection: the same rationale written in several places.
 //!
 //! A finding is a **cluster**: a connected component of the similarity graph, whose edges are
-//! "identical narrative" and "Jaccard `>=` [`SIMILARITY_THRESHOLD`]". One rationale copied to
-//! three places is one problem with three addresses; a licence header in 2 000 files is one
-//! finding, not 1 999 000 pairs.
+//! "identical narrative" and "Jaccard `>=` [`SIMILARITY_THRESHOLD`]". A licence header in 2 000
+//! files is one finding, not 1 999 000 pairs.
 //!
-//! Pairs are never stored: candidates stream one left block at a time and edges go straight into a
-//! union-find. `n` near-identical blocks are still compared `C(n, 2)` times.
+//! Pairs are never stored: edges go straight into one union-find. Identical narratives are joined
+//! arithmetically (`exact_groups`); the rest are paired through an inverted index of each block's
+//! rarest shingles (`for_each_candidate_pair`) and scored with `jaccard`.
 //!
 //! Text is compared through [`crate::extract::ProseBlock::narrative`] only, which drops API
-//! reference scaffolding ([`crate::extract::narrative`] says why). [`duplicates`] applies
-//! [`crate::extract::ProseBlock::is_large_enough`] to the whole block first, so a block can pass
-//! that floor and still have no narrative to compare.
-//!
-//! Identical narratives are connected arithmetically (`exact_groups`); the rest are paired through
-//! an inverted index of each block's rarest shingles (`for_each_candidate_pair`) and scored with
-//! `jaccard`. Both feed one
-//! union-find, so an exact group and its near duplicate are one cluster.
+//! reference scaffolding. [`duplicates`] applies [`crate::extract::ProseBlock::is_large_enough`]
+//! to the whole block first, so a block can pass that floor and still have no narrative.
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -331,8 +325,7 @@ impl Components {
 
 /// Every group of blocks that says the same thing, sorted.
 ///
-/// `blocks` is what [`crate::extract::extract`] produced. Blocks failing
-/// [`crate::extract::ProseBlock::is_large_enough`] are dropped first and cost no comparisons.
+/// Blocks failing [`crate::extract::ProseBlock::is_large_enough`] are dropped first.
 ///
 /// # Examples
 ///
@@ -342,8 +335,7 @@ impl Components {
 /// use tooprolix::detect::duplicate::duplicates;
 /// use tooprolix::extract::extract;
 ///
-/// // Keep each Python source on ONE line: rustdoc strips a leading `# ` as a hidden line, which
-/// // would silently turn a Python comment into a Python statement.
+/// // One line per Python source: rustdoc would hide a line starting with `# `.
 /// let left = "# The retry budget here is small, and that matters:\n# the upstream throttles us.\n";
 /// let right = "#   The retry budget here is small,\n#   and that matters: the\n#   upstream throttles us.\n";
 ///

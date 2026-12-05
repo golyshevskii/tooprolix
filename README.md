@@ -75,10 +75,11 @@ Several codes, blanket suppression, and repository-wide config live in
 ## Validation
 
 Every threshold is read off six pinned real repositories — agent frameworks and mature libraries —
-rather than chosen by taste. The false-positive rate was then measured on ten held-out repositories
-that took no part in calibration: 11 of 40 sampled `TPX003` clusters, 0.275 against a
-pre-registered 0.40 ([`corpus/annotations.md`](corpus/annotations.md) §7, including the stricter
-reading that would fail). Critical guards are mutation-proved: a test that stays green when its
+rather than chosen by taste. The false-positive rate was then measured on twenty held-out
+repositories that took no part in calibration: 29 of 80 sampled `TPX003` clusters, 0.362 with a 95%
+upper bound of 0.472. That fails the pre-registered gate (upper bound at most 0.40); most false
+positives are per-file boilerplate and self-contained examples
+([`corpus/annotations.md`](corpus/annotations.md) §10). Critical guards are mutation-proved: a test that stays green when its
 guarantee is broken is deleted, not kept for the count.
 
 ## Why tooprolix

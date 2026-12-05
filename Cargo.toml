@@ -5,42 +5,20 @@ edition = "2024"
 description = "Deterministic linter for overlong and duplicated prose in Python comments and docstrings."
 license = "MIT"
 repository = "https://github.com/golyshevskii/tooprolix"
-# Keeps the measurement corpus OUT OF THE PACKAGE — not out of the repository, where
-# `corpus/holdout_runs/` is the evidence the anti-false-positive gate stands on.
-#
-# `git_only = true` in release-plz.toml runs `cargo package` on every release to verify the
-# tarball, so these bytes are built and walked each time. Measured on `912a066` before this line:
-# `cargo package --list` -> **135 files, 67 of them under `corpus/`**, and in the tarball
-# `corpus/` weighed **2634.0 KiB** against `src/` at **544.3 KiB**. The measurement data was five
-# times the size of the thing the package exists for.
-#
-# Nothing in the build path reads it: `build.rs` touches git and `SOURCE_DATE_EPOCH` only, and the
-# single consumer of `corpus/` is `tests/volume_corpus.rs`, which is `#[ignore]`d because it needs
-# `corpus/checkouts/` on disk — a directory that is gitignored and was never in the tarball to
-# begin with. Verified rather than assumed: `cargo package` still passes its verification build
-# with this line, and a wheel still builds from the resulting sdist.
+# Keeps `corpus/` out of the package, not the repository: `cargo package` runs on every release
+# (`git_only = true`) and the corpus was five times the size of `src/`. Nothing in the build reads it.
 exclude = ["corpus/"]
 # Equals the ruff crates' floor and the rust-toolchain.toml pin, so CI compiles exactly this MSRV.
 # Lowering it needs a `cargo check` job on the new floor.
 rust-version = "1.98"
-# DO NOT ADD `publish = false` HERE. It looks like the obvious way to say "not published yet", and it
-# silently switches release-plz OFF completely — no version bump, no CHANGELOG.md, no tag, no GitHub
-# release. Measured with release-plz 0.3.160: with the key present, `release-plz update` exits 0 and
-# produces an EMPTY diff, stopping at `DEBUG version groups: {}`; with the key removed and nothing
-# else changed, the same command proceeds to "downloading packages from cargo registry crates.io" and
-# computes a version. A `[[package]] release = true` override in release-plz.toml does NOT rescue it.
-# (The release-plz docs do not mention this interaction — it was found by running it.)
-#
-# Registry publishing is instead disabled where it can be disabled without that side effect:
-# `publish = false` under `[workspace]` in release-plz.toml. `cargo publish` is never invoked by our
-# workflows. `package-python-distribution-and-publish-0-1-0` owns turning publishing on.
+# DO NOT ADD `publish = false` HERE: it silently turns release-plz off (no bump, changelog, tag or
+# release), and `[[package]] release = true` does not undo it. Publishing is disabled by
+# `[workspace] publish = false` in release-plz.toml instead; see CONTRIBUTING.md.
 
 [lib]
 name = "tooprolix"
-# `rlib` alone: the wheel carries the native executable (`[tool.maturin] bindings = "bin"` in
-# pyproject.toml), so nothing loads this crate as a shared object. `rlib` STAYS and is not optional:
-# every `tests/*.rs` integration target links the crate through it, and with `cdylib` alone —
-# maturin's default — they cannot.
+# `rlib` only: the wheel ships the binary (`bindings = "bin"`), and `tests/*.rs` link the crate
+# through `rlib`, which `cdylib` alone would break.
 crate-type = ["rlib"]
 
 [dependencies]
@@ -49,112 +27,49 @@ thiserror = "2.0.0"
 # `ruff_python_ast` is direct because the parser uses its types without re-exporting them.
 ruff_python_ast = "=0.0.23"
 ruff_python_parser = "=0.0.23"
-# The three below are added by `implement-prose-block-extraction`. All three were ALREADY in
-# Cargo.lock as transitive dependencies of the parser (verified: `[[package]] ruff_python_parser`
-# lists all three), so naming them directly adds no new compiled code and no resolution churn under
-# `--locked` — only an entry in this crate's own dependency list.
-#
-# Each one is here for a named reason; none is speculative:
-#   * `ruff_source_file` — `LineIndex::from_source_text` + `line_index(offset).get()` is the only way
-#     to turn a `TextSize` byte offset into the 1-based physical line number `ProseBlock` reports.
-#   * `ruff_text_size`   — the `Ranged` trait, i.e. `token.range()` / `.start()` / `.end()`.
-#     `ruff_python_ast` `use`s it without re-exporting it, exactly like the AST/parser pair above.
-#   * `ruff_python_trivia` — ONE function: `has_leading_content(offset, source)`
-#     (`src/whitespace.rs:60`), which is how `extract::comment_blocks` tells a trailing comment from
-#     an own-line one. That distinction is load-bearing for the glue rule, and this is the same
-#     function ruff itself uses for it. It is NOT here because "comments live in trivia" — they do
-#     not; comments are in the parsed token stream (`TokenKind::Comment`), which is where we read
-#     them from, exactly as ruff does in `crates/ruff_python_index/src/indexer.rs:72`.
+# Already in Cargo.lock under the parser, so naming them adds no compiled code:
+#   * `ruff_source_file` — byte offset to 1-based line number.
+#   * `ruff_text_size` — the `Ranged` trait (`token.range()`), not re-exported by the AST crate.
+#   * `ruff_python_trivia` — `has_leading_content`, which tells a trailing comment from an own-line
+#     one, as ruff does.
 ruff_python_trivia = "=0.0.23"
 ruff_source_file = "=0.0.23"
 ruff_text_size = "=0.0.23"
-# The four below are added by `build-cli-with-exit-contract-and-rule-codes`, which is the first task
-# that has a filesystem, a configuration file and a machine-readable output. Each is here for a named
-# reason, and each one is real cost: none of them was in Cargo.lock before, and `--locked` is on
-# every gate.
-#
-#   * `ignore` — the directory walk behind AC5. It is ruff's own choice
-#     (`crates/ruff_workspace/src/resolver.rs:485`) and it is the whole of `.gitignore`,
-#     `.git/info/exclude` and the global gitignore, which is several hundred lines of matching we
-#     would otherwise own. **Its default is not to follow symlinks and that default is load-bearing**:
-#     measured 2026-07-25, following them takes pydantic from 343 findings to 559 because
-#     `tests/pydantic_core` is a symlink back into the tree. Do not call `follow_links(true)`.
-#   * `toml` — `[tool.tooprolix]` lives in `pyproject.toml` and hand-rolling a TOML reader is not an
-#     option. `default-features = false` with `parse` and `serde` — the `display` half only WRITES
-#     TOML and we only ever read it. `serde` is not optional: `toml::Table` and `toml::Value` live
-#     behind that feature themselves (verified in `toml-1.1.3/src/lib.rs:178-193`), and it costs
-#     `serde_spanned` on top of the `serde` this crate already needs for JSON. The table is then
-#     read key by key rather than deserialised into a struct, because an unknown key has to be an
-#     *error* and `#[serde(deny_unknown_fields)]` would still not say *which* key.
-#   * `serde` + `serde_json` — the JSON schema is a fixed Rust type, which is the point: the shape is
-#     `src/finding.rs` and a change to it is a change to a `#[derive(Serialize)]`, not to a format
-#     string somewhere in a renderer.
-#
-# **Argument parsing is NOT a dependency.** The whole grammar is `tooprolix check <path>...
-# [--format text|json]` plus three discovery flags; `clap` would be a large tree, a derive macro and
-# a second source of truth for the help text, for one repeated positional and one option parsed by
-# the short loop in `cli::parse`.
+# CLI dependencies:
+#   * `ignore` — the directory walk and gitignore handling, as in ruff. Its default of not following
+#     symlinks is load-bearing: pydantic's `tests/pydantic_core` links back into the tree (343 -> 559
+#     findings). Do not call `follow_links(true)`.
+#   * `toml` — read-only, hence no `display`; `serde` is required for `toml::Table`. The table is read
+#     key by key so an unknown key is an error that names the key.
+#   * `serde` + `serde_json` — the JSON schema is the `#[derive(Serialize)]` types in `src/finding.rs`.
+# No `clap`: the grammar is small enough for the loop in `cli::parse`, with one source of help text.
 ignore = "0.4.31"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 toml = { version = "1.1.3", default-features = false, features = ["parse", "serde"] }
 
 [dev-dependencies]
-# Snapshot tests for the extractor (rust-skills `test-snapshot-testing`); snapshots live in
-# `src/snapshots/`. Resolved to 1.48.0 in the committed Cargo.lock — match `cargo install
-# cargo-insta` to that version, it is a local developer tool and not a repository dependency.
-# No `features = ["json", "yaml"]`: `assert_debug_snapshot!` needs neither, and they would only add
-# churn to Cargo.lock under `--locked`. The CI gate that makes these snapshots meaningful is
-# `INSTA_UPDATE: "no"` on the `cargo-test` job.
+# Extractor snapshots in `src/snapshots/`; CI sets `INSTA_UPDATE: "no"` so they cannot self-update.
+# Match a local `cargo install cargo-insta` to the version in Cargo.lock.
 insta = "1.35.1"
 
 [lints.rust]
 unsafe_code = "deny"
-# doc-all-public: with `-D warnings` in the clippy gate this makes an undocumented public item a
-# build failure rather than a code-review nit.
+# With `-D warnings` in clippy, an undocumented public item fails the build.
 missing_docs = "warn"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
-# err-no-unwrap-prod: `unwrap()` panics with no context. Tests use `expect("...")` instead, which
-# names the invariant. Deliberately NOT denying `expect_used` — a panic in a test with a message is
-# the documented-in-rust-skills exception, and denying it would only buy a wall of `#[allow]`.
+# `unwrap()` panics without context; tests use `expect("...")`, so `expect_used` stays allowed.
 unwrap_used = "deny"
 
-# Measured, not copied. A/B on this machine (2026-07-31, aarch64-apple-darwin, release binary), with
-# `corpus/bench.py` over all six pinned checkouts and 100 runs of `--version` for startup:
+# Measured, not copied (2026-07-31, interleaved A/B over `corpus/bench.py`): this profile cuts the
+# binary 26.7% (`strip`, then `lto`/`codegen-units` for 14% more); no runtime effect survives.
 #
-#   | config                                | binary    | startup | corpus medians          |
-#   |---------------------------------------|-----------|---------|-------------------------|
-#   | A no `[profile.release]`               | 4 088 720 | 13.40ms | 26 / 183 / 224 / 252 / 390 / 301 ms |
-#   | B `strip = true` (ruff's line)         | 3 490 608 | 11.33ms | 28 / 215 / 244 / 270 / 399 / 298 ms |
-#   | C this profile                         | 2 999 088 | 12.41ms | 26 / 203 / 232 / 290 / 404 / 291 ms |
-#
-# **The only effect that survives measurement is size: −26.7% against baseline.** The runtime
-# columns look like a regression on `crewAI` in that table (252 -> 290 ms, and the min/max did not
-# even overlap) and it is NOT one — the three configs were built and timed in sequence, so the table
-# is measuring drift as much as code. Re-run interleaved, 15 samples per config round-robin on the
-# same root, the ranking inverts: C 303.8 ms, A 315.4 ms, B 321.9 ms, all three spreads overlapping.
-# Sequential A/B on a laptop is how a 15% "regression" gets published; the interleaved run is the
-# number this decision rests on. Startup is process spawn, not the profile: ~2 ms of variation
-# between configs is larger than any difference between them.
-#
-# So `strip` is taken for the wheel size, `lto`/`codegen-units` for the further 14% on top of it,
-# and no runtime claim is made in either direction.
-#
-# `panic = "abort"` IS FORBIDDEN HERE, and it is the one knob this measurement may not reach for.
-# The deliverable is the 0/1/2 exit contract; abort is `SIGABRT`, which is not a number, does not
-# run destructors, and drops whatever `cli::emit`'s `BufWriter` was holding. It is not left to this
-# comment: `tests/cli.rs::no_cargo_profile_aborts_on_panic` scans every `[profile…]` table in this
-# file, so the key cannot be smuggled into `[profile.bench]` either — and
-# `tests/cli.rs::a_panic_in_a_release_build_stays_a_code_and_keeps_its_output` runs a binary
-# compiled under THIS profile and watches it die, because "no `panic` key" is only a guarantee if
-# the default is `unwind` and the manifest check has to trust that. Measured, both ways:
-#
-#   | [profile.release]     | exit               | stdout buffered at the panic |
-#   |-----------------------|--------------------|------------------------------|
-#   | as committed          | 101                | survives                     |
-#   | + panic = "abort"     | 134 (SIGABRT)      | LOST                         |
+# `panic = "abort"` IS FORBIDDEN in any profile: abort exits 134 (SIGABRT) instead of the 0/1/2
+# contract and loses `cli::emit`'s buffered stdout. Enforced by
+# `tests/cli.rs::no_cargo_profile_aborts_on_panic` and
+# `a_panic_in_a_release_build_stays_a_code_and_keeps_its_output`.
 [profile.release]
 lto = "fat"
 codegen-units = 1

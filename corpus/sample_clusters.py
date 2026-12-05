@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, get_args
 
-#: The three populations of `TPX003` clusters, by the only operational signal there is.
+#: The three populations of duplicate clusters, by the only operational signal there is.
 Population = Literal["near", "exact", "all"]
 
 #: Valid `--population` values, derived from the type so the two cannot drift apart.

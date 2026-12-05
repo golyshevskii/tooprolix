@@ -1,24 +1,18 @@
 //! The finding as the user and the machine see it: an owned type, and the JSON schema is its shape.
 //!
-//! The detectors' types borrow their blocks, so they cannot outlive the source and would inline
-//! the prose once per cluster member. A finding carries addresses and numbers, never prose.
+//! A finding carries addresses and numbers, never prose; the detectors' types borrow their blocks.
 //!
 //! | shape | codes | what it carries |
 //! |---|---|---|
 //! | [`Detail::Duplicate`] | `TPX003` | every member's address, plus the weakest edge and its score |
 //! | [`Detail::Volume`] | `TPX001`, `TPX002` | the measured size and the limit it passed |
 //!
-//! Findings are never deduplicated across rule codes: one block can be both an overrun and a
-//! cluster member.
+//! Findings are never deduplicated across rule codes. Consumer traps:
 //!
-//! Consumer traps:
-//!
-//! * A `TPX003` finding's top-level `prose_kind` is the anchor member's (`locations[0]`), not the
-//!   cluster's; each entry in `locations` carries its own.
-//! * `path` goes through [`std::path::Path::display`], which is lossy for non-UTF-8 names. Known
-//!   limit; the fix would belong in this type.
+//! * A `TPX003` finding's top-level `prose_kind` is the anchor member's (`locations[0]`).
+//! * `path` goes through [`std::path::Path::display`], lossy for non-UTF-8 names.
 //! * [`Weakest`] is the true minimum over the component, not over a spanning tree.
-//! * There is no identical-vs-near provenance flag: different normalised texts can still score 1.0.
+//! * No identical-vs-near flag: different normalised texts can still score 1.0.
 
 use std::fmt;
 

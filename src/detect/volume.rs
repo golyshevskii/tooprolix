@@ -6,32 +6,9 @@
 //! `path/to/file.py:42` is five words. A block of exactly the limit is silent: `max` is the
 //! largest allowed size, as in ruff's `max-complexity`.
 //!
-//! # Defaults
-//!
-//! Chosen by the price of false positives; true positives were never labelled. Ceiling, findings
-//! on a hand-audited repository:
-//!
-//! | `docstring-max-volume` | `TPX002` | `comment-max-volume` | `TPX001` |
-//! |---|---|---|---|
-//! | 150 | 15 | 100 | 6 |
-//! | **200** | **8** | **150** | **2** |
-//! | 250 | 3 | 200 | 1 |
-//! | 300 | 2 | 250 | 1 |
-//!
-//! Floor, findings per corpus repository at the defaults:
-//!
-//! | repository | docstring blocks | `TPX002` | comment blocks | `TPX001` |
-//! |---|---|---|---|---|
-//! | `openai-agents-python` | 867 | 14 | 647 | 2 |
-//! | `crewAI` | 2996 | 21 | 385 | 0 |
-//! | `langgraph` | 1336 | 74 | 792 | 2 |
-//! | `OpenHands` | 2307 | 12 | 1007 | 3 |
-//! | `pydantic` | 919 | 46 | 752 | 1 |
-//! | `requests` | 173 | 3 | 170 | 0 |
-//!
-//! Comments get a lower limit because the population is shorter: at a common 200 words `TPX002`
-//! flags 1.99% of docstrings, `TPX001` 0.076% of comment runs. A repository that finds a default
-//! too loud raises its own limit.
+//! The defaults (200 for docstrings, 150 for comments) were chosen by the price of false positives
+//! on the corpus (tables in `docs/rules-and-configuration.md`); comments are shorter, so
+//! their limit is lower.
 //!
 //! Renderers must name the opt-out marker as the remedy, or splitting a docstring becomes the
 //! cheap way to go green; a block that is also in a `TPX003` cluster yields both findings.

@@ -1,48 +1,16 @@
 #!/usr/bin/env bash
 #
 # Run the shipped CLI over every checkout `corpus/corpus.lock` pins and assert what it found.
+# Raw JSON and stderr land in `corpus/runs/<name>.{json,err}`, the sole source of REPORT.md §7.
 #
-# The raw JSON lands in `corpus/runs/<name>.json` and the stderr in `corpus/runs/<name>.err`.
-# Those files are the evidence for AC1/AC2/AC4; every number in `corpus/REPORT.md` §7 is read
-# out of them and nowhere else.
+# It asserts instead of recording because a silently lost repository looks like a clean run. Each
+# row pins the exit code, skipped files (an unreadable file no longer moves the exit code; the JSON's
+# `complete` flag is cross-checked against it) and counts per rule. `tests/volume_corpus.rs`
+# reproduces the `TPX001`/`TPX002` columns through `std::fs` (REPORT.md §7.4).
 #
-# ## Why this asserts instead of just recording
-#
-# A run that silently lost a repository is the failure this script exists to make loud. It is not
-# hypothetical: with the checkouts left under such an ancestor, `check crewAI` walks
-# **5** of its 1269 `.py` files, reports **1** finding, and exits **1** with an empty stderr —
-# indistinguishable, from the outside, from a clean measurement. See the trap below.
-#
-# So each repository carries an expected exit code, an expected number of **skipped** files and an
-# expected count per rule code, and a deviation is a red run naming the repository.
-#
-# The skipped column is not decoration. Since `make-check-graceful-on-unreadable-files` a file the
-# tool cannot read no longer stops the run — it is reported and the rest of the tree is still
-# measured — so "this repository quietly stopped being readable" is now a thing that can happen
-# without the exit code moving at all. The column is the only place that becomes visible, and the
-# document's own `complete` flag is cross-checked against it on every row: a report that claims to
-# be whole while carrying skipped files is a contract break, not a count that drifted.
-#
-# The numbers are not this script's own opinion:
-# the `TPX001`/`TPX002` columns are reproduced independently by `tests/volume_corpus.rs`
-# (`cargo test --locked --release --test volume_corpus -- --ignored --nocapture`), which walks the
-# tree through `std::fs` rather than through the `ignore` crate, and the `TPX003` columns are the
-# cluster counts `change-finding-model-to-clusters` recorded. Two of the three disagreements
-# between the two walks are explained in REPORT.md §7.4 rather than averaged away.
-#
-# ## The trap, and why $CORPUS_ROOT must have no ancestor `.gitignore`
-#
-# The `ignore` crate collects `.gitignore` files from the **ancestors** of the start path, and
-# `src/cli.rs` builds its walk with `require_git(false)`, so it does that whether or not any
-# ancestor is a git repository. a stock Python-template
-# ignore file in a directory that is **not** a repository, and its line 17 is `lib/`. Every
-# `lib/` subtree under it therefore disappears from the walk — 1264 of crewAI's 1269 files.
-#
-# Proved with one file rather than argued: `<dir>/lib/big.py` holding a 326-word docstring gives
-# `exit 1` and one `TPX002` under the scratchpad, and `warning: no Python files` with `exit 0`
-# under it. It is **not** `tooprolix/.gitignore:33` (`corpus/checkouts/`),
-# which is what this epic recorded until 2026-07-26; running from a different working directory
-# does not help, because the rule is anchored at the path being checked. Copy the checkouts out.
+# CORPUS_ROOT must have no ancestor `.gitignore`: the walk reads ancestors' ignore files even
+# outside git (`require_git(false)`), and a stock Python template's `lib/` line hid 1264 of crewAI's
+# 1269 files. Copy the checkouts out.
 #
 # Usage:
 #   CORPUS_ROOT=/somewhere/outside ./corpus/run_all.sh
@@ -51,15 +19,8 @@ set -euo pipefail
 
 readonly REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BINARY="${TOOPROLIX_BIN:-$REPO_ROOT/target/release/tooprolix}"
-# Resolved to an absolute path HERE, before the `-x` check below, because the guard and the run do
-# not share a working directory: the check runs in the caller's cwd, while every invocation happens
-# inside `(cd "$CORPUS_ROOT" && "$BINARY" …)` and a relative program path resolves against the
-# child's cwd. Measured with a stub at each location, both named `bin/tooprolix`:
-#     GUARD PASSED for: bin/tooprolix     <- blessed the caller-cwd copy
-#     I AM B (corpus-root copy)           <- ran the other one
-# The guard blessed one binary and the measurement timed another, silently, and the numbers land in
-# corpus/runs/ and REPORT.md. `$PWD/` rather than `realpath`, which is not present on a stock macOS.
-# `corpus/bench.py` does the same with `Path.absolute()`, so all three runners land on one file.
+# Absolute before the `-x` check: the guard runs in the caller's cwd, the runs inside $CORPUS_ROOT,
+# so a relative path would bless one binary and time another. `$PWD/`, since macOS lacks `realpath`.
 if [[ "$BINARY" != /* ]]; then
 	BINARY="$PWD/$BINARY"
 fi
@@ -87,103 +48,14 @@ for tool in jq git rg; do
 	fi
 done
 
-# `crewAI-full` and `crewAI` are the same checkout at two roots, on purpose. Five Jinja templates
-# named `.py` under `lib/cli/src/crewai_cli/templates/` do not parse, and until
-# `make-check-graceful-on-unreadable-files` that made the whole repository unmeasurable: the
-# all-or-nothing contract of 2026-07-26 turned the full run into exit 2 with zero findings, and
-# `corpus/runs/crewAI-full.json` was **0 bytes** on disk for exactly that reason.
+# One row per walk root over the six checkouts `corpus/corpus.lock` pins. `crewAI-full` and `crewAI`
+# are one checkout at two roots: the full row pins that its five unparsable Jinja `.py` templates are
+# the only files lost; `crewAI/lib/crewai` is the owner's narrowed root (REPORT.md §7.2). They do not
+# add up because `TPX003` is cross-file.
 #
-# **The `crewAI-full` row is a first measurement, not a corrected one.** Its old `2|1269|0|0|0`
-# recorded what the refusal printed, not what the repository contains — the 1264 readable files had
-# never been measured by anything. The numbers here were produced by running this script on
-# 2026-07-28, after the graceful contract landed, and read out of the regenerated artifact.
-#
-# Keeping the row pins that the five templates are still the only thing lost. `crewAI/lib/crewai` is
-# the narrowed root the owner chose; the 515 `.py` files outside it are
-# recorded in REPORT.md §7.2. A union of per-subdirectory runs was rejected: `TPX003` is cross-file,
-# so that is a different answer, not a more complete one — which is also why `crewAI-full` and
-# `crewAI` do not add up and are not supposed to.
-#
-# `crewAI` appears twice because it is one checkout measured at two roots, so the table has seven
-# rows over the six checkouts `corpus/corpus.lock` pins.
-# name | walk root | checkout | exit | .py walked | skipped | TPX001 | TPX002 | TPX003
-#
-# The TPX003 column moved with `exclude-reference-scaffolding-from-tpx003` and the old numbers
-# are kept here so the change is legible rather than merely applied. TPX003 now compares the
-# NARRATIVE remainder of a block, so a docstring that repeats only its parameter table is no longer
-# a finding, and two docstrings whose summaries match once their tables are gone become an *exact*
-# cluster instead of a near one. Measured 2026-07-30 with the checkouts outside
-# `/Users/vgolyshevskii/dwh`:
-#
-#   repo                  TPX003 before -> after   near before -> after   exact before -> after
-#   OpenHands                     65 -> 64                28 -> 21               37 -> 43
-#   crewAI-full                  118 -> 127               81 -> 73               37 -> 54
-#   crewAI                        90 -> 94                58 -> 51               32 -> 43
-#   langgraph                    264 -> 260               88 -> 47              176 -> 213
-#   openai-agents-python          70 -> 72                13 -> 12               57 -> 60
-#   pydantic                     120 -> 121               31 -> 27               89 -> 94
-#   requests                       8 -> 6                  6 -> 2                 2 -> 4
-#
-# TPX001 and TPX002 are unchanged in every row, which is the check that the change stayed inside
-# the duplicate rule: `narrative` is a second field beside `normalized`, and volume still counts the
-# whole block.
-#
-# ## 2026-07-30 — `close-anti-fp-gate-with-public-reference` made relational operators survive
-#
-# `extract::normalize_comparable` keeps `<`, `>` and `=` as words on the path `TPX003` compares,
-# because erasing them made `with size 0` and `with size > 0` the *same text* at similarity 1.000
-# (`corpus/annotations.md` §4.7, record 18). Two rows move, and only in `TPX003`:
-#
-#   repo                  TPX003 before -> after   near before -> after   exact before -> after
-#   crewAI-full                  127 -> 128               73 -> 74               54 -> 54
-#   pydantic                     121 -> 122               27 -> 28               94 -> 94
-#   requests                       6 -> 6                  2 -> 3                 4 -> 3
-#   (the other four rows are unchanged in every column)
-#
-# Totals over the six `corpus.lock` rows: near **160 -> 162**, exact **457 -> 456**,
-# total **617 -> 618**. One cluster appeared, none disappeared, 16 changed score and none changed
-# membership — 17 of 617 touched.
-#
-# ## 2026-07-30, second round — the operator rule became contextual
-#
-# Review found the class still open: the membership-only set `['<','>','=']` left `value != 0` and
-# `value = 0` at 1.000, and `limit > -1` and `limit > 1` at 1.000, because `!` and `-` were still
-# erased. It also found that keeping `>` unconditionally broke the other direction — an identical
-# paragraph Markdown-quoted `> ` fell from 1.000 to 0.778, within 0.028 of the threshold.
-# `is_operator_here` now decides per occurrence. One row moves: `pydantic` **122 -> 123**
-# (near 28 -> 29). Totals: near **162 -> 163**, exact **456** unchanged, total **618 -> 619**.
-# `TPX001`/`TPX002` still byte-identical on all seven rows, and `corpus/units.py --verify` still
-# reproduces 173 volume findings exactly.
-#
-# **The near/exact columns are pinned from this round on.** The total alone hid exactly the kind
-# of movement this epic measures: the previous round moved a cluster from exact to near with the
-# total unchanged, and nothing here would have said so.
-#
-# **`TPX001` and `TPX002` are byte-identical on all seven rows, and that is the load-bearing
-# check rather than a footnote.** The first version of this fix applied the operator rule inside
-# `normalize` itself, which is the unit `size_words` counts in — and `OpenHands` `TPX001` went
-# **3 -> 35** and `langgraph` `TPX002` **74 -> 79**, because an operator that survives is an operator
-# the 150/200 limits suddenly count. Splitting the counting form from the comparison form is what
-# holds those columns still, and this table is what would catch them moving again.
-#
-# ## 2026-11-30 — re-recorded after blank-line gluing (#72), which never updated this table
-#
-# `fix: prevent blank lines from bypassing comment volume limits` (#72, 2026-08-19) glued own-line
-# comments across blank lines, so comment blocks grew. Bisected over every build from #40 to #77:
-# the rows match through `9453334` and move at `6df6484`, nowhere else. Four rows move:
-#
-#   repo                  TPX001 before -> after   TPX003 before -> after   exact before -> after
-#   OpenHands                      3 -> 3                 64 -> 65               43 -> 44
-#   langgraph                      2 -> 2                260 -> 261             213 -> 214
-#   pydantic                       1 -> 1                123 -> 124              94 -> 95
-#   requests                       0 -> 2                  6 -> 6                 3 -> 3
-#
-# `requests` gains `docs/conf.py:207-229` (154 words) and `:321-358` (217): runs that blank lines
-# used to cut below 150. `OpenHands` keeps 3 `TPX001` but `org_store.py` grows from 682-707 (213
-# words) to 676-707 (257). Near columns and `TPX002` do not move. Trailing comments (#81) became
-# blocks in the same commit as this record and move nothing at the default limits: every JSON in
-# `corpus/runs/` is byte-identical with and without them.
-#
+# Near and exact are pinned separately: a cluster moving between them leaves the total unchanged.
+# `TPX001`/`TPX002` must not move when only `TPX003` changes; they once did when an operator rule
+# leaked into the counting form. History of each row change is in git log.
 #
 # `corpus/runs/*.json` are hash-pinned by `corpus/dry_run_classification.json`. Before committing
 # regenerated runs, re-draw the sample: a moved record needs a fresh verdict (annotations.md §9).
@@ -264,13 +136,9 @@ for row in "${EXPECTED[@]}"; do
 		continue
 	fi
 
-	# Run from CORPUS_ROOT with a relative path so the recorded JSON carries repo-relative paths
-	# and is diffable between machines. `set -e` must not swallow the exit code we are asserting.
-	# `rg --no-require-git` is the same `ignore` crate with the same settings the CLI walks with,
-	# so this is the file set the run measured — recorded next to the finding counts because that is
-	# what makes a silently truncated walk visible instead of plausible.
-	# `|| true` because rg exits 1 on "no matching files", a legitimate answer for a root holding no
-	# Python, which would otherwise kill the run under `set -o pipefail` without printing a FAIL.
+	# Relative path from CORPUS_ROOT keeps the JSON's paths repo-relative. `rg --no-require-git` walks
+	# with the same `ignore` settings as the CLI, so a truncated walk becomes visible; `|| true` because
+	# rg exits 1 when a root holds no Python.
 	got_files="$(cd "$CORPUS_ROOT" && { rg --no-require-git --files --glob '*.py' "$subpath" 2>/dev/null || true; } | wc -l | tr -d ' ')"
 
 	got_exit=0
@@ -289,13 +157,8 @@ for row in "${EXPECTED[@]}"; do
 		failures=$((failures + 1))
 	fi
 
-	# Exit 2 now means only that the run could not start — a bad path or a broken configuration —
-	# and such a run still writes nothing at all to stdout. No row expects it any more, so reaching
-	# it is itself the failure, reported here because `jq` on an empty file would otherwise print
-	# three question marks and bury the reason on the row below.
-	#
-	# This replaces two branches that grew around the old all-or-nothing contract, where exit 2 was
-	# the *expected* answer for `crewAI-full` and an empty stdout counted as three zeros.
+	# Exit 2 means the run could not start and wrote no stdout; no row expects it, so fail here with
+	# the reason rather than let `jq` print question marks.
 	if [[ "$got_exit" == 2 ]]; then
 		echo "FAIL $name: exit 2 — the run could not start at all. stderr:" >&2
 		head -3 "$RUNS_DIR/$name.err" >&2
@@ -303,13 +166,8 @@ for row in "${EXPECTED[@]}"; do
 		continue
 	fi
 
-	# Count from the JSON document rather than from the exit code or from stdout line counts: the
-	# artifact is what the next task reads, so the artifact is what gets graded. `complete` is read
-	# out of the same document rather than inferred from `skipped`, precisely so the two can be
-	# compared against each other below.
-	# The near/exact split is read here and asserted below because the TOTAL alone hides the very
-	# movement this epic measures: `close-anti-fp-gate-with-public-reference` moved a cluster from
-	# exact to near with the total unchanged, and nothing in this file would have noticed.
+	# Graded from the JSON artifact the next task reads; `complete` is read separately so it can be
+	# checked against `skipped` below.
 	read -r got1 got2 got3 got_skipped got_complete got_near got_exact <<<"$(jq -r '
 		[.findings[].code] as $codes |
 		[.findings[] | select(.code == "TPX003") | .weakest.similarity] as $sims |

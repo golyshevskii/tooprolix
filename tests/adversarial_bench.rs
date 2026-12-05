@@ -2,23 +2,9 @@
 //! differing in one token put every pair in the candidate set. [`LINES_PER_FILE`] makes 2 000 files
 //! exactly 100 000 lines.
 //!
-//! Medians on an Apple M1 Max, `rustc 1.97.0`, `7df7e4a`, default release profile (no LTO); not
-//! re-measured under today's profile. Before/after is the `shingles` change in
-//! `src/detect/duplicate.rs`.
-//!
-//! | files | lines | comparisons | budget | before | after | detect before | detect after |
-//! |---|---|---|---|---|---|---|---|
-//! | 500 | 25 000 | 124 750 | 1.250 s | 0.43–0.44 s | **0.20–0.22 s** | 0.38–0.39 s | 0.16–0.17 s |
-//! | 1 000 | 50 000 | 499 500 | 2.500 s | 1.60–1.64 s | **0.70–0.73 s** | 1.53–1.57 s | 0.63–0.65 s |
-//! | 2 000 | 100 000 | 1 999 000 | 5.000 s | **6.26–6.38 s** | **2.59–2.87 s** | 6.12–6.25 s | 2.46–2.71 s |
-//!
-//! Medians reproduce to about 6%. Break-even density:
-//!
-//! ```text
-//! break-even lines/file = median_seconds / 5.0 * 100_000 / files
-//! ```
-//!
-//! Real corpus files average 309 lines, far above it. Run the gate with:
+//! At 2 000 files the `shingles` change in `src/detect/duplicate.rs` took the median from
+//! 6.26–6.38 s to 2.59–2.87 s (Apple M1 Max, `7df7e4a`, no LTO; medians reproduce to about 6%).
+//! Real corpus files average 309 lines, far denser than this input. Run the gate with:
 //!
 //! ```text
 //! cargo test --locked --release --test adversarial_bench -- --ignored --nocapture

@@ -9,13 +9,8 @@ on:
   pull_request:
   push:
     branches: [main]
-    # THE TAG IS WHAT GETS PUBLISHED, SO THE TAG IS WHAT HAS TO BE TESTED. Before this, five tags
-    # produced five runs and every one was `Build artifacts`: no lint/type/test/cargo job had ever
-    # run at a tag SHA. The release PR's CI is no substitute — `pull_request` checks out
-    # `refs/pull/N/merge`, tree `3a1f67fd` for `v0.4.6`, while the tag's tree was `5d0ceefb`.
-    #
-    # Keep post-merge CI on `main`: protection grades the proposed merge, while this run grades the
-    # exact commit that actually landed on the default branch.
+    # The tag is what gets published, so it is tested; a PR run grades the merge tree, not the tag.
+    # `main` grades the commit that actually landed.
     tags: ['v*']
 
 # Key on the ref so a re-push cancels the stale run instead of racing it.
@@ -29,49 +24,24 @@ env:
   # 3.12 corpus floor so `requires-python`'s open upper bound is really exercised.
   # Enforced by test_ci_runs_above_the_corpus_floor... in tests/unit/test_measure.py.
   PYTHON_VERSION: "3.14"
-  # Fail if uv.lock is stale relative to pyproject.toml instead of silently
-  # re-resolving it. Verified locally with `UV_LOCKED=1 make <target>` for all
-  # three targets (see task report) before enabling here.
+  # Fail on a stale uv.lock instead of silently re-resolving it.
   UV_LOCKED: "1"
-  # Cargo hygiene for CI, shared by every job below that runs cargo. Incremental
-  # compilation is pure overhead on a cold runner; the retries stop a flaky
-  # crates.io from reading as a code failure.
+  # No incremental on a cold runner; retries keep a flaky crates.io from reading as a code failure.
   CARGO_INCREMENTAL: "0"
   CARGO_NET_RETRY: "10"
   CARGO_TERM_COLOR: always
   RUSTUP_MAX_RETRIES: "10"
 
 jobs:
-  # FIVE JOBS: `ci-python`, `ci-rust`, `cargo-doc`, `coverage`, `ci-required`. Keep the count
-  # honest; this comment has miscounted the file it sits in three times.
+  # Few jobs because GitHub bills each job rounded up to a minute; the cost is that a rustfmt
+  # failure hides clippy and test results. `cargo-doc` stays separate by user decision.
+  # Renaming a registered required check leaves the old name required forever.
   #
-  # WHY FIVE AND NOT EIGHT. GitHub bills each JOB rounded up to the whole minute, so eight
-  # sub-minute jobs cost 10 billed minutes for 269 s of real work (PR #46), 59 % of it per-job
-  # setup. The four Rust jobs did NOT duplicate a compile — `Swatinem/rust-cache` already absorbs
-  # it, and a Rust-heavy PR cost the same 256 s as a README-only one. Do not quote a compile
-  # saving. Accepted cost: steps in one job fail fast, so a rustfmt failure now hides the clippy
-  # and test results that eight parallel jobs would have reported.
+  # No `paths:`, `paths-ignore:` or `if:` on a work job. A job skipped by a job-level `if:`
+  # reports `skipped`, which satisfies protection. A workflow skipped by a workflow-level filter
+  # never reports its checks, leaving the PR waiting forever.
   #
-  # WHAT DID NOT MERGE:
-  #   * `cargo-doc` — a rustdoc failure and a clippy failure are different answers and must not
-  #     share one red X. User decision, 2026-08-01.
-  #   * `coverage` — distinct contract and toolchain, and the slowest job here.
-  #   * `release-contract` — different workflow, `pull_request_target`, different permissions;
-  #     `needs:` cannot cross workflows.
-  #
-  # The Rust job is NOT named `test`/`lint`: renaming a check that branch protection has registered
-  # leaves the old name required and never reporting again. Any future rename must migrate the
-  # required context atomically.
-  #
-  # NO `paths:`, `paths-ignore:` OR `if:` ON ANY WORK JOB IN THIS FILE. A job skipped by a job-level
-  # `if:` reports `skipped`, which satisfies protection. A workflow skipped by a workflow-level
-  # filter never reports its checks, leaving a PR at "Expected — waiting for status to be reported".
-  # A job whose dependency failed or was skipped does not run unless it uses `if: always()`, which
-  # is why `ci-required` carries it. The path classifier is deferred to
-  # `route-ci-jobs-by-changed-paths`.
-  #
-  # `make corpus.measure` deliberately does NOT run here: it clones hundreds of megabytes of pinned
-  # corpus on every run. It stays a local, manual step; do not "fix" CI by adding it.
+  # `make corpus.measure` stays local: it clones hundreds of megabytes on every run.
 
   ci-python:
     name: ci-python
@@ -82,16 +52,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Full history. `corpus/classification.py` resolves the commit each measurement names
-          # with `git cat-file` rather than trusting the string, and a shallow checkout fails that
-          # lookup on a commit that genuinely exists:
-          #
-          #   detector_commit '6242f30…' does not resolve to a commit in /home/runner/work/…
-          #
-          # Measured with `git clone --depth 1` plus `make test`: 16 failed, 317 passed. NOT fixed
-          # by letting the check pass when the repository is shallow — that guard would be disabled
-          # by the checkout depth of whoever ran it. EVERY job running the Python tests needs this;
-          # `coverage` does too, and went red for the same reason after this job was fixed alone.
+          # Full history: `corpus/classification.py` resolves each measured commit with
+          # `git cat-file`, which fails on a shallow clone. Every job running the Python tests
+          # needs it; do not relax the check for shallow repositories instead.
           fetch-depth: 0
 
       - name: Install uv
@@ -109,22 +72,10 @@ jobs:
       - name: make test
         run: make test
 
-      # THE LAST STEP OF EVERY JOB THAT CHECKS OUT, IN THIS WORKFLOW AND IN `build-artifacts.yml`.
-      #
-      # A run's `head_sha` is a label it reports about itself: run 30691798694 reports
-      # `head_sha=292d8af4` while `actions/checkout` materialised tree `3a1f67fd`. So each job
-      # asserts for itself that its gates ran on the commit the event names.
-      #
-      # LAST, not first. Recorded straight after the checkout, a second checkout inserted afterwards
-      # would change what the gates graded while the record stayed right.
-      #
-      # IN THE JOB, not in an aggregate: `needs:` does not cross workflows and job outputs are not
-      # returned by the `actions/runs/<id>/jobs` REST endpoint, so an aggregate could never reach
-      # the workflow that builds the publishable binaries.
-      #
-      # It proves which commit HEAD is on, NOT the contents of the files. A step that edits a
-      # tracked file afterwards is invisible to it, which is why there is no uniform working-tree
-      # check: `build-artifacts.yml` legitimately rewrites `README.md` before building.
+      # Last step of every job that checks out, here and in `build-artifacts.yml`: a run's
+      # `head_sha` is self-reported, so each job proves its gates ran on the event's commit. Last,
+      # so a later second checkout cannot fake it; per job, because `needs:` does not cross
+      # workflows. It checks HEAD, not file contents.
       - name: The gates above ran on the commit this event names
         run: |
           set -euo pipefail
@@ -144,11 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      # An insta snapshot that is NEW or CHANGED must FAIL this job, never be written. This is the
-      # setting rust-skills `test-snapshot-testing` names for CI. Verified by deleting a committed
-      # `.snap` and re-running: with it, `make rust.test` fails with "snapshot assertion for
-      # 'extracts_the_python_fixture' failed"; without it insta stores a `.snap.new` beside the
-      # source, which is one `git add .` away from an unreviewed snapshot committed as intent.
+      # A new or changed insta snapshot fails the job instead of writing a `.snap.new`.
       INSTA_UPDATE: "no"
     steps:
       - name: Checkout
@@ -156,30 +103,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # KEEP THIS. It was deleted with the pyo3 boundary and the Rust test job went red on PR #34 —
-      # `uv run python3 is available in this environment: Os { code: 2, kind: NotFound }`.
-      #
-      # The deletion was reasoned from the build: with pyo3 gone nothing here *compiles* against an
-      # interpreter, which is true. But two TESTS shell out to `uv`, for reasons that have nothing
-      # to do with pyo3 and predate that task:
-      #
-      #   * `tests/cli.rs` runs `uv run python3` to prove the `schema_version: "2"` JSON document is
-      #     genuinely consumable by a Python consumer — the whole point of the schema bump in
-      #     `make-check-graceful-on-unreadable-files`;
-      #   * `tests/ruff_compatibility.rs` runs `uv run --only-group lint ruff` to prove the
-      #     `# !TPX00N` marker grammar stays invisible to ruff. It carries no `#[ignore]`; on PR #34
-      #     it simply never ran, because the run aborted at `tests/cli.rs` first.
-      #
-      # The measurement that settles it, from this same workflow: `coverage` kept its `uv` and
-      # stayed GREEN while running the identical tests through `cargo llvm-cov`. Two jobs, same
-      # tests, one difference. So the rule is **"does anything this job EXECUTES shell out to
-      # `uv`?"**, not "does anything it builds need an interpreter?" — `git grep 'Command::new("uv")'`
-      # is the check, it returns two hits, and both are executed here.
-      #
-      # `cargo-doc` below is correctly WITHOUT uv: it documents, it runs no tests, and `make
-      # rust.doc` shells out to nothing. Enforced by
-      # test_the_job_that_runs_the_rust_tests_installs_uv, which derives the requirement from the
-      # Rust sources instead of from a job name.
+      # Keep: `tests/cli.rs` and `tests/ruff_compatibility.rs` shell out to `uv`
+      # (`git grep 'Command::new("uv")'`). Enforced by
+      # test_the_job_that_runs_the_rust_tests_installs_uv.
       - name: Install uv
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
         with:
@@ -205,16 +131,8 @@ jobs:
       - name: make rust.lint
         run: make rust.lint
 
-      # The linkage guard: it reads the binary cargo just linked and fails on any dynamic dependency
-      # naming Python.
-      #
-      # WHAT IT DOES NOT COVER, said plainly because it is easy to read this as a promise about the
-      # shipped wheel: `make rust.build` runs `cargo build --locked` with no `--release`, and this
-      # job is `runs-on: ubuntu-latest`. So it grades ONE artifact — a Linux x86_64 DEBUG executable
-      # — while `build-artifacts.yml` ships release builds for linux-x86_64, macos-arm64 and
-      # windows-x86_64. A linkage that appeared only under `--release`, or only on macOS or Windows,
-      # would pass here and still reach a published wheel. What actually exercises the shipped
-      # artifacts is `scripts/install-smoke.sh` in `build-artifacts.yml`, which runs each one.
+      # Fails on any dynamic dependency naming Python, but only for a Linux debug build; the
+      # shipped wheels are exercised by `scripts/install-smoke.sh` in `build-artifacts.yml`.
       - name: make rust.build
         run: make rust.build
 
@@ -231,14 +149,7 @@ jobs:
             exit 1
           fi
 
-  # The rustdoc gate. NEW in the /rust-skills audit: before it, this file contained zero mentions of
-  # `cargo doc`/`rustdoc`, and `cargo doc` exits 0 on a broken intra-doc link — so `main` at 962678d
-  # carried 5 rustdoc diagnostics with all seven jobs green. One of them (`[`render_failures`]` in
-  # the rustdoc of `python_files`) named a function that exists nowhere in `src/`; it had been
-  # renamed and the doc was never followed.
-  #
-  # IT STAYS ITS OWN JOB — user decision, 2026-08-01, against the ~1 billed minute merging it into
-  # `ci-rust` would save. It is in `ci-required`, so it gates a merge as hard as the work jobs do.
+  # `cargo doc` alone exits 0 on a broken intra-doc link. Its own job by user decision; required.
   cargo-doc:
     name: cargo-doc
     runs-on: ubuntu-latest
@@ -270,24 +181,9 @@ jobs:
             exit 1
           fi
 
-  # There are no coverage badges and nothing here to diff, so what this job protects is the
-  # INSTRUMENT rather than a number: it is the only place proving that the coverage toolchain still
-  # resolves on Linux — the `llvm-tools` component from rust-toolchain.toml and the pinned
-  # `cargo-llvm-cov` install — and that `scripts/coverage_report.py` still accepts a real report
-  # from both tools. Later audits work against those figures, and a rotted instrument would only be
-  # discovered once an audit was already running.
-  #
-  # NOT a required status check, which is why it is absent from `ci-required`'s `needs:`. It still
-  # carries no `paths:` and no `if:` because path-aware routing is deliberately deferred.
-  #
-  # It re-runs the Rust tests under instrumentation and the Python tests under coverage, so it is
-  # the slowest job here.
-  #
-  # It is NOT a repeat of `ci-rust`'s test step: `cargo llvm-cov` does not run doctests without
-  # `--doctests`, which needs a nightly toolchain, so the `Doc-tests tooprolix` target is absent
-  # from this job entirely and `ci-rust` remains the only job that executes it. No count is given
-  # here on purpose — nothing enforces one, and the pair of numbers that used to stand here had
-  # drifted. Written down in the Makefile's coverage block too, next to the other exclusions.
+  # Protects the coverage instrument, not a number: the toolchain still resolves and
+  # `scripts/coverage_report.py` still reads both reports. Not required. It skips doctests
+  # (stable `cargo llvm-cov` cannot run them), so `ci-rust` stays their only runner.
   coverage:
     name: coverage
     runs-on: ubuntu-latest
@@ -298,8 +194,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # `make cov` runs `py.cov`, which runs the same Python tests as `ci-python`, so this job
-          # needs the same full history for the same reason — see the note on that job above.
+          # Same Python tests as `ci-python`, so the same full history.
           fetch-depth: 0
           persist-credentials: false
 
@@ -313,12 +208,8 @@ jobs:
       - name: Show the pinned toolchain
         run: rustup show
 
-      # The cargo SUBCOMMAND, which is not a rustup component and so is not in
-      # rust-toolchain.toml. A prebuilt binary from the tool's own maintainer, rather than
-      # `cargo install cargo-llvm-cov` compiling it from source on every run (minutes, every job).
-      #
-      # v2.85.3 — SHA verified against the source repo rather than copied on trust:
-      # `git/ref/tags/v2.85.3` -> commit 18b1216e. Same practice as the rust-cache pin above.
+      # Not a rustup component; a prebuilt binary instead of compiling it every run.
+      # v2.85.3 SHA verified against the source repo: `git/ref/tags/v2.85.3` -> commit 18b1216e.
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@18b1216eba7f8039b0f8d131d5473787f0edce68 # v2.85.3
         with:
@@ -342,27 +233,10 @@ jobs:
             exit 1
           fi
 
-  # THE ONE CI CHECK BRANCH PROTECTION REQUIRES WHEN ENABLED: `ci-required`. It reported
-  # successfully before registration because a required name that stops reporting stays required
-  # forever.
-  #
-  # `if: always()` is what lets it SEE a failure. Without it, a needed job that ends in anything but
-  # success skips this one too — and protection accepts a skipped required job. `always()` makes the
-  # aggregate run and turn the dependency result into a real failure.
-  #
-  # Only `result == success` passes. `cancelled` and `skipped` are not success, and reading them as
-  # "not failed" is how PR #37's four cancelled artifact checks looked green.
-  #
-  # It fails closed on an empty `needs:`, as its own assertion: a check over an empty expectation
-  # passes having graded nothing, and a populated-set test cannot prove that case.
-  #
-  # It does NOT check which commit was graded — every job that checks out asserts that for itself.
-  # `coverage` is excluded deliberately (it protects the instrument, not the artifact) and carries
-  # that assertion anyway. `release-contract` cannot be here; `needs:` does not cross workflows.
-  #
-  # The shell below is EXECUTED against fixtures by `test_the_shipped_aggregate_*`, not
-  # pattern-matched: a token assertion cannot tell `!= "success"` from `== "success"`, and the
-  # inverted form turns this gate into "fail if anything passed".
+  # The one check branch protection requires. `if: always()`: otherwise a failed dependency skips
+  # it, and protection accepts a skipped required job. Only `success` passes (`cancelled` and
+  # `skipped` do not), and an empty `needs:` fails closed. The shell is executed against fixtures
+  # by `test_the_shipped_aggregate_*`.
   ci-required:
     name: ci-required
     runs-on: ubuntu-latest
