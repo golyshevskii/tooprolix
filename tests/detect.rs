@@ -33,8 +33,12 @@ fn the_duplicate_api_is_reachable_from_another_crate() {
     assert_eq!(SHINGLE_K, 3);
     assert!((SIMILARITY_THRESHOLD - 0.75).abs() < f64::EPSILON);
     assert_eq!(
-        report.comparisons, 2,
-        "the exact-text pair is connected arithmetically; only the two mixed pairs are scored"
+        report.candidates, 2,
+        "the exact-text pair is connected arithmetically; only the two mixed pairs are candidates"
+    );
+    assert_eq!(
+        report.comparisons, 1,
+        "the first mixed pair joins the group, so the second is not scored"
     );
     assert_eq!(report.clusters.len(), 1, "got {:?}", report.clusters);
 

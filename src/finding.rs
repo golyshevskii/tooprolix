@@ -11,7 +11,7 @@
 //!
 //! * A `TPX003` finding's top-level `prose_kind` is the anchor member's (`locations[0]`).
 //! * `path` goes through [`std::path::Path::display`], lossy for non-UTF-8 names.
-//! * [`Weakest`] is the true minimum over the component, not over a spanning tree.
+//! * [`Weakest`] is the minimum over the edges that joined the cluster, not over every pair.
 //! * No identical-vs-near flag: different normalised texts can still score 1.0.
 
 use std::fmt;
@@ -94,7 +94,7 @@ pub struct Weakest {
     pub first: Location,
     /// The other end; always a *different* address from [`Self::first`].
     pub second: Location,
-    /// The minimum Jaccard similarity over every edge of the cluster.
+    /// The minimum Jaccard similarity over the edges that joined the cluster.
     pub similarity: f64,
 }
 
