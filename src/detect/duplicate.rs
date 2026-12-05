@@ -336,8 +336,8 @@ impl Components {
 /// use tooprolix::extract::extract;
 ///
 /// // One line per Python source: rustdoc would hide a line starting with `# `.
-/// let left = "# The retry budget here is small, and that matters:\n# the upstream throttles us.\n";
-/// let right = "#   The retry budget here is small,\n#   and that matters: the\n#   upstream throttles us.\n";
+/// let left = "import os\n# The retry budget here is small, and that matters:\n# the upstream throttles us.\n";
+/// let right = "import os\n#   The retry budget here is small,\n#   and that matters: the\n#   upstream throttles us.\n";
 ///
 /// let mut blocks = extract(Path::new("client.py"), left)?;
 /// blocks.extend(extract(Path::new("server.py"), right)?);
@@ -630,7 +630,8 @@ layer down.
 """
 "#;
 
-    const CLIENT_PY: &str = r"# Retries are capped at three attempts on purpose.
+    const CLIENT_PY: &str = r"import os
+# Retries are capped at three attempts on purpose.
 # The upstream service rate limits us per minute, so a fourth attempt is rejected anyway
 # and only makes the outage longer for every caller queued behind this one. Raising the
 # cap here without also raising the quota on their side would just move the failure one
@@ -792,10 +793,10 @@ preserve_existing_api_key: bool = False
     /// Comparing `raw` instead of the normalised text must turn this red.
     #[test]
     fn the_same_sentence_wrapped_differently_is_one_cluster() {
-        let flat = "# The retry budget here is deliberately small, and that matters because the \
+        let flat = "import os\n# The retry budget here is deliberately small, and that matters because the \
                     upstream\n\
                     # service rate limits us on every fourth call.\n";
-        let wrapped = "#   The retry budget here is deliberately\n\
+        let wrapped = "import os\n#   The retry budget here is deliberately\n\
                        #        small, and that matters\n\
                        #   because the upstream service rate\n\
                        #\tlimits us on every fourth call.\n";
@@ -847,9 +848,9 @@ preserve_existing_api_key: bool = False
     /// Without this, flagging everything that shares a word would pass.
     #[test]
     fn two_blocks_sharing_one_term_are_not_a_cluster() {
-        let left = "# The retry budget is small because the upstream service rate limits us on\n\
+        let left = "import os\n# The retry budget is small because the upstream service rate limits us on\n\
                     # every fourth call, and a queue would only hide the problem.\n";
-        let right = "# The retry budget is set by the operator, and every deployment reads it\n\
+        let right = "import os\n# The retry budget is set by the operator, and every deployment reads it\n\
                      # from the environment before the first request is ever sent.\n";
         let blocks = corpus(&[("left.py", left), ("right.py", right)]);
         assert_eq!(blocks.len(), 2, "got {blocks:?}");
@@ -973,9 +974,9 @@ preserve_existing_api_key: bool = False
     #[test]
     fn two_statements_differing_only_by_a_comparison_operator_are_not_an_exact_match() {
         // Arrange — two lines each, so both clear MIN_BLOCK_LINES; identical but for the operator.
-        let greater = "# Ensure that a byte stream with size > 0 will not set both a Content-Length\n\
+        let greater = "import os\n# Ensure that a byte stream with size > 0 will not set both a Content-Length\n\
                        # and a Transfer-Encoding header on the outgoing request.\n";
-        let less = "# Ensure that a byte stream with size < 0 will not set both a Content-Length\n\
+        let less = "import os\n# Ensure that a byte stream with size < 0 will not set both a Content-Length\n\
                     # and a Transfer-Encoding header on the outgoing request.\n";
         let blocks = corpus(&[("greater.py", greater), ("less.py", less)]);
         assert_eq!(blocks.len(), 2, "the fixture must yield one block each");
@@ -1003,9 +1004,9 @@ preserve_existing_api_key: bool = False
     /// wrapped differently, so `comparisons == 0` fails if groups are keyed on `raw`.
     #[test]
     fn a_group_of_identical_blocks_is_one_cluster_counted_without_comparing_them() {
-        let flat = "# The retry budget here is deliberately small, and that matters because\n\
+        let flat = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                     # the upstream service rate limits us on every fourth call.\n";
-        let wrapped = "#   The retry budget here is deliberately\n\
+        let wrapped = "import os\n#   The retry budget here is deliberately\n\
                        #   small, and that matters because the\n\
                        #\tupstream service rate limits us on every fourth call.\n";
         let blocks = corpus(&[
@@ -1046,7 +1047,7 @@ preserve_existing_api_key: bool = False
     /// duplicated prose. A genuine twin still yields a cluster of exactly two addresses.
     #[test]
     fn a_block_handed_in_twice_is_one_address_and_not_a_finding_by_itself() {
-        let source = "# The retry budget here is deliberately small, and that matters because\n\
+        let source = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                       # the upstream service rate limits us on every fourth call.\n";
         let alone = corpus(&[("a.py", source), ("a.py", source), ("a.py", source)]);
         let with_a_real_twin = corpus(&[
@@ -1080,7 +1081,7 @@ preserve_existing_api_key: bool = False
     /// The edge between two copies of one address must not leak back as `weakest a.py ~ a.py`.
     #[test]
     fn the_weakest_link_is_never_a_block_against_itself() {
-        let source = "# The retry budget here is deliberately small, and that matters because\n\
+        let source = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                       # the upstream service rate limits us on every fourth call.\n";
         let blocks = corpus(&[("a.py", source), ("a.py", source), ("b.py", source)]);
 
@@ -1088,7 +1089,7 @@ preserve_existing_api_key: bool = False
 
         assert_eq!(
             render(&report),
-            "a.py:1-2, b.py:1-2: duplicate prose (weakest a.py:1-2 ~ b.py:1-2, similarity 1.000)\n"
+            "a.py:2-3, b.py:2-3: duplicate prose (weakest a.py:2-3 ~ b.py:2-3, similarity 1.000)\n"
         );
     }
 
@@ -1203,7 +1204,7 @@ preserve_existing_api_key: bool = False
     /// One cluster, so only member order can move the bytes; blocks arrive in descending order.
     #[test]
     fn members_are_ordered_by_where_they_are_not_by_when_they_arrived() {
-        let source = "# The retry budget here is deliberately small, and that matters because\n\
+        let source = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                       # the upstream service rate limits us on every fourth call.\n";
         let blocks = corpus(&[("c.py", source), ("b.py", source), ("a.py", source)]);
 
@@ -1211,8 +1212,8 @@ preserve_existing_api_key: bool = False
 
         assert_eq!(
             rendered,
-            "a.py:1-2, b.py:1-2, c.py:1-2: duplicate prose \
-             (weakest a.py:1-2 ~ b.py:1-2, similarity 1.000)\n"
+            "a.py:2-3, b.py:2-3, c.py:2-3: duplicate prose \
+             (weakest a.py:2-3 ~ b.py:2-3, similarity 1.000)\n"
         );
     }
 
@@ -1254,7 +1255,7 @@ preserve_existing_api_key: bool = False
     /// changes which all-1.0 pair is named weakest.
     #[test]
     fn permuting_an_exact_group_gives_byte_identical_output() {
-        let source = "# The retry budget here is deliberately small, and that matters because\n\
+        let source = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                       # the upstream service rate limits us on every fourth call.\n";
         let forward_blocks = corpus(&[
             ("a.py", source),
@@ -1352,8 +1353,8 @@ preserve_existing_api_key: bool = False
     /// shared, eight in the union, so 6/8 is exact in floating point.
     #[test]
     fn a_pair_exactly_on_the_threshold_is_a_cluster() {
-        let left = "# the retry budget here is small\n# because upstream throttles\n";
-        let right = "# the retry budget here is small\n# because upstream waits\n";
+        let left = "import os\n# the retry budget here is small\n# because upstream throttles\n";
+        let right = "import os\n# the retry budget here is small\n# because upstream waits\n";
         let blocks = corpus(&[("left.py", left), ("right.py", right)]);
         assert_eq!(blocks.len(), 2, "got {blocks:?}");
 
@@ -1372,9 +1373,8 @@ preserve_existing_api_key: bool = False
     /// Member identity is coordinate and text; keying on coordinate alone drops a real address.
     #[test]
     fn blocks_sharing_a_coordinate_but_not_a_text_are_distinct_members() {
-        // Arrange — one path label, two different sources, so two blocks land on `a.py` lines 1-2.
-        let base =
-            "# the retry budget here is deliberately small\n# because upstream service rate limits";
+        // Arrange — one path label, two different sources, so two blocks land on `a.py` lines 2-3.
+        let base = "import os\n# the retry budget here is deliberately small\n# because upstream service rate limits";
         let blocks = corpus(&[
             ("a.py", &format!("{base} us often enough\n")),
             ("a.py", &format!("{base} us\n")),
@@ -1412,11 +1412,11 @@ preserve_existing_api_key: bool = False
     #[test]
     fn an_exact_group_member_is_still_compared_with_a_non_twin() {
         // Arrange — a.py and b.py are exact twins after normalisation; c.py is a near duplicate.
-        let twin = "# the retry budget here is deliberately small, and that matters because\n\
+        let twin = "import os\n# the retry budget here is deliberately small, and that matters because\n\
                     # the upstream service rate limits us on every fourth call.\n";
-        let rewrapped = "#   the retry budget here is deliberately small, and that matters because\n\
+        let rewrapped = "import os\n#   the retry budget here is deliberately small, and that matters because\n\
                          #\tthe upstream service rate limits us on every fourth call.\n";
-        let near = "# the retry budget here is deliberately small, and that matters because\n\
+        let near = "import os\n# the retry budget here is deliberately small, and that matters because\n\
                     # the upstream service rate limits us on every fourth request.\n";
         let blocks = corpus(&[("a.py", twin), ("b.py", rewrapped), ("c.py", near)]);
         assert_eq!(blocks.len(), 3, "got {blocks:?}");
@@ -1901,9 +1901,9 @@ preserve_existing_api_key: bool = False
     #[test]
     fn an_exact_group_labels_only_twins_and_centres_on_the_smallest_member() {
         // Arrange — two exact twins handed in as b.py then a.py, plus one unrelated block.
-        let twin = "# the retry budget here is deliberately small, and that matters because\n\
+        let twin = "import os\n# the retry budget here is deliberately small, and that matters because\n\
                     # the upstream service rate limits us on every fourth call.\n";
-        let lone = "# the queue depth is bounded on purpose, and that matters because\n\
+        let lone = "import os\n# the queue depth is bounded on purpose, and that matters because\n\
                     # an unbounded queue turns a slow consumer into a memory leak.\n";
         let blocks = corpus(&[("b.py", twin), ("a.py", twin), ("c.py", lone)]);
         assert_eq!(blocks.len(), 3, "got {blocks:?}");
@@ -1999,6 +1999,40 @@ preserve_existing_api_key: bool = False
             ),
             (Path::new("b.py"), Path::new("c.py")),
             "and it names the weak edge's own ends"
+        );
+    }
+
+    /// A module header (comments before the first statement: licence, authorship, provenance) is
+    /// per-file boilerplate, not an explanation. The same text after a statement still clusters.
+    #[test]
+    fn a_module_header_is_not_compared_but_the_same_comment_after_code_is() {
+        let header = "# Copyright 2025 Example Corp. Licensed under the Apache License,\n\
+                      # Version 2.0; you may not use this file except in compliance.\n";
+        let headers = corpus(&[
+            ("a.py", &format!("{header}\nimport os\n")),
+            (
+                "b.py",
+                &format!("#!/usr/bin/env python3\n{header}import sys\n"),
+            ),
+            ("c.py", header),
+        ]);
+        assert!(
+            duplicates(&headers).clusters.is_empty(),
+            "a header before the first statement, or in a file with none, is not compared"
+        );
+
+        let after_code = corpus(&[
+            ("a.py", &format!("import os\n{header}")),
+            ("b.py", &format!("\"\"\"Module.\"\"\"\n{header}x = 1\n")),
+        ]);
+        assert_eq!(
+            duplicates(&after_code).clusters.len(),
+            1,
+            "after an import or a module docstring the same text is an explanation"
+        );
+        assert!(
+            headers.iter().all(|block| !block.normalized.is_empty()),
+            "volume still measures the header"
         );
     }
 }

@@ -4,6 +4,8 @@
 //!
 //! At 2 000 files the `shingles` change in `src/detect/duplicate.rs` took the median from
 //! 6.26–6.38 s to 2.59–2.87 s (Apple M1 Max, `7df7e4a`, no LTO; medians reproduce to about 6%).
+//! Each file starts with `import os` since module headers left TPX003; re-measured on that tree:
+//! 2 000 files, median 2.47 s (same machine, no LTO).
 //! Real corpus files average 309 lines, far denser than this input. Run the gate with:
 //!
 //! ```text
@@ -72,6 +74,8 @@ fn fingerprint(bytes: &[u8], seed: u64) -> u64 {
 /// so the exact-group shortcut is bypassed and every pair is really scored.
 fn adversarial_source(index: usize) -> String {
     let mut source = String::with_capacity(LINES_PER_FILE * 80);
+    // A statement first: a comment before it is a module header, which TPX003 does not compare.
+    source.push_str("import os\n");
     source.push_str(
         "# Retry budget rationale, shared verbatim across every service in this tree.\n\
          # The upstream gateway throttles us per minute, so a fourth attempt is refused\n\
@@ -80,7 +84,7 @@ fn adversarial_source(index: usize) -> String {
          # move the failure exactly one layer down, where it is harder to see and much\n\
          # harder to attribute back to the decision that caused it.\n",
     );
-    write!(source, "# Reviewed by team {index}\n\n").expect("writing into a String cannot fail");
+    writeln!(source, "# Reviewed by team {index}").expect("writing into a String cannot fail");
     let code_lines = LINES_PER_FILE - HEADER_LINES - 1;
     for step in 0..code_lines / 2 {
         write!(
@@ -178,7 +182,7 @@ fn all_pairs(n: usize) -> usize {
 #[test]
 fn the_generated_headers_are_adversarial_by_construction() {
     const FILES: usize = 64;
-    const FINGERPRINT: u64 = 0xdd84_bb40_1446_e11b;
+    const FINGERPRINT: u64 = 0x7021_c5f0_ee57_078b;
     let directory = scratch("shape");
     let manifest = generate(&directory, FILES, adversarial_source);
 
@@ -226,9 +230,9 @@ fn the_generated_headers_are_adversarial_by_construction() {
 fn the_timed_trees_are_the_ones_the_recorded_numbers_were_measured_on() {
     // (files, lines, bytes, fingerprint)
     let pinned: [(usize, usize, usize, u64); 3] = [
-        (500, 25_000, 793_890, 0x3b0e_8cb7_3922_afcf),
-        (1_000, 50_000, 1_587_890, 0x81df_c75f_559d_d74b),
-        (2_000, 100_000, 3_176_890, 0x02cd_5bba_8850_271f),
+        (500, 25_000, 798_390, 0xcecb_2a56_afce_a653),
+        (1_000, 50_000, 1_596_890, 0xe297_18a6_996b_ece5),
+        (2_000, 100_000, 3_194_890, 0x4b0c_a0d6_b4fa_4251),
     ];
     for (files, lines, bytes, expected) in pinned {
         let manifest = manifest_of(files, adversarial_source);

@@ -796,6 +796,7 @@ impl Drop for Scratch {
 
 /// Long enough for `TPX001`, repeated verbatim like a licence header.
 const SHARED_RATIONALE: &str = "\
+import os
 # The retry budget is small because the upstream service rate limits us.
 # The retry budget is small because the upstream service rate limits us.
 ";
@@ -1943,7 +1944,15 @@ fn the_walk_skips_hidden_entries() {
 fn a_path_beginning_with_a_dash_is_reachable_only_as_documented() {
     let scratch = Scratch::new("dash");
     // TPX001 on its own: a single-file run cannot show TPX003.
-    scratch.write("-weird.py", &SHARED_RATIONALE.repeat(10));
+    scratch.write(
+        "-weird.py",
+        &format!(
+            "import os\n{}",
+            SHARED_RATIONALE
+                .trim_start_matches("import os\n")
+                .repeat(10)
+        ),
+    );
 
     let bare = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
         .args(["check", "-weird.py"])
@@ -1965,7 +1974,7 @@ fn a_path_beginning_with_a_dash_is_reachable_only_as_documented() {
     );
     assert_eq!(prefixed.status.code(), Some(1), "{prefixed:?}");
     assert!(
-        stdout_of(&prefixed).contains("./-weird.py:1-20: TPX001"),
+        stdout_of(&prefixed).contains("./-weird.py:2-21: TPX001"),
         "the documented workaround does not work: {}",
         stdout_of(&prefixed)
     );
@@ -3566,7 +3575,15 @@ fn a_path_named_python_that_is_not_a_regular_file_is_not_counted_as_measured() {
 fn a_tree_holding_a_symlinked_source_is_not_reported_as_a_clean_measurement() {
     let scratch = Scratch::new("link-inside-tree");
     scratch.write("clean.py", "\"\"\"Short.\"\"\"\n");
-    scratch.write("notes.txt", &SHARED_RATIONALE.repeat(10));
+    scratch.write(
+        "notes.txt",
+        &format!(
+            "import os\n{}",
+            SHARED_RATIONALE
+                .trim_start_matches("import os\n")
+                .repeat(10)
+        ),
+    );
     std::os::unix::fs::symlink(
         scratch.root.join("notes.txt"),
         scratch.root.join("alias.py"),

@@ -613,7 +613,21 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
         .into_iter()
         .map(|range| block(path, ProseKind::Docstring, source, &index, range))
         .collect();
-    blocks.extend(comment_blocks(path, source, parsed.tokens(), &index));
+    // A module header (licence, authorship, provenance) is per-file boilerplate: volume counts it,
+    // TPX003 does not compare it.
+    let first_statement = body.first().map_or(usize::MAX, |stmt| {
+        index.line_index(stmt.range().start()).get()
+    });
+    blocks.extend(
+        comment_blocks(path, source, parsed.tokens(), &index)
+            .into_iter()
+            .map(|mut block| {
+                if block.line_end < first_statement {
+                    block.narrative.clear();
+                }
+                block
+            }),
+    );
     Ok(blocks)
 }
 
