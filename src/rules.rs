@@ -289,11 +289,15 @@ pub fn is_near_miss(line: &str) -> bool {
     // A code named outside a directive: `# TPX002`, `#!TPX002`, a 0.1.0 marker. `get`, not a
     // slice: the byte after a match may not be a char boundary.
     let lowered = body.to_ascii_lowercase();
+    let bytes = lowered.as_bytes();
     let names_a_code = lowered.match_indices("tpx").any(|(at, _)| {
-        lowered
-            .as_bytes()
-            .get(at + NAMESPACE.len())
-            .is_some_and(|byte| byte.is_ascii_digit() || *byte == b'*')
+        let starts_a_word = at
+            .checked_sub(1)
+            .is_none_or(|before| !(bytes[before].is_ascii_alphanumeric() || bytes[before] == b'_'));
+        starts_a_word
+            && bytes
+                .get(at + NAMESPACE.len())
+                .is_some_and(|byte| byte.is_ascii_digit() || *byte == b'*')
     });
 
     // The 0.1.0 blanket names no code, so only this clause sees it; unreported, it stops
@@ -942,6 +946,11 @@ mod tests {
             "# !TPX0*",
             "# !tpx*",
             "# !*TPX001",
+            // Punctuation is a word boundary, so these still name a code.
+            "# see (TPX002)",
+            "# TPX001,TPX002 apply here",
+            // The scan goes on past an embedded `tpx` to a code later on the line.
+            "# httpx2,TPX002",
             // A byte order mark is a legitimate first byte and must not hide any of it.
             "\u{feff}# tooprolix: noqa TPX002",
             "\u{feff}# TPX002",
@@ -973,6 +982,11 @@ mod tests {
             // Ordinary comments, other tools' pragmas, and prose that merely mentions the tool.
             "# an ordinary comment",
             "# tooprolix is a linter",
+            // `tpx` inside a longer word is not our namespace.
+            "# We wrap httpx2.Client here for retries.",
+            "# pip install httpx2",
+            "# HTTPX2_TIMEOUT and my_tpx1 are unrelated",
+            "#9TPX002",
             "# type: ignore",
             "# noqa: F401",
             "# ruff: noqa",
