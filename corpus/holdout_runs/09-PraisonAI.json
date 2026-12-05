@@ -4,11 +4,11 @@
   "skipped": [
     {
       "path": "09-PraisonAI/src/praisonai-agents/reproduce_issue_878_simple.py",
-      "reason": "could not parse Python source: Expected `,`, found name at byte range 5544..5550"
+      "reason": "could not parse Python source: Expected `,`, found identifier at byte range 5544..5550"
     },
     {
       "path": "09-PraisonAI/src/praisonai-agents/test_all_optimizations.py",
-      "reason": "could not parse Python source: Expected `,`, found name at byte range 6145..6151"
+      "reason": "could not parse Python source: Expected `,`, found identifier at byte range 6145..6151"
     },
     {
       "path": "09-PraisonAI/src/praisonai-agents/test_callback_fix.py",
@@ -16,11 +16,11 @@
     },
     {
       "path": "09-PraisonAI/src/praisonai-agents/test_issue_877.py",
-      "reason": "could not parse Python source: Expected `,`, found name at byte range 1008..1015"
+      "reason": "could not parse Python source: Expected `,`, found identifier at byte range 1008..1015"
     },
     {
       "path": "09-PraisonAI/src/praisonai-agents/test_real_streaming.py",
-      "reason": "could not parse Python source: Expected `,`, found name at byte range 3154..3161"
+      "reason": "could not parse Python source: Expected `,`, found identifier at byte range 3154..3161"
     }
   ],
   "excluded": [],
@@ -588,20 +588,20 @@
       "code": "TPX003",
       "path": "09-PraisonAI/examples/python/general/memory_example.py",
       "line": 22,
-      "end_line": 26,
+      "end_line": 28,
       "prose_kind": "comment",
-      "message": "09-PraisonAI/examples/python/general/memory_example.py:22-26: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-agents/tests/memory_example.py:22-26 (weakest 09-PraisonAI/examples/python/general/memory_example.py:22-26 ~ 09-PraisonAI/src/praisonai-agents/tests/memory_example.py:22-26, similarity 1.000)",
+      "message": "09-PraisonAI/examples/python/general/memory_example.py:22-28: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-agents/tests/memory_example.py:22-28 (weakest 09-PraisonAI/examples/python/general/memory_example.py:22-28 ~ 09-PraisonAI/src/praisonai-agents/tests/memory_example.py:22-28, similarity 0.941)",
       "locations": [
         {
           "path": "09-PraisonAI/examples/python/general/memory_example.py",
           "line": 22,
-          "end_line": 26,
+          "end_line": 28,
           "prose_kind": "comment"
         },
         {
           "path": "09-PraisonAI/src/praisonai-agents/tests/memory_example.py",
           "line": 22,
-          "end_line": 26,
+          "end_line": 28,
           "prose_kind": "comment"
         }
       ],
@@ -609,16 +609,16 @@
         "first": {
           "path": "09-PraisonAI/examples/python/general/memory_example.py",
           "line": 22,
-          "end_line": 26,
+          "end_line": 28,
           "prose_kind": "comment"
         },
         "second": {
           "path": "09-PraisonAI/src/praisonai-agents/tests/memory_example.py",
           "line": 22,
-          "end_line": 26,
+          "end_line": 28,
           "prose_kind": "comment"
         },
-        "similarity": 1.0
+        "similarity": 0.9411764705882353
       }
     },
     {
@@ -1158,6 +1158,43 @@
           "line": 2,
           "end_line": 20,
           "prose_kind": "docstring"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "09-PraisonAI/examples/python/mongodb/mongodb_comprehensive_example.py",
+      "line": 62,
+      "end_line": 64,
+      "prose_kind": "comment",
+      "message": "09-PraisonAI/examples/python/mongodb/mongodb_comprehensive_example.py:62-64: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-agents/mongodb_comprehensive_example.py:61-63 (weakest 09-PraisonAI/examples/python/mongodb/mongodb_comprehensive_example.py:62-64 ~ 09-PraisonAI/src/praisonai-agents/mongodb_comprehensive_example.py:61-63, similarity 1.000)",
+      "locations": [
+        {
+          "path": "09-PraisonAI/examples/python/mongodb/mongodb_comprehensive_example.py",
+          "line": 62,
+          "end_line": 64,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "09-PraisonAI/src/praisonai-agents/mongodb_comprehensive_example.py",
+          "line": 61,
+          "end_line": 63,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "09-PraisonAI/examples/python/mongodb/mongodb_comprehensive_example.py",
+          "line": 62,
+          "end_line": 64,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "09-PraisonAI/src/praisonai-agents/mongodb_comprehensive_example.py",
+          "line": 61,
+          "end_line": 63,
+          "prose_kind": "comment"
         },
         "similarity": 1.0
       }
@@ -2060,20 +2097,20 @@
       "code": "TPX003",
       "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
       "line": 1,
-      "end_line": 5,
+      "end_line": 36,
       "prose_kind": "comment",
-      "message": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py:1-5: TPX003 same explanation in 2 places: 09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py:1-5 (weakest 09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py:1-5 ~ 09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py:1-5, similarity 1.000)",
+      "message": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py:1-36: TPX003 same explanation in 2 places: 09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py:1-36 (weakest 09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py:1-36 ~ 09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py:1-36, similarity 1.000)",
       "locations": [
         {
           "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
           "line": 1,
-          "end_line": 5,
+          "end_line": 36,
           "prose_kind": "comment"
         },
         {
           "path": "09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py",
           "line": 1,
-          "end_line": 5,
+          "end_line": 36,
           "prose_kind": "comment"
         }
       ],
@@ -2081,161 +2118,13 @@
         "first": {
           "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
           "line": 1,
-          "end_line": 5,
+          "end_line": 36,
           "prose_kind": "comment"
         },
         "second": {
           "path": "09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py",
           "line": 1,
-          "end_line": 5,
-          "prose_kind": "comment"
-        },
-        "similarity": 1.0
-      }
-    },
-    {
-      "code": "TPX003",
-      "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
-      "line": 7,
-      "end_line": 9,
-      "prose_kind": "comment",
-      "message": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py:7-9: TPX003 same explanation in 2 places: 09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py:7-9 (weakest 09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py:7-9 ~ 09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py:7-9, similarity 1.000)",
-      "locations": [
-        {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
-          "line": 7,
-          "end_line": 9,
-          "prose_kind": "comment"
-        },
-        {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py",
-          "line": 7,
-          "end_line": 9,
-          "prose_kind": "comment"
-        }
-      ],
-      "weakest": {
-        "first": {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
-          "line": 7,
-          "end_line": 9,
-          "prose_kind": "comment"
-        },
-        "second": {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py",
-          "line": 7,
-          "end_line": 9,
-          "prose_kind": "comment"
-        },
-        "similarity": 1.0
-      }
-    },
-    {
-      "code": "TPX003",
-      "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
-      "line": 11,
-      "end_line": 18,
-      "prose_kind": "comment",
-      "message": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py:11-18: TPX003 same explanation in 2 places: 09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py:11-18 (weakest 09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py:11-18 ~ 09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py:11-18, similarity 1.000)",
-      "locations": [
-        {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
-          "line": 11,
-          "end_line": 18,
-          "prose_kind": "comment"
-        },
-        {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py",
-          "line": 11,
-          "end_line": 18,
-          "prose_kind": "comment"
-        }
-      ],
-      "weakest": {
-        "first": {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
-          "line": 11,
-          "end_line": 18,
-          "prose_kind": "comment"
-        },
-        "second": {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py",
-          "line": 11,
-          "end_line": 18,
-          "prose_kind": "comment"
-        },
-        "similarity": 1.0
-      }
-    },
-    {
-      "code": "TPX003",
-      "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
-      "line": 20,
-      "end_line": 22,
-      "prose_kind": "comment",
-      "message": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py:20-22: TPX003 same explanation in 2 places: 09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py:20-22 (weakest 09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py:20-22 ~ 09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py:20-22, similarity 1.000)",
-      "locations": [
-        {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
-          "line": 20,
-          "end_line": 22,
-          "prose_kind": "comment"
-        },
-        {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py",
-          "line": 20,
-          "end_line": 22,
-          "prose_kind": "comment"
-        }
-      ],
-      "weakest": {
-        "first": {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
-          "line": 20,
-          "end_line": 22,
-          "prose_kind": "comment"
-        },
-        "second": {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py",
-          "line": 20,
-          "end_line": 22,
-          "prose_kind": "comment"
-        },
-        "similarity": 1.0
-      }
-    },
-    {
-      "code": "TPX003",
-      "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
-      "line": 24,
-      "end_line": 32,
-      "prose_kind": "comment",
-      "message": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py:24-32: TPX003 same explanation in 2 places: 09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py:24-32 (weakest 09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py:24-32 ~ 09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py:24-32, similarity 1.000)",
-      "locations": [
-        {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
-          "line": 24,
-          "end_line": 32,
-          "prose_kind": "comment"
-        },
-        {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py",
-          "line": 24,
-          "end_line": 32,
-          "prose_kind": "comment"
-        }
-      ],
-      "weakest": {
-        "first": {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/learning_assistant.py",
-          "line": 24,
-          "end_line": 32,
-          "prose_kind": "comment"
-        },
-        "second": {
-          "path": "09-PraisonAI/examples/python/tools/exa-tool/personalized_learning_assistant.py",
-          "line": 24,
-          "end_line": 32,
+          "end_line": 36,
           "prose_kind": "comment"
         },
         "similarity": 1.0
@@ -2694,6 +2583,16 @@
         },
         "similarity": 1.0
       }
+    },
+    {
+      "code": "TPX001",
+      "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/__init__.py",
+      "line": 8,
+      "end_line": 36,
+      "prose_kind": "comment",
+      "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/__init__.py:8-36: TPX001 comment is 152 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 152,
+      "max_volume": 150
     },
     {
       "code": "TPX003",
@@ -5023,6 +4922,16 @@
     {
       "code": "TPX001",
       "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/gateway/protocols.py",
+      "line": 3270,
+      "end_line": 3293,
+      "prose_kind": "comment",
+      "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/gateway/protocols.py:3270-3293: TPX001 comment is 175 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 175,
+      "max_volume": 150
+    },
+    {
+      "code": "TPX001",
+      "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/gateway/protocols.py",
       "line": 3796,
       "end_line": 3818,
       "prose_kind": "comment",
@@ -5034,10 +4943,10 @@
       "code": "TPX001",
       "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/gateway/protocols.py",
       "line": 4122,
-      "end_line": 4143,
+      "end_line": 4146,
       "prose_kind": "comment",
-      "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/gateway/protocols.py:4122-4143: TPX001 comment is 179 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
-      "words": 179,
+      "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/gateway/protocols.py:4122-4146: TPX001 comment is 201 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 201,
       "max_volume": 150
     },
     {
@@ -5231,43 +5140,6 @@
     {
       "code": "TPX003",
       "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/knowledge/chunking.py",
-      "line": 159,
-      "end_line": 161,
-      "prose_kind": "comment",
-      "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/knowledge/chunking.py:159-161: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-agents/praisonaiagents/knowledge/chunking.py:205-207 (weakest 09-PraisonAI/src/praisonai-agents/praisonaiagents/knowledge/chunking.py:159-161 ~ 09-PraisonAI/src/praisonai-agents/praisonaiagents/knowledge/chunking.py:205-207, similarity 1.000)",
-      "locations": [
-        {
-          "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/knowledge/chunking.py",
-          "line": 159,
-          "end_line": 161,
-          "prose_kind": "comment"
-        },
-        {
-          "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/knowledge/chunking.py",
-          "line": 205,
-          "end_line": 207,
-          "prose_kind": "comment"
-        }
-      ],
-      "weakest": {
-        "first": {
-          "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/knowledge/chunking.py",
-          "line": 159,
-          "end_line": 161,
-          "prose_kind": "comment"
-        },
-        "second": {
-          "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/knowledge/chunking.py",
-          "line": 205,
-          "end_line": 207,
-          "prose_kind": "comment"
-        },
-        "similarity": 1.0
-      }
-    },
-    {
-      "code": "TPX003",
-      "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/knowledge/chunking.py",
       "line": 197,
       "end_line": 199,
       "prose_kind": "comment",
@@ -5348,43 +5220,6 @@
       "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py:984-1011: TPX002 docstring is 201 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
       "words": 201,
       "max_volume": 200
-    },
-    {
-      "code": "TPX003",
-      "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py",
-      "line": 1418,
-      "end_line": 1419,
-      "prose_kind": "comment",
-      "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py:1418-1419: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-agents/test_ollama_logic.py:43-44 (weakest 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py:1418-1419 ~ 09-PraisonAI/src/praisonai-agents/test_ollama_logic.py:43-44, similarity 0.944)",
-      "locations": [
-        {
-          "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py",
-          "line": 1418,
-          "end_line": 1419,
-          "prose_kind": "comment"
-        },
-        {
-          "path": "09-PraisonAI/src/praisonai-agents/test_ollama_logic.py",
-          "line": 43,
-          "end_line": 44,
-          "prose_kind": "comment"
-        }
-      ],
-      "weakest": {
-        "first": {
-          "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py",
-          "line": 1418,
-          "end_line": 1419,
-          "prose_kind": "comment"
-        },
-        "second": {
-          "path": "09-PraisonAI/src/praisonai-agents/test_ollama_logic.py",
-          "line": 43,
-          "end_line": 44,
-          "prose_kind": "comment"
-        },
-        "similarity": 0.9444444444444444
-      }
     },
     {
       "code": "TPX003",
@@ -5925,20 +5760,20 @@
     {
       "code": "TPX003",
       "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py",
-      "line": 3545,
+      "line": 3543,
       "end_line": 3546,
       "prose_kind": "comment",
-      "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py:3545-3546: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py:4956-4957 (weakest 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py:3545-3546 ~ 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py:4956-4957, similarity 1.000)",
+      "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py:3543-3546: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py:4954-4957 (weakest 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py:3543-3546 ~ 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py:4954-4957, similarity 1.000)",
       "locations": [
         {
           "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py",
-          "line": 3545,
+          "line": 3543,
           "end_line": 3546,
           "prose_kind": "comment"
         },
         {
           "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py",
-          "line": 4956,
+          "line": 4954,
           "end_line": 4957,
           "prose_kind": "comment"
         }
@@ -5946,13 +5781,13 @@
       "weakest": {
         "first": {
           "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py",
-          "line": 3545,
+          "line": 3543,
           "end_line": 3546,
           "prose_kind": "comment"
         },
         "second": {
           "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/llm.py",
-          "line": 4956,
+          "line": 4954,
           "end_line": 4957,
           "prose_kind": "comment"
         },
@@ -5962,20 +5797,20 @@
     {
       "code": "TPX003",
       "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py",
-      "line": 916,
+      "line": 914,
       "end_line": 917,
       "prose_kind": "comment",
-      "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py:916-917: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py:1183-1184 (weakest 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py:916-917 ~ 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py:1183-1184, similarity 1.000)",
+      "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py:914-917: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py:1181-1184 (weakest 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py:914-917 ~ 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py:1181-1184, similarity 1.000)",
       "locations": [
         {
           "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py",
-          "line": 916,
+          "line": 914,
           "end_line": 917,
           "prose_kind": "comment"
         },
         {
           "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py",
-          "line": 1183,
+          "line": 1181,
           "end_line": 1184,
           "prose_kind": "comment"
         }
@@ -5983,14 +5818,51 @@
       "weakest": {
         "first": {
           "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py",
-          "line": 916,
+          "line": 914,
           "end_line": 917,
           "prose_kind": "comment"
         },
         "second": {
           "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py",
-          "line": 1183,
+          "line": 1181,
           "end_line": 1184,
+          "prose_kind": "comment"
+        },
+        "similarity": 1.0
+      }
+    },
+    {
+      "code": "TPX003",
+      "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py",
+      "line": 1376,
+      "end_line": 1378,
+      "prose_kind": "comment",
+      "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py:1376-1378: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py:1435-1437 (weakest 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py:1376-1378 ~ 09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py:1435-1437, similarity 1.000)",
+      "locations": [
+        {
+          "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py",
+          "line": 1376,
+          "end_line": 1378,
+          "prose_kind": "comment"
+        },
+        {
+          "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py",
+          "line": 1435,
+          "end_line": 1437,
+          "prose_kind": "comment"
+        }
+      ],
+      "weakest": {
+        "first": {
+          "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py",
+          "line": 1376,
+          "end_line": 1378,
+          "prose_kind": "comment"
+        },
+        "second": {
+          "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/llm/openai_client.py",
+          "line": 1435,
+          "end_line": 1437,
           "prose_kind": "comment"
         },
         "similarity": 1.0
@@ -8448,6 +8320,16 @@
       "max_volume": 200
     },
     {
+      "code": "TPX001",
+      "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/tools/train/data/generatecot.py",
+      "line": 489,
+      "end_line": 532,
+      "prose_kind": "comment",
+      "message": "09-PraisonAI/src/praisonai-agents/praisonaiagents/tools/train/data/generatecot.py:489-532: TPX001 comment is 189 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 189,
+      "max_volume": 150
+    },
+    {
       "code": "TPX003",
       "path": "09-PraisonAI/src/praisonai-agents/praisonaiagents/tools/youdotcom_tools.py",
       "line": 218,
@@ -10508,56 +10390,19 @@
       "code": "TPX003",
       "path": "09-PraisonAI/src/praisonai/praisonai/_async_bridge.py",
       "line": 166,
-      "end_line": 175,
-      "prose_kind": "comment",
-      "message": "09-PraisonAI/src/praisonai/praisonai/_async_bridge.py:166-175: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-bot/praisonai_bot/_async_bridge.py:166-175 (weakest 09-PraisonAI/src/praisonai/praisonai/_async_bridge.py:166-175 ~ 09-PraisonAI/src/praisonai-bot/praisonai_bot/_async_bridge.py:166-175, similarity 1.000)",
-      "locations": [
-        {
-          "path": "09-PraisonAI/src/praisonai/praisonai/_async_bridge.py",
-          "line": 166,
-          "end_line": 175,
-          "prose_kind": "comment"
-        },
-        {
-          "path": "09-PraisonAI/src/praisonai-bot/praisonai_bot/_async_bridge.py",
-          "line": 166,
-          "end_line": 175,
-          "prose_kind": "comment"
-        }
-      ],
-      "weakest": {
-        "first": {
-          "path": "09-PraisonAI/src/praisonai/praisonai/_async_bridge.py",
-          "line": 166,
-          "end_line": 175,
-          "prose_kind": "comment"
-        },
-        "second": {
-          "path": "09-PraisonAI/src/praisonai-bot/praisonai_bot/_async_bridge.py",
-          "line": 166,
-          "end_line": 175,
-          "prose_kind": "comment"
-        },
-        "similarity": 1.0
-      }
-    },
-    {
-      "code": "TPX003",
-      "path": "09-PraisonAI/src/praisonai/praisonai/_async_bridge.py",
-      "line": 177,
       "end_line": 180,
       "prose_kind": "comment",
-      "message": "09-PraisonAI/src/praisonai/praisonai/_async_bridge.py:177-180: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-bot/praisonai_bot/_async_bridge.py:177-180 (weakest 09-PraisonAI/src/praisonai/praisonai/_async_bridge.py:177-180 ~ 09-PraisonAI/src/praisonai-bot/praisonai_bot/_async_bridge.py:177-180, similarity 1.000)",
+      "message": "09-PraisonAI/src/praisonai/praisonai/_async_bridge.py:166-180: TPX003 same explanation in 2 places: 09-PraisonAI/src/praisonai-bot/praisonai_bot/_async_bridge.py:166-180 (weakest 09-PraisonAI/src/praisonai/praisonai/_async_bridge.py:166-180 ~ 09-PraisonAI/src/praisonai-bot/praisonai_bot/_async_bridge.py:166-180, similarity 1.000)",
       "locations": [
         {
           "path": "09-PraisonAI/src/praisonai/praisonai/_async_bridge.py",
-          "line": 177,
+          "line": 166,
           "end_line": 180,
           "prose_kind": "comment"
         },
         {
           "path": "09-PraisonAI/src/praisonai-bot/praisonai_bot/_async_bridge.py",
-          "line": 177,
+          "line": 166,
           "end_line": 180,
           "prose_kind": "comment"
         }
@@ -10565,13 +10410,13 @@
       "weakest": {
         "first": {
           "path": "09-PraisonAI/src/praisonai/praisonai/_async_bridge.py",
-          "line": 177,
+          "line": 166,
           "end_line": 180,
           "prose_kind": "comment"
         },
         "second": {
           "path": "09-PraisonAI/src/praisonai-bot/praisonai_bot/_async_bridge.py",
-          "line": 177,
+          "line": 166,
           "end_line": 180,
           "prose_kind": "comment"
         },
@@ -14427,6 +14272,16 @@
         },
         "similarity": 1.0
       }
+    },
+    {
+      "code": "TPX001",
+      "path": "09-PraisonAI/src/praisonai/tools.py",
+      "line": 33,
+      "end_line": 307,
+      "prose_kind": "comment",
+      "message": "09-PraisonAI/src/praisonai/tools.py:33-307: TPX001 comment is 1183 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 1183,
+      "max_volume": 150
     }
   ]
 }

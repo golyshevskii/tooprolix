@@ -162,6 +162,16 @@
       "max_volume": 200
     },
     {
+      "code": "TPX001",
+      "path": "01-Raven/raven/agent/loop/main.py",
+      "line": 503,
+      "end_line": 529,
+      "prose_kind": "comment",
+      "message": "01-Raven/raven/agent/loop/main.py:503-529: TPX001 comment is 158 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 158,
+      "max_volume": 150
+    },
+    {
       "code": "TPX002",
       "path": "01-Raven/raven/agent/loop/main.py",
       "line": 2269,

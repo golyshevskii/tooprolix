@@ -10,7 +10,7 @@
       "line": 1,
       "end_line": 2,
       "prose_kind": "comment",
-      "message": "10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/generate_data.py:1-2: TPX003 same explanation in 144 places: 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/udf_pipeline.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-csv-etl/code/etl_pipeline.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-csv-etl/code/generate_data.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-groupby-agg/code/generate_data.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-groupby-agg/code/groupby_analysis.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-multi-join/code/generate_data.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-multi-join/code/multi_join.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-null-handling/code/generate_data.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-null-handling/code/null_pipeline.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-parquet-io/code/generate_data.py:1-2 … and 133 more (weakest 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/generate_data.py:1-2 ~ 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/udf_pipeline.py:1-2, similarity 1.000)",
+      "message": "10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/generate_data.py:1-2: TPX003 same explanation in 144 places: 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/udf_pipeline.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-csv-etl/code/etl_pipeline.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-csv-etl/code/generate_data.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-groupby-agg/code/generate_data.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-groupby-agg/code/groupby_analysis.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-multi-join/code/generate_data.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-multi-join/code/multi_join.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-null-handling/code/generate_data.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-null-handling/code/null_pipeline.py:1-2, 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-parquet-io/code/generate_data.py:1-2 … and 133 more (weakest 10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/generate_data.py:1-2 ~ 10-skills/skills/skill-card-generator/scripts/discover_assets.py:1-4, similarity 0.789)",
       "locations": [
         {
           "path": "10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/generate_data.py",
@@ -699,19 +699,19 @@
         {
           "path": "10-skills/skills/skill-card-generator/scripts/discover_assets.py",
           "line": 1,
-          "end_line": 2,
+          "end_line": 4,
           "prose_kind": "comment"
         },
         {
           "path": "10-skills/skills/skill-card-generator/scripts/render_card.py",
           "line": 1,
-          "end_line": 2,
+          "end_line": 4,
           "prose_kind": "comment"
         },
         {
           "path": "10-skills/skills/skill-card-generator/scripts/validate_submission.py",
           "line": 1,
-          "end_line": 2,
+          "end_line": 4,
           "prose_kind": "comment"
         },
         {
@@ -885,12 +885,12 @@
           "prose_kind": "comment"
         },
         "second": {
-          "path": "10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/udf_pipeline.py",
+          "path": "10-skills/skills/skill-card-generator/scripts/discover_assets.py",
           "line": 1,
-          "end_line": 2,
+          "end_line": 4,
           "prose_kind": "comment"
         },
-        "similarity": 1.0
+        "similarity": 0.7894736842105263
       }
     },
     {
@@ -899,7 +899,7 @@
       "line": 2,
       "end_line": 15,
       "prose_kind": "comment",
-      "message": "10-skills/skills/aiq-research/scripts/aiq.py:2-15: TPX003 same explanation in 135 places: 10-skills/skills/cupynumeric-hdf5/assets/hdf5_batched_read.py:2-15, 10-skills/skills/cupynumeric-hdf5/assets/hdf5_roundtrip.py:2-15, 10-skills/skills/cupynumeric-migration-readiness/assets/examples/blocks_scaling.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/assets/examples/needs_refactor.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/assets/examples/scales_well.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/evals/files/api_gap_hotpath.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/evals/files/blocks_scaling.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/evals/files/convergence_loop.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/evals/files/cupy_mixed.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/evals/files/dense_linalg.py:1-14 … and 124 more (weakest 10-skills/skills/dali-dynamic-mode/evals/files/pipeline_to_convert.py:1-13 ~ 10-skills/skills/earth2studio-create-datasource/evals/targets/eval_1_target.py:1-15, similarity 0.785)",
+      "message": "10-skills/skills/aiq-research/scripts/aiq.py:2-15: TPX003 same explanation in 133 places: 10-skills/skills/cupynumeric-hdf5/assets/hdf5_batched_read.py:2-15, 10-skills/skills/cupynumeric-hdf5/assets/hdf5_roundtrip.py:2-15, 10-skills/skills/cupynumeric-migration-readiness/assets/examples/blocks_scaling.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/assets/examples/needs_refactor.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/assets/examples/scales_well.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/evals/files/api_gap_hotpath.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/evals/files/blocks_scaling.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/evals/files/convergence_loop.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/evals/files/cupy_mixed.py:1-14, 10-skills/skills/cupynumeric-migration-readiness/evals/files/dense_linalg.py:1-14 … and 122 more (weakest 10-skills/skills/earth2studio-create-datasource/evals/targets/eval_1_target.py:1-15 ~ 10-skills/skills/earth2studio-data-fetch/evals/targets/eval_1_target.py:1-20, similarity 0.765)",
       "locations": [
         {
           "path": "10-skills/skills/aiq-research/scripts/aiq.py",
@@ -1061,12 +1061,6 @@
           "path": "10-skills/skills/cupynumeric-migration-readiness/scripts/tests/test_fetch_api_support.py",
           "line": 1,
           "end_line": 14,
-          "prose_kind": "comment"
-        },
-        {
-          "path": "10-skills/skills/cupynumeric-parallel-data-load/assets/examples/parallel_npy_load.py",
-          "line": 1,
-          "end_line": 15,
           "prose_kind": "comment"
         },
         {
@@ -1438,19 +1432,19 @@
         {
           "path": "10-skills/skills/earth2studio-data-fetch/evals/targets/eval_1_target.py",
           "line": 1,
-          "end_line": 15,
+          "end_line": 20,
           "prose_kind": "comment"
         },
         {
           "path": "10-skills/skills/earth2studio-data-fetch/evals/targets/eval_4_target.py",
           "line": 1,
-          "end_line": 15,
+          "end_line": 20,
           "prose_kind": "comment"
         },
         {
           "path": "10-skills/skills/earth2studio-data-fetch/evals/targets/eval_7_target.py",
           "line": 1,
-          "end_line": 15,
+          "end_line": 19,
           "prose_kind": "comment"
         },
         {
@@ -1472,15 +1466,9 @@
           "prose_kind": "comment"
         },
         {
-          "path": "10-skills/skills/hsb-flash/scripts/v2.0.0/local_manifest.py",
-          "line": 1,
-          "end_line": 14,
-          "prose_kind": "comment"
-        },
-        {
           "path": "10-skills/skills/hsb-flash/scripts/v2.0.0/make_manifest.py",
           "line": 1,
-          "end_line": 14,
+          "end_line": 16,
           "prose_kind": "comment"
         },
         {
@@ -1714,18 +1702,18 @@
       ],
       "weakest": {
         "first": {
-          "path": "10-skills/skills/dali-dynamic-mode/evals/files/pipeline_to_convert.py",
-          "line": 1,
-          "end_line": 13,
-          "prose_kind": "comment"
-        },
-        "second": {
           "path": "10-skills/skills/earth2studio-create-datasource/evals/targets/eval_1_target.py",
           "line": 1,
           "end_line": 15,
           "prose_kind": "comment"
         },
-        "similarity": 0.7850467289719626
+        "second": {
+          "path": "10-skills/skills/earth2studio-data-fetch/evals/targets/eval_1_target.py",
+          "line": 1,
+          "end_line": 20,
+          "prose_kind": "comment"
+        },
+        "similarity": 0.7651515151515151
       }
     },
     {
@@ -1838,11 +1826,11 @@
     {
       "code": "TPX001",
       "path": "10-skills/skills/cupynumeric-parallel-data-load/assets/examples/parallel_npy_load.py",
-      "line": 17,
+      "line": 1,
       "end_line": 91,
       "prose_kind": "comment",
-      "message": "10-skills/skills/cupynumeric-parallel-data-load/assets/examples/parallel_npy_load.py:17-91: TPX001 comment is 575 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
-      "words": 575,
+      "message": "10-skills/skills/cupynumeric-parallel-data-load/assets/examples/parallel_npy_load.py:1-91: TPX001 comment is 678 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 678,
       "max_volume": 150
     },
     {
@@ -1958,6 +1946,16 @@
         },
         "similarity": 1.0
       }
+    },
+    {
+      "code": "TPX001",
+      "path": "10-skills/skills/earth2studio-create-datasource/references/implementation-guide.py",
+      "line": 431,
+      "end_line": 497,
+      "prose_kind": "comment",
+      "message": "10-skills/skills/earth2studio-create-datasource/references/implementation-guide.py:431-497: TPX001 comment is 208 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 208,
+      "max_volume": 150
     },
     {
       "code": "TPX002",
@@ -2497,7 +2495,7 @@
       "line": 2,
       "end_line": 3,
       "prose_kind": "comment",
-      "message": "10-skills/skills/tao-finetune-cosmos-reason/scripts/prepare_cosmos3_vlm_checkpoint.py:2-3: TPX003 same explanation in 32 places: 10-skills/skills/tilegym-converting-cutile-to-julia/examples/01_add/cutile_python.py:2-4, 10-skills/skills/tilegym-converting-cutile-to-julia/examples/02_matmul/cutile_python.py:2-4, 10-skills/skills/tilegym-converting-cutile-to-julia/examples/03_softmax/cutile_python.py:2-4, 10-skills/skills/tilegym-converting-cutile-to-julia/scripts/validate_cutile_jl.py:2-4, 10-skills/skills/tilegym-converting-cutile-to-triton/examples/01_vector_add/cutile_kernel.py:1-3, 10-skills/skills/tilegym-converting-cutile-to-triton/examples/01_vector_add/triton_kernel.py:1-3, 10-skills/skills/tilegym-converting-cutile-to-triton/examples/02_softmax/cutile_kernel.py:1-3, 10-skills/skills/tilegym-converting-cutile-to-triton/examples/02_softmax/triton_kernel.py:1-3, 10-skills/skills/tilegym-converting-cutile-to-triton/examples/03_layernorm/cutile_kernel.py:1-3, 10-skills/skills/tilegym-converting-cutile-to-triton/examples/03_layernorm/triton_kernel.py:1-3 … and 21 more (weakest 10-skills/skills/tao-finetune-cosmos-reason/scripts/prepare_cosmos3_vlm_checkpoint.py:2-3 ~ 10-skills/skills/tilegym-converting-cutile-to-julia/examples/01_add/cutile_python.py:2-4, similarity 1.000)",
+      "message": "10-skills/skills/tao-finetune-cosmos-reason/scripts/prepare_cosmos3_vlm_checkpoint.py:2-3: TPX003 same explanation in 32 places: 10-skills/skills/tilegym-converting-cutile-to-julia/examples/01_add/cutile_python.py:2-4, 10-skills/skills/tilegym-converting-cutile-to-julia/examples/02_matmul/cutile_python.py:2-4, 10-skills/skills/tilegym-converting-cutile-to-julia/examples/03_softmax/cutile_python.py:2-4, 10-skills/skills/tilegym-converting-cutile-to-julia/scripts/validate_cutile_jl.py:2-6, 10-skills/skills/tilegym-converting-cutile-to-triton/examples/01_vector_add/cutile_kernel.py:1-5, 10-skills/skills/tilegym-converting-cutile-to-triton/examples/01_vector_add/triton_kernel.py:1-5, 10-skills/skills/tilegym-converting-cutile-to-triton/examples/02_softmax/cutile_kernel.py:1-5, 10-skills/skills/tilegym-converting-cutile-to-triton/examples/02_softmax/triton_kernel.py:1-5, 10-skills/skills/tilegym-converting-cutile-to-triton/examples/03_layernorm/cutile_kernel.py:1-5, 10-skills/skills/tilegym-converting-cutile-to-triton/examples/03_layernorm/triton_kernel.py:1-5 … and 21 more (weakest 10-skills/skills/tao-finetune-cosmos-reason/scripts/prepare_cosmos3_vlm_checkpoint.py:2-3 ~ 10-skills/skills/tilegym-converting-cutile-to-julia/examples/01_add/cutile_python.py:2-4, similarity 1.000)",
       "locations": [
         {
           "path": "10-skills/skills/tao-finetune-cosmos-reason/scripts/prepare_cosmos3_vlm_checkpoint.py",
@@ -2526,55 +2524,55 @@
         {
           "path": "10-skills/skills/tilegym-converting-cutile-to-julia/scripts/validate_cutile_jl.py",
           "line": 2,
-          "end_line": 4,
+          "end_line": 6,
           "prose_kind": "comment"
         },
         {
           "path": "10-skills/skills/tilegym-converting-cutile-to-triton/examples/01_vector_add/cutile_kernel.py",
           "line": 1,
-          "end_line": 3,
+          "end_line": 5,
           "prose_kind": "comment"
         },
         {
           "path": "10-skills/skills/tilegym-converting-cutile-to-triton/examples/01_vector_add/triton_kernel.py",
           "line": 1,
-          "end_line": 3,
+          "end_line": 5,
           "prose_kind": "comment"
         },
         {
           "path": "10-skills/skills/tilegym-converting-cutile-to-triton/examples/02_softmax/cutile_kernel.py",
           "line": 1,
-          "end_line": 3,
+          "end_line": 5,
           "prose_kind": "comment"
         },
         {
           "path": "10-skills/skills/tilegym-converting-cutile-to-triton/examples/02_softmax/triton_kernel.py",
           "line": 1,
-          "end_line": 3,
+          "end_line": 5,
           "prose_kind": "comment"
         },
         {
           "path": "10-skills/skills/tilegym-converting-cutile-to-triton/examples/03_layernorm/cutile_kernel.py",
           "line": 1,
-          "end_line": 3,
+          "end_line": 5,
           "prose_kind": "comment"
         },
         {
           "path": "10-skills/skills/tilegym-converting-cutile-to-triton/examples/03_layernorm/triton_kernel.py",
           "line": 1,
-          "end_line": 3,
+          "end_line": 5,
           "prose_kind": "comment"
         },
         {
           "path": "10-skills/skills/tilegym-converting-cutile-to-triton/examples/04_matmul/cutile_kernel.py",
           "line": 1,
-          "end_line": 3,
+          "end_line": 5,
           "prose_kind": "comment"
         },
         {
           "path": "10-skills/skills/tilegym-converting-cutile-to-triton/examples/04_matmul/triton_kernel.py",
           "line": 1,
-          "end_line": 3,
+          "end_line": 5,
           "prose_kind": "comment"
         },
         {
@@ -2586,7 +2584,7 @@
         {
           "path": "10-skills/skills/tilegym-converting-cutile-to-triton/examples/05_attention/triton_kernel.py",
           "line": 1,
-          "end_line": 3,
+          "end_line": 5,
           "prose_kind": "comment"
         },
         {

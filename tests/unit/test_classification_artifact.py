@@ -509,15 +509,15 @@ class TestTheHoldoutPopulationIsPinned:
         ("run", "near", "exact"),
         [
             ("01-Raven", 4, 8),
-            ("02-Vision-Agents", 3, 27),
+            ("02-Vision-Agents", 4, 27),
             ("03-graphify", 3, 20),
             ("04-DeepTutor", 3, 6),
             ("05-nanobot", 0, 3),
             ("06-claude-scientific-writer", 1, 31),
-            ("07-klavis", 9, 76),
+            ("07-klavis", 9, 77),
             ("08-MemMachine", 6, 24),
-            ("09-PraisonAI", 53, 288),
-            ("10-skills", 5, 16),
+            ("09-PraisonAI", 53, 283),
+            ("10-skills", 6, 15),
         ],
     )
     def test_each_run_emits_the_population_the_gate_was_drawn_from(self, run: str, near: int, exact: int) -> None:
@@ -527,10 +527,10 @@ class TestTheHoldoutPopulationIsPinned:
 
         assert (sum(1 for s in similarities if s < 1.0), sum(1 for s in similarities if s >= 1.0)) == (near, exact)
 
-    def test_the_ten_runs_total_five_hundred_and_eighty_six_clusters(self) -> None:
+    def test_the_ten_runs_total_five_hundred_and_eighty_three_clusters(self) -> None:
         pools = sample_clusters.load_runs(HOLDOUT_RUNS, "all")
 
-        assert sum(len(pool) for pool in pools.values()) == 586
+        assert sum(len(pool) for pool in pools.values()) == 583
         assert len(pools) == 10
 
 

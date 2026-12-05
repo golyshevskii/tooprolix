@@ -5,6 +5,16 @@
   "excluded": [],
   "findings": [
     {
+      "code": "TPX001",
+      "path": "03-graphify/graphify/__main__.py",
+      "line": 247,
+      "end_line": 299,
+      "prose_kind": "comment",
+      "message": "03-graphify/graphify/__main__.py:247-299: TPX001 comment is 300 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 300,
+      "max_volume": 150
+    },
+    {
       "code": "TPX003",
       "path": "03-graphify/graphify/analyze.py",
       "line": 64,
@@ -653,6 +663,16 @@
       }
     },
     {
+      "code": "TPX001",
+      "path": "03-graphify/graphify/extract.py",
+      "line": 265,
+      "end_line": 294,
+      "prose_kind": "comment",
+      "message": "03-graphify/graphify/extract.py:265-294: TPX001 comment is 184 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 184,
+      "max_volume": 150
+    },
+    {
       "code": "TPX003",
       "path": "03-graphify/graphify/extract.py",
       "line": 1117,
@@ -708,6 +728,16 @@
       "message": "03-graphify/graphify/extract.py:2568-2597: TPX002 docstring is 275 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it",
       "words": 275,
       "max_volume": 200
+    },
+    {
+      "code": "TPX001",
+      "path": "03-graphify/graphify/extract.py",
+      "line": 4005,
+      "end_line": 4036,
+      "prose_kind": "comment",
+      "message": "03-graphify/graphify/extract.py:4005-4036: TPX001 comment is 214 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
+      "words": 214,
+      "max_volume": 150
     },
     {
       "code": "TPX001",
