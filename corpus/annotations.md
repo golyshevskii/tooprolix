@@ -1049,6 +1049,9 @@ Re-run at `ece8549`: walk counts identical, 37 of 40 drawn clusters unchanged. F
 in an eval fixture) FP, N12 (the SPDX cluster, formerly E10, now 144 members and near) FP. N8 (TP)
 and N9 (FP) left the draw. The share stays **11/40 = 0.275**; strict 18/40.
 
+The pins were replaced in place, as §9 did for the calibration runs. The `32dfb82` runs and pins
+behind §7 (586 clusters) are reproducible from `a93d79b`: `git show a93d79b:corpus/holdout_runs/<run>.json`.
+
 ### 10.2 Round 2 runs
 
 | # | repository | `.py` walked | skipped | near | exact |
@@ -1078,12 +1081,13 @@ and kept FP on four (E1, E22, N5, N8). Both readings are in each record (`codex_
 
 | population | round 2 | pooled 80 | 95% Wilson (pooled) | ρ=0.10 | ρ=0.20 |
 |---|---|---|---|---|---|
-| exact | 13/30 = 0.433 | 20/60 = 0.333 | 0.227 – 0.459 | 0.219 – 0.472 | 0.211 – 0.483 |
-| near | 5/10 = 0.500 | 9/20 = 0.450 | 0.258 – 0.658 | 0.258 – 0.658 | 0.258 – 0.658 |
+| exact | 13/30 = 0.433 | 20/60 = 0.333 | 0.227 – 0.459 | 0.218 – 0.473 | 0.210 – 0.485 |
+| near | 5/10 = 0.500 | 9/20 = 0.450 | 0.258 – 0.658 | 0.258 – 0.658 | 0.257 – 0.659 |
 | **all** | **18/40 = 0.450** | **29/80 = 0.362** | **0.266 – 0.472** | 0.254 – 0.487 | 0.244 – 0.501 |
 
 **`RED: 95% Wilson upper bound 0.472 of FP share 0.362 against the pre-registered threshold 0.400`,
-exit code 1.** It is red under every resolution of the disagreements: codex's reading on all six
+exit code 1.** The ρ columns use the repositories that contribute to each stratum (19 for exact
+and for near, 20 combined). It is red under every resolution of the disagreements: codex's reading on all six
 gives 25/80, upper bound 0.421. Strict reading: round 2 24/40, pooled 42/80 = 0.525.
 
 Round 2 alone is red on its point estimate too (0.450). Round 1's 0.275 was the low end.

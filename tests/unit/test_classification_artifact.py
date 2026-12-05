@@ -355,13 +355,12 @@ class TestTheIntervalGateJudgesTheUpperBound:
 class TestPoolingAddsSamplesOfOneDetectorOnly:
     """Two rounds are one sample only if one detector produced both."""
 
-    def test_pooled_counts_are_the_sum_of_both_rounds(self) -> None:
-        artifact = classification.load(ARTIFACT)
+    def test_a_round_pooled_with_itself_is_refused(self) -> None:
+        """Counting one sample twice narrows the interval with no new observation."""
+        artifact = classification.load(HOLDOUT)
 
-        pooled = classification.pool(artifact, artifact)
-
-        assert pooled.denominator("all") == 2 * artifact.denominator("all")
-        assert pooled.false_positive_count("all") == 2 * artifact.false_positive_count("all")
+        with pytest.raises(classification.ClassificationError, match="twice"):
+            classification.pool(artifact, artifact)
 
     def test_rounds_measured_on_different_detectors_are_refused(self, tmp_path: Path) -> None:
         payload = _artifact_json()
@@ -657,5 +656,15 @@ class TestTheRoundTwoGateResultIsPinned:
     def test_the_command_line_exits_one_on_the_red_pooled_gate(self, capsys: pytest.CaptureFixture[str]) -> None:
         code = classification.main(["--artifact", str(HOLDOUT2), "--runs", str(HOLDOUT2_RUNS), "--profile", "holdout2"])
 
+        out = capsys.readouterr().out
         assert code == 1
-        assert "pooled with profile 'holdout'" in capsys.readouterr().out
+        assert "29 FP / 80 clusters" in out
+        assert "upper bound 0.472" in out
+
+    @pytest.mark.parametrize("name", ["holdout", "holdout2"])
+    def test_no_pinned_run_skipped_more_than_one_file_in_a_hundred(self, name: str) -> None:
+        """Amendments 3 and 4: a run that lost more than 1% of its files is not a measurement."""
+        runs = classification.load_preregistration(PREREGISTRATION).profile(name).runs
+
+        assert runs
+        assert all(run.skipped * 100 <= run.files_walked for run in runs.values())

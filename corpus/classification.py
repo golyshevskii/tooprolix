@@ -619,6 +619,12 @@ def pool(first: Artifact, *others: Artifact) -> Artifact:
             f"cannot pool rounds measured on different detectors: {first.detector_commit} "
             f"({first.binary_sha256[:12]}) and {other.detector_commit} ({other.binary_sha256[:12]})",
         )
+    names = [run.name for artifact in (first, *others) for run in artifact.runs]
+    _require(
+        len(names) == len(set(names)),
+        f"a run is pooled twice ({sorted({n for n in names if names.count(n) > 1})}); one sample counted "
+        "twice narrows the interval with no new observation",
+    )
     return Artifact(
         detector_tag=first.detector_tag,
         detector_commit=first.detector_commit,
