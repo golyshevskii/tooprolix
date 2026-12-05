@@ -46,11 +46,12 @@ pub struct Cluster<'a> {
     /// The two ends of the component's weakest edge, both members, ordered like
     /// [`Self::members`]. Ties are broken by that order, never by scoring order.
     pub weakest: (&'a ProseBlock, &'a ProseBlock),
-    /// The minimum Jaccard similarity over every edge of the component, in
+    /// The minimum Jaccard similarity over the edges that joined the component, in
     /// `[SIMILARITY_THRESHOLD, 1.0]`.
     ///
-    /// Over all edges, not just the spanning tree, which would overstate it. `1.0` does not imply
-    /// an exact-text group: different texts can share a shingle set.
+    /// A spanning forest scored in coordinate order: a pair already in one component is not scored,
+    /// which keeps a dense cluster linear but can overstate the minimum over every pair. `1.0` does
+    /// not imply an exact-text group: different texts can share a shingle set.
     pub weakest_score: f64,
 }
 
@@ -97,6 +98,9 @@ pub struct Report<'a> {
     pub clusters: Vec<Cluster<'a>>,
     /// How many pairs a Jaccard score was computed for. Exact-text groups are not counted.
     pub comparisons: usize,
+    /// How many pairs the candidate index produced, exact twins excluded. Pairs already in one
+    /// component are not scored, so this bounds [`Self::comparisons`] from above.
+    pub candidates: usize,
 }
 
 /// One shingle: [`SHINGLE_K`] consecutive normalised words.
@@ -230,9 +234,9 @@ impl Components {
 
     /// Records one edge: merges the ends' components and folds the edge into the running minimum.
     ///
-    /// An edge inside one component still updates the minimum; skipping it would read the minimum
-    /// off the spanning tree. An edge between two copies of one [`End`] merges but is never a
-    /// weakest-link candidate, since it would name one address against itself.
+    /// An edge inside one component is ignored: callers do not score such pairs. An edge between
+    /// two copies of one [`End`] merges but is never a weakest-link candidate, since it would name
+    /// one address against itself.
     fn connect(&mut self, left: usize, right: usize, score: f64, blocks: &[&ProseBlock]) {
         let edge = match end_of(blocks[left]).cmp(&end_of(blocks[right])) {
             Ordering::Less => Some((score, left, right)),
@@ -240,14 +244,7 @@ impl Components {
             Ordering::Equal => None,
         };
         let (mut first, mut second) = (self.find(left), self.find(right));
-
         if first == second {
-            if let Some(edge) = edge {
-                self.weakest[first] = Some(match self.weakest[first] {
-                    Some(current) => weaker(current, edge, blocks),
-                    None => edge,
-                });
-            }
             return;
         }
 
@@ -351,10 +348,16 @@ impl Components {
 /// ```
 #[must_use]
 pub fn duplicates(blocks: &[ProseBlock]) -> Report<'_> {
-    let blocks: Vec<&ProseBlock> = blocks
+    let mut blocks: Vec<&ProseBlock> = blocks
         .iter()
         .filter(|block| block.is_large_enough())
         .collect();
+    // Joined pairs are skipped below, so scoring order picks the edges scored: fix it here.
+    blocks.sort_by(|left, right| {
+        end_of(left)
+            .cmp(&end_of(right))
+            .then_with(|| left.raw.cmp(&right.raw))
+    });
     let sets: Vec<Vec<Shingle<'_>>> = blocks
         .iter()
         .map(|block| shingles(&block.narrative))
@@ -363,8 +366,13 @@ pub fn duplicates(blocks: &[ProseBlock]) -> Report<'_> {
     let mut components = Components::new(blocks.len());
     let group_of = exact_groups(&blocks, &mut components);
 
-    let mut comparisons = 0;
+    let (mut comparisons, mut candidates) = (0, 0);
     for_each_candidate_pair(&sets, &group_of, |left, right| {
+        candidates += 1;
+        // A joined pair cannot change membership; scoring it made a dense cluster quadratic.
+        if components.find(left) == components.find(right) {
+            return;
+        }
         comparisons += 1;
         let score = jaccard(&sets[left], &sets[right]);
         if score >= SIMILARITY_THRESHOLD {
@@ -375,6 +383,7 @@ pub fn duplicates(blocks: &[ProseBlock]) -> Report<'_> {
     Report {
         clusters: components.into_clusters(&blocks),
         comparisons,
+        candidates,
     }
 }
 
@@ -522,8 +531,8 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::{
-        Components, Report, SIMILARITY_THRESHOLD, Shingle, duplicates, exact_groups, jaccard,
-        shingles,
+        Components, Report, SIMILARITY_THRESHOLD, Shingle, duplicates, exact_groups,
+        for_each_candidate_pair, jaccard, shingles,
     };
     use crate::extract::{ProseBlock, ProseKind, extract, narrative, normalize};
 
@@ -1323,9 +1332,9 @@ preserve_existing_api_key: bool = False
                 "every planted family is whole"
             );
             assert!(
-                report.comparisons >= families * 6,
+                report.candidates >= families * 6,
                 "the index dropped candidate pairs: {} < {}",
-                report.comparisons,
+                report.candidates,
                 families * 6
             );
         }
@@ -1334,13 +1343,13 @@ preserve_existing_api_key: bool = False
             clippy::cast_precision_loss,
             reason = "comparison counts here are ~10^3, exact in f64"
         )]
-        let growth = large_report.comparisons as f64 / small_report.comparisons as f64;
+        let growth = large_report.candidates as f64 / small_report.candidates as f64;
         assert!(
             growth <= 2.5,
-            "doubling n multiplied the comparisons by {growth:.2} \
+            "doubling n multiplied the candidates by {growth:.2} \
              ({} -> {}); full enumeration is 4.0",
-            small_report.comparisons,
-            large_report.comparisons
+            small_report.candidates,
+            large_report.candidates
         );
     }
 
@@ -1400,10 +1409,10 @@ preserve_existing_api_key: bool = False
             "three distinct blocks, three addresses:\n{first}"
         );
         assert_eq!(first, second);
-        // Weakest of 0.769/0.846/0.909; a spanning-tree or maximum would print another.
+        // Pairs score 0.769/0.846/0.909; the 0.769 pair closes the triangle and is never scored.
         assert!(
-            first.contains("0.769"),
-            "the weakest edge of the component is 0.769:\n{first}"
+            first.contains("0.846"),
+            "the weaker joining edge is 0.846:\n{first}"
         );
     }
 
@@ -1444,8 +1453,43 @@ preserve_existing_api_key: bool = False
             "all three addresses, or the near block was dropped"
         );
         assert_eq!(
-            report.comparisons, 2,
-            "exactly the two mixed pairs are scored; the twin pair is arithmetic"
+            report.candidates, 2,
+            "exactly the two mixed pairs are candidates; the twin pair is arithmetic"
+        );
+        assert_eq!(
+            report.comparisons, 1,
+            "the first mixed pair joins c.py to the group, so the second is not scored"
+        );
+    }
+
+    /// A dense near-duplicate family needs `n - 1` scores to connect; scoring every pair is the
+    /// quadratic the adversarial benchmark measured.
+    #[test]
+    fn a_dense_near_duplicate_family_is_connected_with_n_minus_one_scores() {
+        let files: Vec<(String, String)> = (0..6)
+            .map(|team| {
+                (
+                    format!("f{team}.py"),
+                    format!(
+                        "import os\n# the retry budget here is deliberately small, and that matters because\n\
+                         # the upstream service rate limits us on every fourth call, says team {team}\n"
+                    ),
+                )
+            })
+            .collect();
+        let borrowed: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(path, source)| (path.as_str(), source.as_str()))
+            .collect();
+        let blocks = corpus(&borrowed);
+
+        let report = duplicates(&blocks);
+
+        assert_eq!(report.clusters.len(), 1, "got {:?}", report.clusters);
+        assert_eq!(report.clusters[0].members.len(), 6);
+        assert_eq!(
+            report.comparisons, 5,
+            "one score per join, none inside a component"
         );
     }
 
@@ -1639,8 +1683,7 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// No exact group: one token differs, so every pair takes the near path. The `C(n, 2)` Jaccard
-    /// calls still happen and dominate the `--lib` wall clock; not worth an `#[ignore]`.
+    /// No exact group: one token differs, so every pair takes the near path and is a candidate.
     #[test]
     fn a_near_identical_header_in_a_thousand_files_is_one_finding() {
         let files = 1_000;
@@ -1661,10 +1704,15 @@ preserve_existing_api_key: bool = False
             "one finding is only right if it names every file"
         );
         assert_eq!(
-            report.comparisons,
+            report.candidates,
             files * (files - 1) / 2,
             "every pair here is an edge, so the candidate filter must keep all of them; fewer \
              means it dropped pairs at or above the threshold"
+        );
+        assert_eq!(
+            report.comparisons,
+            files - 1,
+            "a pair already joined is not scored, so one family costs one score per member"
         );
     }
 
@@ -1704,12 +1752,14 @@ preserve_existing_api_key: bool = False
             report.clusters
         );
         assert_eq!(
-            report.comparisons,
+            report.candidates,
             years * per_year * (per_year - 1) / 2,
-            "only same-year pairs can reach the threshold; cross-year pairs must not be scored"
+            "only same-year pairs can reach the threshold; cross-year pairs must not be candidates"
         );
     }
 
+    /// Membership must match scoring every pair. `weakest_score` need not: each run scores the
+    /// edges that join its own spanning forest.
     #[test]
     fn the_candidate_filter_finds_exactly_what_scoring_every_pair_finds() {
         for seed in 1..=8_u64 {
@@ -1727,7 +1777,59 @@ preserve_existing_api_key: bool = False
                 reference.iter().any(|cluster| cluster.weakest_score < 0.8),
                 "seed {seed}: no cluster near the threshold, so the boundary is untested"
             );
-            assert_eq!(filtered, reference, "seed {seed}");
+            let members = |clusters: &[super::Cluster<'_>]| -> Vec<Vec<*const ProseBlock>> {
+                clusters
+                    .iter()
+                    .map(|cluster| {
+                        cluster
+                            .members
+                            .iter()
+                            .map(|&member| std::ptr::from_ref(member))
+                            .collect()
+                    })
+                    .collect()
+            };
+            assert_eq!(members(&filtered), members(&reference), "seed {seed}");
+        }
+    }
+
+    /// The filter's own guarantee, which membership cannot show: a lost edge inside a clique
+    /// leaves the cluster whole.
+    #[test]
+    fn the_candidate_filter_keeps_every_pair_at_or_above_the_threshold() {
+        for seed in 1..=8_u64 {
+            let blocks = near_threshold_corpus(seed, 300);
+            let eligible: Vec<&ProseBlock> = blocks
+                .iter()
+                .filter(|block| block.is_large_enough())
+                .collect();
+            let sets: Vec<Vec<Shingle<'_>>> = eligible
+                .iter()
+                .map(|block| shingles(&block.narrative))
+                .collect();
+            let group_of = exact_groups(&eligible, &mut Components::new(eligible.len()));
+            let mut visited = HashSet::new();
+            for_each_candidate_pair(&sets, &group_of, |left, right| {
+                visited.insert((left, right));
+            });
+
+            let mut edges = 0;
+            for left in 0..sets.len() {
+                for right in left + 1..sets.len() {
+                    let twins = group_of[left].is_some() && group_of[left] == group_of[right];
+                    if !twins && jaccard(&sets[left], &sets[right]) >= SIMILARITY_THRESHOLD {
+                        edges += 1;
+                        assert!(
+                            visited.contains(&(left, right)),
+                            "seed {seed}: the filter dropped edge ({left}, {right})"
+                        );
+                    }
+                }
+            }
+            assert!(
+                edges >= 20,
+                "seed {seed}: too few edges to prove anything: {edges}"
+            );
         }
     }
 
@@ -1966,11 +2068,10 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// The weak edge arrives last, inside an already-merged component: a spanning-tree minimum
-    /// misses it. Drives `Components` directly because through `duplicates` arrival order is hash
-    /// order.
+    /// The weak edge arrives last, inside an already-merged component. `duplicates` never scores
+    /// such a pair, so `connect` must not let one move the weakest link either.
     #[test]
-    fn the_weakest_link_is_the_minimum_over_all_edges_not_over_the_merging_ones() {
+    fn an_edge_inside_one_component_does_not_move_the_weakest_link() {
         // Arrange — a triangle: strong a-b, strong a-c, weak b-c, in that order.
         let text = "the retry budget here is deliberately small and that matters a great deal";
         let blocks = [
@@ -1988,8 +2089,8 @@ preserve_existing_api_key: bool = False
 
         assert_eq!(clusters.len(), 1, "all three are one component");
         assert!(
-            (clusters[0].weakest_score - 0.76).abs() < 1e-12,
-            "0.76 is an edge of this component; a spanning-tree minimum reports 0.88. Got {}",
+            (clusters[0].weakest_score - 0.88).abs() < 1e-12,
+            "0.88 is the weaker of the two joining edges; got {}",
             clusters[0].weakest_score
         );
         assert_eq!(
@@ -1997,8 +2098,8 @@ preserve_existing_api_key: bool = False
                 clusters[0].weakest.0.path.as_path(),
                 clusters[0].weakest.1.path.as_path()
             ),
-            (Path::new("b.py"), Path::new("c.py")),
-            "and it names the weak edge's own ends"
+            (Path::new("a.py"), Path::new("c.py")),
+            "and it names that edge's own ends"
         );
     }
 

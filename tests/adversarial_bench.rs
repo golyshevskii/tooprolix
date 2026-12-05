@@ -2,10 +2,10 @@
 //! differing in one token put every pair in the candidate set. [`LINES_PER_FILE`] makes 2 000 files
 //! exactly 100 000 lines.
 //!
-//! At 2 000 files the `shingles` change in `src/detect/duplicate.rs` took the median from
-//! 6.26–6.38 s to 2.59–2.87 s (Apple M1 Max, `7df7e4a`, no LTO; medians reproduce to about 6%).
-//! Each file starts with `import os` since module headers left TPX003; re-measured on that tree:
-//! 2 000 files, median 2.47 s (same machine, no LTO).
+//! Medians at 2 000 files, Apple M1 Max: 6.3 s before the `shingles` change, 2.6–2.9 s after it
+//! (`7df7e4a`, no LTO), 2.47 s once module headers left TPX003 (files start with `import os`).
+//! Not scoring a pair already in one component: 0.12 s, and 1.14 s at 10 000 files (release
+//! profile). Candidate enumeration is still `C(n, 2)` here; it is what grows at 10 000.
 //! Real corpus files average 309 lines, far denser than this input. Run the gate with:
 //!
 //! ```text
@@ -21,8 +21,8 @@ use std::time::{Duration, Instant};
 use tooprolix::detect::duplicate::duplicates;
 use tooprolix::extract::{ProseBlock, extract};
 
-/// Three sizes: one point cannot tell linear growth from quadratic.
-const SIZES: [usize; 3] = [500, 1_000, 2_000];
+/// One point cannot tell linear growth from quadratic; 10 000 is where the quadratic broke the budget.
+const SIZES: [usize; 4] = [500, 1_000, 2_000, 10_000];
 
 /// Makes the largest case exactly the 100 000 lines the budget is stated over.
 const LINES_PER_FILE: usize = 50;
@@ -199,7 +199,7 @@ fn the_generated_headers_are_adversarial_by_construction() {
     assert_eq!(
         blocks.len(),
         FILES,
-        "one prose block per file, or `comparisons` stops being a statement about the input"
+        "one prose block per file, or `candidates` stops being a statement about the input"
     );
     assert_eq!(
         manifest.fingerprint, FINGERPRINT,
@@ -209,7 +209,7 @@ fn the_generated_headers_are_adversarial_by_construction() {
     assert!(manifest.bytes > 0, "an empty tree measures nothing");
 
     assert_eq!(
-        report.comparisons,
+        report.candidates,
         all_pairs(FILES),
         "every pair of these headers is an edge, so the candidate set is the complete pair set; \
          anything less means this fixture no longer measures the case the budget exists to defend"
@@ -229,10 +229,11 @@ fn the_generated_headers_are_adversarial_by_construction() {
 #[test]
 fn the_timed_trees_are_the_ones_the_recorded_numbers_were_measured_on() {
     // (files, lines, bytes, fingerprint)
-    let pinned: [(usize, usize, usize, u64); 3] = [
+    let pinned: [(usize, usize, usize, u64); 4] = [
         (500, 25_000, 798_390, 0xcecb_2a56_afce_a653),
         (1_000, 50_000, 1_596_890, 0xe297_18a6_996b_ece5),
         (2_000, 100_000, 3_194_890, 0x4b0c_a0d6_b4fa_4251),
+        (10_000, 500_000, 15_978_890, 0xff8f_2476_4b2b_6181),
     ];
     for (files, lines, bytes, expected) in pinned {
         let manifest = manifest_of(files, adversarial_source);
@@ -265,7 +266,7 @@ fn a_run_exactly_on_the_budget_has_not_met_it() {
 
 /// Prints the module table. A debug build measures the profile, not the algorithm.
 #[test]
-#[ignore = "wall-clock instrument: needs --release and writes 2000 files"]
+#[ignore = "wall-clock instrument: needs --release and writes up to 10 000 files"]
 fn adversarial_headers_stay_within_the_line_rate_budget() {
     println!(
         "{:>6} {:>8} {:>7} {:>11} {:>8} {:>9} {:>9} {:>9} {:>9} {:>9} {:>9} {:>12}",
@@ -330,7 +331,7 @@ fn adversarial_headers_stay_within_the_line_rate_budget() {
         }
         // A non-adversarial run would pass the budget and prove nothing.
         assert_eq!(
-            middle.comparisons,
+            middle.candidates,
             all_pairs(files),
             "the fixture stopped being adversarial at {files} files"
         );
@@ -348,11 +349,12 @@ fn adversarial_headers_stay_within_the_line_rate_budget() {
     );
 }
 
-/// Halves timed apart: extraction grows with lines, detection with blocks squared.
+/// Halves timed apart: extraction grows with lines, detection with candidate pairs.
 #[derive(Debug, Clone, Copy)]
 struct Pass {
     blocks: usize,
     comparisons: usize,
+    candidates: usize,
     clusters: usize,
     /// Read + parse + extract.
     extracting: Duration,
@@ -379,6 +381,7 @@ fn measure(directory: &Path) -> Pass {
     let pass = Pass {
         blocks: blocks.len(),
         comparisons: report.comparisons,
+        candidates: report.candidates,
         clusters: report.clusters.len(),
         extracting,
         detecting,
