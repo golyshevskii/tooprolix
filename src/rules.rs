@@ -221,14 +221,14 @@ fn tokens(list: &str) -> impl Iterator<Item = &str> {
 /// use tooprolix::rules::is_near_miss;
 ///
 /// assert!(is_near_miss("# tooprolix: noqa TPX002"));  // the 0.1.0 marker
-/// assert!(is_near_miss("# tooprolix: noqa"));         // ... and its code-less blanket form
+/// assert!(is_near_miss("# tooprolix: noqa"));         // code-less form
 /// assert!(is_near_miss("# TPX002"));                  // the `!` forgotten
 /// assert!(is_near_miss("#!TPX002"));                  // the space forgotten
-/// assert!(is_near_miss("# !TP*"));                    // aimed at our namespace, missed
+/// assert!(is_near_miss("# !TP*"));                    // missed
 /// assert!(!is_near_miss("# !TPX002"));                // ... this one works
 /// assert!(!is_near_miss("#!/usr/bin/env python"));
 /// assert!(!is_near_miss("# an ordinary comment"));
-/// assert!(!is_near_miss("# !important: never cache this response"));  // prose, and left alone
+/// assert!(!is_near_miss("# !important: never cache this response"));  // prose
 /// assert!(!is_near_miss("# !HTTP2 is mandatory"));    // somebody else's namespace
 /// ```
 #[must_use]

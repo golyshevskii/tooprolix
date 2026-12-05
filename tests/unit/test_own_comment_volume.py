@@ -15,6 +15,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LIMIT = 150
 COMMENT = {".rs": re.compile(r"^\s*//[/!]?(.*)"), "#": re.compile(r"^\s*@?#(?!!)(.*)")}
+# shortcut: line prefixes only; `/* */` and `#!` comments are missed and `//` inside a raw string
+# counts. None exist in the repository today; parse per language if one appears.
 SOURCES = re.compile(r"(\.rs|\.toml|\.ya?ml|\.sh|(^|/)Makefile)$")
 
 
@@ -26,7 +28,7 @@ def comment_runs(lines: list[str], comment: re.Pattern[str]) -> list[tuple[int, 
         match = comment.match(line)
         if match:
             start = start or number
-            words += len(re.sub(r"[^\w]+", " ", match.group(1)).split())
+            words += len(re.sub(r"[\W_]+", " ", match.group(1)).split())
         elif start and line.strip():
             runs.append((start, words))
             start, words = 0, 0
@@ -36,14 +38,14 @@ def comment_runs(lines: list[str], comment: re.Pattern[str]) -> list[tuple[int, 
 
 
 def test_comment_runs_glue_across_blank_lines_and_stop_at_code() -> None:
-    lines = ["# one two", "", "# three", "x = 1", "# four"]
+    lines = ["# one_two", "", "# three", "x = 1", "# four"]
     assert comment_runs(lines, COMMENT["#"]) == [(1, 3), (5, 1)]
 
 
 def test_own_comments_stay_within_the_limit() -> None:
     tracked = subprocess.run(
-        ["git", "ls-files"], cwd=REPO_ROOT, capture_output=True, text=True, check=True
-    ).stdout.split()
+        ["git", "ls-files", "-z"], cwd=REPO_ROOT, capture_output=True, text=True, check=True
+    ).stdout.split("\0")
     over = []
     for name in filter(SOURCES.search, tracked):
         comment = COMMENT[".rs" if name.endswith(".rs") else "#"]

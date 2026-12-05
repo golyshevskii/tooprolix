@@ -3,7 +3,7 @@
 Every number here comes from the shipped `tooprolix` binary via `corpus/runs/*.json` (holdout:
 `corpus/holdout_runs/`), or from the pyo3 export `tooprolix.prose_blocks` of early builds, never from
 a re-implementation of a detector. Each section names its build; the runs are pinned to `v0.5.8` (§9).
-§10's runs are not committed; they are in `refs/pull/93/head`.
+§10's runs are not committed; they are at `dd5430d` in `refs/pull/93/head`.
 
 ```bash
 cargo build --release --locked
@@ -812,7 +812,8 @@ The changed clusters are not labelled: the protocol labels the draw, not the pop
 ## 10. Round 2 and the pooled interval gate — RED (2026-12-05)
 
 Pre-registered as `PREREGISTRATION.md` §8 (amendment 4, `a93d79b`). Both rounds on `ece8549`, binary
-sha256 `7fb3d70f…`. Runs, artifacts and the pooled check (`dd5430d`) are in `refs/pull/93/head`; there,
+sha256 `7fb3d70f…`. Runs, artifacts and the pooled check are at `dd5430d` in `refs/pull/93/head` (the PR head reverts
+them); at `dd5430d`,
 `uv run python3 corpus/classification.py --artifact corpus/holdout2_classification.json --runs
 corpus/holdout2_runs --profile holdout2` prints the RED line below.
 
@@ -856,7 +857,7 @@ exit code 1.** Red under codex's reading too: 25/80, upper bound 0.421. Strict: 
 
 FP shapes in round 2: per-file boilerplate (licence, author header, `alembic init` template) 8;
 self-contained examples 7; templated summary 2; a per-site guard that already cites its owner 1.
-§5.4 applies: threshold, constants and labels stay. The cheapest lever is boilerplate (8 of 18 here,
+`PREREGISTRATION.md` §5.4 applies: threshold, constants and labels stay. The cheapest lever is boilerplate (8 of 18 here,
 4 of 11 in round 1); fixing it is a separate change measured on a fresh round.
 
 ### 10.4 Verdicts

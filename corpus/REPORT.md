@@ -160,7 +160,7 @@ J=1.000 false pair through any line cutoff <= 3. **Words alone:** 8 words with n
 | pydantic | 32795 | 33090 | 99.11% |
 | the audited repository | 422 | 427 | 98.83% |
 
-Pytest scaffolding (`# Arrange` x801, `# Act` x630, `# Assert` x622) and codegen markers. With no
+Pytest scaffolding (`# Arrange` x801, `# Act` x630, `# Assert` x622) and codegen markers (`# insert assert exc_info.value.errors(include_url=False)` x239 in pydantic). With no
 cutoff the audited repository yields **451** candidates at 0.75 and OpenHands **742095**.
 
 **Where 8 words comes from** — the audited repository at 0.75:

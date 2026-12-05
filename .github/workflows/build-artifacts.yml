@@ -3,16 +3,17 @@ name: Build artifacts
 # Pull requests and main builds never publish. Only a successful `v*` tag build reaches the
 # manifest and the environment-gated PyPI job. No `secrets.*` is referenced; the workflow default
 # is read-only, and only the final publish job gets `id-token: write`, after the manifest upload.
+# `actions/checkout` still receives the read-scoped `GITHUB_TOKEN`; `persist-credentials: false`
+# only keeps it out of `.git/config` afterwards.
 #
-# Branches are narrowed to `main`, `v*` and pull requests: a bare `push:` (or a `release-plz-**`
-# pattern) also builds each release-plz branch-creation push.
+# Branches are narrowed to `main`, `v*` and pull requests: a bare `push:` would also build
+# each release-plz branch-creation push.
 #
-# No `paths:` filter, on purpose: a path list always misses a file that ships (README.md, build.rs,
-# LICENSE, docs/**), and a README-only change is exactly what breaks the transformer.
+# No `paths:` filter: a path list always misses a file that ships (README.md, build.rs,
+# LICENSE, docs/**), and a README-only change is what breaks the transformer.
 #
-# Three platforms (linux x86_64, macOS arm64, Windows x86_64) plus an sdist: each wheel is
-# smoke-tested natively on the OS its tag claims. Declared floors: linux `manylinux: 2_17`
-# (glibc >= 2.17), macOS `MACOSX_DEPLOYMENT_TARGET: "11.0"`, Windows 10 via the MSVC runtime.
+# Three platforms plus an sdist; each wheel is smoke-tested natively on the OS its tag claims.
+# Floors: glibc 2.17 (`manylinux: 2_17`), macOS 11.0, Windows 10 via the MSVC runtime.
 
 on:
   workflow_dispatch:

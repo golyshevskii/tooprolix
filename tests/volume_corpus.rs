@@ -1,5 +1,5 @@
 //! The volume detector measured against the pinned corpus checkouts through the shipped
-//! `extract()` + `volume()` path; the numbers in `src/detect/volume.rs` are what it prints.
+//! `extract()` + `volume()` path; the numbers in `docs/rules-and-configuration.md` are what it prints.
 //!
 //! The corpus test is `#[ignore]`d because CI has no `corpus/checkouts/`. Run it with:
 //!
@@ -140,7 +140,7 @@ fn the_walk_accepts_the_same_files_extract_does() {
 }
 
 /// A floor, not per-repository counts (those would redden on every re-pin): limits that fire
-/// nowhere fail. The printed figures are the table in `src/detect/volume.rs`.
+/// nowhere fail. The printed figures are the table in `docs/rules-and-configuration.md`.
 ///
 /// A weak assertion over an unknown input is empty, so the input is pinned: [`PINNED_CHECKOUTS`],
 /// propagated walk errors, and [`EXPECTED_UNPARSEABLE`].
