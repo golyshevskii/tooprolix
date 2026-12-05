@@ -10,6 +10,9 @@ hand-assembled candidate pool with a pinned query (§3), and **Amendment 2 repla
 design (§5.0)**. Superseded text is marked in place and kept. The threshold, the denominator, the
 annotation rule and the two-class rule have never been amended.
 
+**Amendment 4 (2026-12-05, §8)** adds a second round of ten repositories and replaces the gate
+comparison with the 95% Wilson upper bound over both rounds pooled.
+
 Task: `close-anti-fp-gate-with-public-reference`. Rule of record: EPIC.md Decisions #16 (what counts
 as a finding) and #17 (what the gate measures).
 
@@ -601,3 +604,71 @@ The artifact format is frozen by the dry run: `corpus/dry_run_classification.jso
 example of it, `corpus/classification.py` is its parser and checker, and
 `tests/unit/test_classification_artifact.py` is its guard, mutation-proved in both directions
 (`corpus/annotations.md` §4.9).
+
+---
+
+## 8. AMENDMENT 4 — round 2 and a pooled interval gate (2026-12-05)
+
+Written and pushed to `origin` before any of pool entries 11–20 was cloned, fetched or scanned.
+Only round-1 data and the round-1 re-run below were visible.
+
+### 8.1 Why
+
+Round 1 passed on its point estimate, 11/40 = 0.275, but its 95% Wilson interval is 0.161 – 0.428:
+the sample cannot rule out a share above 0.40. More data and a criterion that uses the interval
+answer that; a new threshold does not, so 0.40 stays.
+
+### 8.2 Population
+
+Entries 11–20 of §3.0.1, at the SHAs pinned there: `hermes-agent`, `knowhere`, `N.E.K.O`,
+`solace-agent-mesh`, `ag-ui`, `ReMe`, `agentUniverse`, `agno`, `airweave`, `browser-use`. No new
+query and no new filter: the pool was frozen on 2026-07-30 and Amendment 2 scanned entries 1–10
+only. Run directories are named `NN-<repo>` as in round 1.
+
+The roast corpus (two `site-packages` trees) contains none of these ten packages; checked by name.
+
+### 8.3 Detector
+
+Both rounds are measured on `main` at `ece8549` (v0.5.10 plus #90), built with
+`cargo build --release --locked` on macOS arm64, binary sha256
+`7fb3d70f4788f5641d846d95815a7659f308a3fdf02a2910b364e6942302a4ac`.
+
+### 8.4 Round 1 is re-pinned to that detector
+
+Its runs were taken at `32dfb82`. Re-run at `ece8549` over the same checkouts, every walk count is
+identical and the runs equal those of v0.5.10 byte for byte, so #90 moved nothing. The draw moved
+in three places:
+
+| change | cluster | old class |
+|---|---|---|
+| left the draw | `09-PraisonAI/examples/routing/routellm_multi_agent.py:1` (near) | TP |
+| left the draw | `10-skills/skills/aiq-research/scripts/aiq.py:2` (near) | FP |
+| entered | `09-PraisonAI/examples/python/general/memory_example.py:22` (near) | — |
+| entered | `10-skills/skills/earth2studio-create-datasource/evals/targets/eval_4_target.py:156` (exact) | — |
+| members changed, exact → near | `10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/generate_data.py:1` | FP |
+
+The two entering clusters and the changed one get fresh verdicts under §4. The other 37 carry
+forward unchanged. The 11/40 on `32dfb82` stays recorded in `annotations.md` §7.
+
+### 8.5 Draw, runs, annotation
+
+* Draw: as Amendment 2, 30 exact and 10 near, round-robin over the ten repositories.
+* Runs: pinned per run after the scan as Amendment 3 does; a run with more than 1% of its files
+  skipped is not a measurement.
+* Annotation: by Claude under §4, each verdict independently re-checked by codex
+  (`gpt-6.2-astra`, medium effort). Disagreements go to the owner before anything is counted, and
+  both readings are recorded.
+* Blindness is an attestation, as in §6: neither annotator has seen detector output on entries
+  11–20.
+
+### 8.6 The gate
+
+> Profile `holdout2`: **PASS iff the 95% Wilson upper bound of the FP share over the 80 pooled
+> records (round 1 re-pinned + round 2), main reading, is ≤ 0.40.**
+
+One comparison. At n = 80 that means at most 23 FP (upper bound 0.395; 24 gives 0.408). Reported
+beside it and not compared: each round's own rate, the strict reading, and the design-effect
+interval at ρ = 0.10 and 0.20. `corpus/classification.py` refuses to pool rounds whose
+`detector_commit` or binary differ.
+
+A red result follows §5.4 without amendment.

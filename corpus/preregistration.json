@@ -166,6 +166,33 @@
       "is_gate": true,
       "threshold_reading": "main",
       "repositories": 10
+    },
+    "holdout2": {
+      "purpose": "the gate after amendment 4; pool entries 11-20, pooled with the re-pinned round 1. Written 2026-12-05 before any of the ten was scanned",
+      "threshold": 0.4,
+      "criterion": "wilson_upper",
+      "pool_with": {
+        "profile": "holdout",
+        "artifact": "holdout_classification.json",
+        "runs": "holdout_runs"
+      },
+      "draws": [
+        {
+          "population": "exact",
+          "per_repo": 40,
+          "limit": 30,
+          "minimum": 0
+        },
+        {
+          "population": "near",
+          "per_repo": 40,
+          "limit": 10,
+          "minimum": 0
+        }
+      ],
+      "is_gate": true,
+      "threshold_reading": "main",
+      "repositories": 10
     }
   }
 }
