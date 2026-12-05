@@ -2302,6 +2302,60 @@ fn exclude_means_the_same_thing_from_a_subdirectory_as_from_the_project_root() {
     );
 }
 
+/// The root `.gitattributes` sits above the walk root, as for `tooprolix check src`.
+#[test]
+fn a_generated_or_vendored_file_is_not_compared_but_its_volume_counts() {
+    let scratch = Scratch::new("linguist-generated");
+    scratch.write(
+        "pkg/gen/client.py",
+        &format!(
+            "{SHARED_RATIONALE}x = 1\n{}",
+            long_comment("generated client")
+        ),
+    );
+    scratch.write("pkg/third_party/lib.py", SHARED_RATIONALE);
+    scratch.write("pkg/app.py", SHARED_RATIONALE);
+    scratch.write("pkg/keep.py", SHARED_RATIONALE);
+
+    let before = scratch.check_from("pkg", ".");
+    scratch.write(
+        ".gitattributes",
+        "pkg/gen/** linguist-generated=true\n*.py text eol=lf\n",
+    );
+    scratch.write("pkg/third_party/.gitattributes", "*.py linguist-vendored\n");
+    let after = scratch.check_from("pkg", ".");
+
+    assert!(
+        stdout_of(&before).contains("in 4 places"),
+        "the fixture must start as a four-member cluster: {}",
+        stdout_of(&before)
+    );
+    let after_out = stdout_of(&after);
+    assert_eq!(after.status.code(), Some(1), "{after:?}");
+    assert!(
+        after_out.contains("TPX003 same explanation in 2 places")
+            && after_out.contains("app.py")
+            && after_out.contains("keep.py"),
+        "the two unmarked files must still cluster: {after_out}"
+    );
+    let tpx003: Vec<&str> = after_out
+        .lines()
+        .filter(|line| line.contains("TPX003"))
+        .collect();
+    assert!(
+        tpx003
+            .iter()
+            .all(|line| !line.contains("gen/") && !line.contains("third_party/")),
+        "a marked file is still compared: {tpx003:#?}"
+    );
+    assert!(
+        after_out
+            .lines()
+            .any(|line| line.contains("gen/client.py") && line.contains("TPX001")),
+        "a generated file's volume must still count: {after_out}"
+    );
+}
+
 /// The `./x` anchor is relative to the configuration file, not the walk root; rebased, `./generated`
 /// would match `pkg/generated` when run from `pkg`.
 #[test]
