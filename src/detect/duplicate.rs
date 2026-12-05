@@ -2103,8 +2103,9 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// A module header (comments before the first statement: licence, authorship, provenance) is
-    /// per-file boilerplate, not an explanation. The same text after a statement still clusters.
+    /// A module header (comments before the first statement after the module docstring: licence,
+    /// authorship, provenance) is per-file boilerplate, not an explanation. The same text after a
+    /// statement still clusters.
     #[test]
     fn a_module_header_is_not_compared_but_the_same_comment_after_code_is() {
         let header = "# Copyright 2025 Example Corp. Licensed under the Apache License,\n\
@@ -2116,27 +2117,127 @@ preserve_existing_api_key: bool = False
                 &format!("#!/usr/bin/env python3\n{header}import sys\n"),
             ),
             ("c.py", header),
+            ("d.py", &format!("\"\"\"Module.\"\"\"\n{header}import os\n")),
+            (
+                "e.py",
+                &format!("\"\"\"Other module.\"\"\"\n\n{header}\nx = 1\n"),
+            ),
         ]);
         assert!(
             duplicates(&headers).clusters.is_empty(),
-            "a header before the first statement, or in a file with none, is not compared"
+            "a header before the first statement or after only the module docstring, or in a file \
+             with none, is not compared"
         );
 
         let after_code = corpus(&[
             ("a.py", &format!("import os\n{header}")),
-            ("b.py", &format!("\"\"\"Module.\"\"\"\n{header}x = 1\n")),
+            ("b.py", &format!("\"\"\"Module.\"\"\"\nx = 1\n{header}")),
         ]);
         assert_eq!(
             duplicates(&after_code).clusters.len(),
             1,
-            "after an import or a module docstring the same text is an explanation"
+            "after an import or a statement the same text is an explanation"
         );
-        assert_eq!(headers.len(), 3, "every header is still extracted");
+        let comments: Vec<&ProseBlock> = headers
+            .iter()
+            .filter(|block| block.kind == ProseKind::Comment)
+            .collect();
+        assert_eq!(comments.len(), 5, "every header is still extracted");
         assert!(
-            headers
+            comments
                 .iter()
                 .all(|block| block.size_words() > 0 && block.narrative.is_empty()),
-            "volume still measures each header, TPX003 compares none: {headers:?}"
+            "volume still measures each header, TPX003 compares none: {comments:?}"
+        );
+    }
+
+    /// Commented-out code is not an explanation: two disabled copies of one call do not cluster,
+    /// indented or not. Prose that names a call is still prose.
+    #[test]
+    fn commented_out_code_is_not_compared_but_prose_naming_a_call_is() {
+        let code = "# planner = BuiltInPlanner(\n\
+                    #     thinking_config=ThinkingConfig(include_thoughts=True),\n\
+                    # )\n";
+        // Parses only once the shared indentation is removed.
+        let indented = "#     response = session.post(url, json=payload, timeout=timeout)\n\
+                        #     response.raise_for_status()\n";
+        let disabled = corpus(&[
+            ("a.py", &format!("import os\n{code}")),
+            ("b.py", &format!("import sys\n{code}")),
+            ("c.py", &format!("import os\n{indented}")),
+            ("d.py", &format!("import sys\n{indented}")),
+        ]);
+        assert!(
+            duplicates(&disabled).clusters.is_empty(),
+            "commented-out code is not compared: {:?}",
+            duplicates(&disabled).clusters
+        );
+        assert_eq!(disabled.len(), 4, "every disabled run is still extracted");
+        assert!(
+            disabled
+                .iter()
+                .all(|block| block.size_words() > 0 && block.narrative.is_empty()),
+            "volume still measures commented-out code: {disabled:?}"
+        );
+
+        let prose = "# Retries stop at three, see retry_budget(), because the upstream\n\
+                     # gateway throttles every caller once the quota is spent.\n";
+        // Every line is a bare name, so it parses; without `=` or a bracket it is still a list.
+        let terms = "# retries\n# timeouts\n# backoff\n# jitter\n# circuit_breaker\n# bulkhead\n\
+                     # fallback\n# hedging\n";
+        let explained = corpus(&[
+            ("a.py", &format!("import os\n{prose}")),
+            ("b.py", &format!("import sys\n{prose}")),
+            ("c.py", &format!("import os\n{terms}")),
+            ("d.py", &format!("import sys\n{terms}")),
+        ]);
+        assert_eq!(
+            duplicates(&explained).clusters.len(),
+            2,
+            "prose naming a call, and a list of names, are compared"
+        );
+    }
+
+    /// Only the `#` marker goes: the space after it is indentation, and a `\` join between two
+    /// comments is a blank line, so both disabled suites still parse.
+    #[test]
+    fn commented_out_code_keeps_its_indentation_across_markers_and_joins() {
+        let suite = "#if the_primary_queue_is_ready:\n# send_the_pending_delivery_batch()\n";
+        let joined =
+            "#     deliver_message_to_primary_queue()\n\\\n#     record_delivery_in_audit_log()\n";
+        let disabled = corpus(&[
+            ("a.py", &format!("import os\n{suite}")),
+            ("b.py", &format!("import sys\n{suite}")),
+            ("c.py", &format!("import os\n{joined}")),
+            ("d.py", &format!("import sys\n{joined}")),
+        ]);
+
+        assert_eq!(disabled.len(), 4, "every disabled run is extracted whole");
+        assert!(
+            duplicates(&disabled).clusters.is_empty(),
+            "commented-out code is not compared: {:?}",
+            duplicates(&disabled).clusters
+        );
+    }
+
+    /// Punctuation inside a nested `#` comment or a string literal is not code.
+    #[test]
+    fn prose_behind_a_doubled_marker_or_in_quotes_is_compared() {
+        let doubled = "## Retry only after the first (temporary) failure.\n\
+                       ## Preserve the original deadline across every retry.\n";
+        let quoted = "# \"Retry only after the first (temporary) failure, and\"\n\
+                      # \"preserve the original deadline across every retry.\"\n";
+        let explained = corpus(&[
+            ("a.py", &format!("import os\n{doubled}")),
+            ("b.py", &format!("import sys\n{doubled}")),
+            ("c.py", &format!("import os\n{quoted}")),
+            ("d.py", &format!("import sys\n{quoted}")),
+        ]);
+
+        assert_eq!(
+            duplicates(&explained).clusters.len(),
+            2,
+            "both prose runs are compared"
         );
     }
 }

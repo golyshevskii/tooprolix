@@ -127,8 +127,8 @@ pub struct ProseBlock {
     ///
     /// Differs from [`Self::normalized`] when the block has scaffolding (`Args:`, `:param:`,
     /// examples) or relational operators, which this form keeps: `reject when size > 0` here,
-    /// `reject when size 0` there. Empty means nothing but scaffolding, or a module header (a comment
-    /// that ends before the first statement);
+    /// `reject when size 0` there. Empty means nothing but scaffolding, a module header (a comment
+    /// that ends before the first statement after the module docstring), or commented-out code;
     /// [`crate::detect::duplicate::duplicates`] skips such a block, volume still counts it.
     pub narrative: String,
 }
@@ -615,21 +615,63 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
         .map(|range| block(path, ProseKind::Docstring, source, &index, range))
         .collect();
     // A module header (licence, authorship, provenance) is per-file boilerplate: volume counts it,
-    // TPX003 does not compare it.
-    let first_statement = body.first().map_or(usize::MAX, |stmt| {
-        index.line_index(stmt.range().start()).get()
-    });
+    // TPX003 does not compare it. The module docstring does not end the header.
+    let first_statement = body
+        .get(usize::from(docstring_of(body).is_some()))
+        .map_or(usize::MAX, |stmt| {
+            index.line_index(stmt.range().start()).get()
+        });
     blocks.extend(
         comment_blocks(path, source, parsed.tokens(), &index)
             .into_iter()
             .map(|mut block| {
-                if block.line_end < first_statement {
+                if block.line_end < first_statement || is_commented_out_code(&block.raw) {
                     block.narrative.clear();
                 }
                 block
             }),
     );
     Ok(blocks)
+}
+
+/// Whether a comment run is disabled code, not prose: without its `#` markers and shared
+/// indentation it parses as Python with `=` or a bracket in code, which a list of words lacks.
+fn is_commented_out_code(raw: &str) -> bool {
+    // Leading spaces and tabs, as `textwrap.dedent`: ASCII, so every cut is a char boundary.
+    fn leading(line: &str) -> &str {
+        &line[..line.len() - line.trim_start_matches([' ', '\t']).len()]
+    }
+
+    // Only `#` goes, so the space after it stays indentation; a gap line (`\`, blank) is blank.
+    let lines: Vec<&str> = raw
+        .universal_newlines()
+        .map(|line| line.as_str().trim_start().strip_prefix('#').unwrap_or(""))
+        .collect();
+    let mut content = lines.iter().filter(|line| !line.trim().is_empty());
+    let first = content.next().map_or("", |line| leading(line));
+    let shared = content.fold(first, |shared, line| {
+        let common = shared
+            .bytes()
+            .zip(leading(line).bytes())
+            .take_while(|(left, right)| left == right)
+            .count();
+        &shared[..common]
+    });
+    let code = lines
+        .iter()
+        .map(|line| line.strip_prefix(shared).unwrap_or_default())
+        .collect::<Vec<_>>()
+        .join("\n");
+    // Necessary for the tokens below, and far cheaper than parsing every comment run.
+    code.contains(['=', '(', '[', '{'])
+        && parse_module(&code).is_ok_and(|parsed| {
+            parsed.tokens().iter().any(|token| {
+                matches!(
+                    token.kind(),
+                    TokenKind::Equal | TokenKind::Lpar | TokenKind::Lsqb | TokenKind::Lbrace
+                )
+            })
+        })
 }
 
 /// Own-line comment runs, glued across gaps that carry no content.

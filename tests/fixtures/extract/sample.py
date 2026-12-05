@@ -6,7 +6,7 @@ Module docstring that carries comfortably more than eight words.
 It spans several physical lines on purpose, so the module branch of the
 contract is visible in the snapshot.
 """
-
+import os
 # This own-line comment block is glued from three adjacent lines and holds
 # comfortably more than eight normalised words, so the size conjunction keeps
 # it in the output as one block rather than three.
