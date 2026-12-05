@@ -917,3 +917,21 @@ Round 2 (exact clusters all score 1.000; `(owner)` marks a settled disagreement)
 | N8 | agno | `cookbook/02_agents/05_state_and_session/search_session_history.py:1` | 0.774 | FP (owner) | FP | TP | self-contained cookbook recipe |
 | N9 | airweave | `backend/airweave/api/v1/endpoints/admin.py:939` | 0.750 | FP | FP | FP | templated summary |
 | N10 | browser-use | `browser_use/llm/tests/test_anthropic_cache.py:290` | 0.750 | TP | TP | TP | one cache_control counting helper |
+
+## 11. Module headers leave TPX003 (2026-12-05)
+
+A comment block that ends before a module's first statement, or sits in a file with none, is no
+longer compared by TPX003; volume still counts it. Measured on the shipped detector before and
+after:
+
+| | before | after |
+|---|---|---|
+| labelled holdout clusters (80) | 29 FP / 51 TP | 9 FP gone, 0 TP gone, the other 71 unchanged |
+| holdout population | 2052 clusters, 7293 locations | 1906 clusters, 5542 locations |
+| calibration TPX001 / TPX002 | as pinned | unchanged on all 7 runs |
+| calibration TPX003 | OpenHands 65, openai-agents-python 72 | 63, 70 (deprecation banners, a mypy directive, an MIT header; none labelled) |
+| 20 holdout repos, wall time | 7.60 s | 7.62 s |
+
+Post-hoc on the same 80 this is 20/71 = 0.282, upper bound 0.395. That is not a gate result: §5.4
+holds, and only a fresh pre-registered round can grade the rule. Known residue: an author stamp that
+follows code still clusters (one agentUniverse pair).

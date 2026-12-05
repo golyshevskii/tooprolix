@@ -64,6 +64,8 @@ version and the date of the commit it was built from.
 Some prose earns its length. Put a marker on the line directly above the block:
 
 ```python
+import httpx
+
 # !TPX003
 # The retry contract is restated here on purpose, so this module can be read on
 # its own without opening the client it talks to.
@@ -74,13 +76,12 @@ Several codes, blanket suppression, and repository-wide config live in
 
 ## Validation
 
-Every threshold is read off six pinned real repositories — agent frameworks and mature libraries —
-rather than chosen by taste. The false-positive rate was then measured on twenty held-out
-repositories that took no part in calibration: 29 of 80 sampled `TPX003` clusters, 0.362 with a 95%
-upper bound of 0.472. That fails the pre-registered gate (upper bound at most 0.40); most false
-positives are per-file boilerplate and self-contained examples
-([`corpus/annotations.md`](corpus/annotations.md) §10). Critical guards are mutation-proved: a test that stays green when its
-guarantee is broken is deleted, not kept for the count.
+Every threshold is read off six pinned real repositories rather than chosen by taste. On twenty
+held-out repositories that took no part in calibration, 29 to 37 of 80 sampled `TPX003` clusters are
+false positives, depending on the annotator: a 95% upper bound of 0.47 to 0.57, above the
+pre-registered gate of 0.40. They are self-contained examples, generated code and templated
+summaries ([`corpus/annotations.md`](corpus/annotations.md)). Critical guards are mutation-proved: a
+test that stays green when its guarantee is broken is deleted.
 
 ## Why tooprolix
 

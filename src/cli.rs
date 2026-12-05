@@ -1193,7 +1193,7 @@ mod tests {
     /// A long comment run, as a `(path, source)` pair, sized to fire `TPX001` at the default 150.
     fn long_comment(path: &str, subject: &str) -> (String, String) {
         let line = format!("# {subject} is described here at length and on purpose.\n");
-        (path.to_owned(), line.repeat(20))
+        (path.to_owned(), format!("import os\n{}", line.repeat(20)))
     }
 
     #[test]
@@ -1289,7 +1289,7 @@ mod tests {
     fn the_findings_are_ordered_whatever_order_the_blocks_arrive_in() {
         let (zebra, zebra_text) = long_comment("z.py", "the zebra module");
         let (alpha, alpha_text) = long_comment("a.py", "the alpha module");
-        let shared = "# One rationale, written once and copied into a second module verbatim,\n\
+        let shared = "import os\n# One rationale, written once and copied into a second module verbatim,\n\
                       # which is what makes it a duplicate rather than a coincidence.\n";
 
         let mut sources = source(&zebra, &zebra_text, None);
@@ -1357,7 +1357,7 @@ mod tests {
     /// before- from after-clustering suppression. The next test covers that.
     #[test]
     fn a_cluster_that_falls_below_two_members_disappears_entirely() {
-        let shared = "# One rationale, written once and copied into two more modules verbatim,\n\
+        let shared = "import os\n# One rationale, written once and copied into two more modules verbatim,\n\
                       # which is what makes this a cluster rather than a coincidence.\n";
         let three: Vec<Source> = source("a.py", shared, None)
             .into_iter()
@@ -1392,9 +1392,9 @@ mod tests {
     /// the suppressed file.
     #[test]
     fn a_marker_recomputes_the_weakest_edge_over_the_surviving_members() {
-        let exact = "# The retry budget here is deliberately small, and that matters because\n\
+        let exact = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                      # the upstream service rate limits us on every fourth call.\n";
-        let loose = "# The retry budget here is deliberately small, and that matters because\n\
+        let loose = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                      # the upstream service rate limits us on every fourth request.\n";
         let unmarked: Vec<Source> = source("a.py", exact, None)
             .into_iter()
@@ -1414,12 +1414,12 @@ mod tests {
         assert_eq!(before.len(), 1, "{before:#?}");
         let before_line = before[0].to_string();
         assert!(
-            before_line.contains("in 3 places") && before_line.contains("c.py:1-2"),
+            before_line.contains("in 3 places") && before_line.contains("c.py:2-3"),
             "the loose member never joined the cluster, so nothing is being suppressed: \
              {before_line}"
         );
         assert!(
-            before_line.contains("~ c.py:1-2, similarity 0.900"),
+            before_line.contains("~ c.py:2-3, similarity 0.900"),
             "the loose member is not the weakest link, so removing it would change nothing: \
              {before_line}"
         );
@@ -1429,8 +1429,8 @@ mod tests {
         let after_line = after[0].to_string();
         assert_eq!(
             after_line,
-            "a.py:1-2: TPX003 same explanation in 2 places: b.py:1-2 \
-             (weakest a.py:1-2 ~ b.py:1-2, similarity 1.000)"
+            "a.py:2-3: TPX003 same explanation in 2 places: b.py:2-3 \
+             (weakest a.py:2-3 ~ b.py:2-3, similarity 1.000)"
         );
         assert!(
             !after_line.contains("c.py"),
@@ -1458,7 +1458,7 @@ mod tests {
     #[test]
     fn one_block_can_produce_two_findings_under_two_codes() {
         let line = "# The settlement window is described here at length and on purpose.\n";
-        let long_and_shared = line.repeat(20);
+        let long_and_shared = format!("import os\n{}", line.repeat(20));
 
         let sources: Vec<Source> = source("a.py", &long_and_shared, None)
             .into_iter()

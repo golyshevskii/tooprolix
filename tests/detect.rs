@@ -17,12 +17,12 @@ use tooprolix::extract::extract;
 #[test]
 fn the_duplicate_api_is_reachable_from_another_crate() {
     // Re-wrapped and reworded copies: the cluster carries an exact edge and a near edge at once.
-    let left = "# The retry budget here is deliberately small, and that matters because\n\
+    let left = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                 # the upstream service rate limits us on every fourth call.\n";
-    let right = "#   The retry budget here is deliberately\n\
+    let right = "import os\n#   The retry budget here is deliberately\n\
                  #   small, and that matters because the\n\
                  #   upstream service rate limits us on every fourth call.\n";
-    let reworded = "# The retry budget here is deliberately small, and that matters because\n\
+    let reworded = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                     # the upstream service rate limits us on every fourth request.\n";
     let mut blocks = extract(Path::new("client.py"), left).expect("the source is valid Python");
     blocks.extend(extract(Path::new("server.py"), right).expect("the source is valid Python"));
@@ -57,7 +57,7 @@ fn the_duplicate_api_is_reachable_from_another_crate() {
     assert!(cluster.weakest_score < 1.0 && cluster.weakest_score >= SIMILARITY_THRESHOLD);
     // Reached, not pinned: see the module header.
     let diagnostic = cluster.to_string();
-    for address in ["client.py:1", "server.py:1", "worker.py:1"] {
+    for address in ["client.py:2", "server.py:2", "worker.py:2"] {
         assert!(diagnostic.contains(address), "{diagnostic}");
     }
 }

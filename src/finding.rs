@@ -363,7 +363,7 @@ mod tests {
         let overruns = volume(&long_blocks, Limits::default());
         let overrun = &overruns.overruns[0];
 
-        let paragraph = "# The retry budget here is deliberately small, and that matters because\n\
+        let paragraph = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                          # the upstream service rate limits us on every fourth call.\n";
         let mut members = blocks_of("client.py", paragraph);
         members.extend(blocks_of("worker.py", paragraph));
@@ -374,7 +374,7 @@ mod tests {
         let cluster_address = Location::of(cluster.members[0]).to_string();
 
         assert_eq!(overrun_address, "api.py:1-2");
-        assert_eq!(cluster_address, "client.py:1-2");
+        assert_eq!(cluster_address, "client.py:2-3");
         assert!(
             overrun
                 .to_string()
@@ -440,9 +440,9 @@ mod tests {
 
     #[test]
     fn a_duplicate_finding_names_every_address_and_the_weakest_edge() {
-        let left = "# The retry budget here is deliberately small, and that matters because\n\
+        let left = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                     # the upstream service rate limits us on every fourth call.\n";
-        let reworded = "# The retry budget here is deliberately small, and that matters because\n\
+        let reworded = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                         # the upstream service rate limits us on every fourth request.\n";
         let mut blocks = blocks_of("client.py", left);
         blocks.extend(blocks_of("worker.py", reworded));
@@ -452,8 +452,8 @@ mod tests {
 
         assert_eq!(
             finding.to_string(),
-            "client.py:1-2: TPX003 same explanation in 2 places: worker.py:1-2 \
-             (weakest client.py:1-2 ~ worker.py:1-2, similarity 0.900)"
+            "client.py:2-3: TPX003 same explanation in 2 places: worker.py:2-3 \
+             (weakest client.py:2-3 ~ worker.py:2-3, similarity 0.900)"
         );
         assert_eq!(finding.code, Rule::DuplicateProse);
     }
@@ -461,9 +461,9 @@ mod tests {
     /// `a.py` and `b.py` are identical, so the weakest edge is not the first two members.
     #[test]
     fn the_text_output_names_the_two_ends_of_the_weakest_edge() {
-        let original = "# The retry budget here is deliberately small, and that matters because\n\
+        let original = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                         # the upstream service rate limits us on every fourth call.\n";
-        let reworded = "# The retry budget here is deliberately small, and that matters because\n\
+        let reworded = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                         # the upstream service rate limits us on every fourth request.\n";
         let mut blocks = blocks_of("a.py", original);
         blocks.extend(blocks_of("b.py", original));
@@ -475,18 +475,18 @@ mod tests {
 
         assert_eq!(
             rendered,
-            "a.py:1-2: TPX003 same explanation in 3 places: b.py:1-2, c.py:1-2 \
-             (weakest a.py:1-2 ~ c.py:1-2, similarity 0.900)"
+            "a.py:2-3: TPX003 same explanation in 3 places: b.py:2-3, c.py:2-3 \
+             (weakest a.py:2-3 ~ c.py:2-3, similarity 0.900)"
         );
         assert!(
-            rendered.contains("c.py:1-2,"),
+            rendered.contains("c.py:2-3,"),
             "the loose member is missing from the address list: {rendered}"
         );
     }
 
     #[test]
     fn a_very_large_cluster_folds_its_addresses_but_not_its_count() {
-        let paragraph = "# One rationale, copied verbatim into every module of the project,\n\
+        let paragraph = "import os\n# One rationale, copied verbatim into every module of the project,\n\
                          # which is what a licence header or a policy note looks like.\n";
         let mut blocks = Vec::new();
         for index in 0..40 {
@@ -524,7 +524,7 @@ mod tests {
         let long_blocks = blocks_of("api.py", &long);
         let overruns = volume(&long_blocks, Limits::default());
 
-        let left = "# The retry budget here is deliberately small, and that matters because\n\
+        let left = "import os\n# The retry budget here is deliberately small, and that matters because\n\
                     # the upstream service rate limits us on every fourth call.\n";
         let mut blocks = blocks_of("client.py", left);
         blocks.extend(blocks_of("worker.py", left));
