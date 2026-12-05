@@ -221,8 +221,8 @@ fn the_generated_headers_are_adversarial_by_construction() {
     assert_eq!(
         report.comparisons,
         all_pairs(FILES),
-        "every pair of these headers is an edge, so the candidate set is the complete pair set; anything less means this fixture no longer measures the case the \
-         budget exists to defend"
+        "every pair of these headers is an edge, so the candidate set is the complete pair set; \
+         anything less means this fixture no longer measures the case the budget exists to defend"
     );
 
     assert_eq!(

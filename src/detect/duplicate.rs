@@ -437,8 +437,8 @@ fn exact_groups(blocks: &[&ProseBlock], components: &mut Components) -> Vec<Opti
     group_of
 }
 
-/// How many of a set's rarest shingles must be indexed so that no pair at or above
-/// [`SIMILARITY_THRESHOLD`] is missed: `len - ceil(t * len) + 1`.
+/// How many of a set's rarest shingles to index so that no pair at or above
+/// [`SIMILARITY_THRESHOLD`] is missed.
 ///
 /// `J >= t` implies an overlap of at least `ceil(t * len)` on each side, and two sets with that
 /// overlap share a shingle within these prefixes when both are ordered the same way (the prefix
@@ -453,13 +453,11 @@ fn prefix_len(len: usize) -> usize {
     len + 1 - (SIMILARITY_THRESHOLD * len as f64).ceil() as usize
 }
 
-/// Calls `visit` once per pair of blocks that could reach [`SIMILARITY_THRESHOLD`], via an
-/// inverted index over each set's [`prefix_len`] rarest shingles.
+/// Calls `visit` once per pair of blocks that could reach [`SIMILARITY_THRESHOLD`].
 ///
-/// Exact: every pair at or above the threshold is visited, and the pairs skipped provably score
-/// below it. Indexing every shingle visited every pair sharing a common phrase, which grew
-/// quadratically on real input. Pairs are streamed, not collected: a `HashSet` of pairs is
-/// quadratic memory.
+/// Exact: the pairs skipped provably score below the threshold. Indexing every shingle visited
+/// every pair sharing a common phrase, which grew quadratically on real input. Pairs are
+/// streamed, not collected: a `HashSet` of pairs is quadratic memory.
 fn for_each_candidate_pair(
     sets: &[Vec<Shingle<'_>>],
     group_of: &[Option<usize>],
@@ -469,7 +467,7 @@ fn for_each_candidate_pair(
     for &gram in sets.iter().flatten() {
         *frequency.entry(gram).or_default() += 1;
     }
-    // Rarest first; the gram breaks frequency ties so the order is total and input-independent.
+    // The gram breaks frequency ties, so the order is total and input-independent.
     let prefixes: Vec<Vec<Shingle<'_>>> = sets
         .iter()
         .map(|set| {
@@ -482,7 +480,7 @@ fn for_each_candidate_pair(
             ranked.iter().map(|&(_, gram)| gram).collect()
         })
         .collect();
-    // Vocabulary-sized; freeing it before the index grows cut peak RSS by 13% on 8 000 files.
+    // Vocabulary-sized: free it before the index grows.
     drop(frequency);
 
     let mut index: HashMap<Shingle<'_>, Vec<usize>> = HashMap::new();
@@ -1678,12 +1676,11 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// A licence header that differs in its year and module number: every pair shares a shingle,
-    /// but only same-year pairs can reach the threshold (18/24 = 0.75 against 15/27 = 0.556).
-    /// The prefix filter must score exactly those pairs, not all `C(n, 2)`.
+    /// A licence header that differs in its year and module number: 21 shingles each, 3 unique to
+    /// the module, 3 shared by one year, 15 by all. Only same-year pairs can reach the threshold
+    /// (18/24 = 0.75 against 15/27 = 0.556).
     #[test]
     fn a_shared_boilerplate_phrase_does_not_make_every_pair_a_candidate() {
-        // Arrange — 21 shingles each: 3 unique to the module, 3 shared by one year, 15 by all.
         let (years, per_year) = (6, 20);
         let mut blocks = Vec::new();
         for year in 0..years {
@@ -1721,8 +1718,6 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// The candidate filter is a speed-up, never a recall decision: on random near-threshold
-    /// corpora it must give exactly what scoring every pair gives.
     #[test]
     fn the_candidate_filter_finds_exactly_what_scoring_every_pair_finds() {
         for seed in 1..=8_u64 {
@@ -1744,7 +1739,6 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// The clusters of the full pair set: no candidate index at all.
     fn every_pair(blocks: &[ProseBlock]) -> Vec<super::Cluster<'_>> {
         let candidates: Vec<&ProseBlock> = blocks
             .iter()
