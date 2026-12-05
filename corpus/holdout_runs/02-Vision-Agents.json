@@ -1229,43 +1229,6 @@
     },
     {
       "code": "TPX003",
-      "path": "02-Vision-Agents/plugins/smart_turn/vision_agents/plugins/smart_turn/smart_turn_detection.py",
-      "line": 240,
-      "end_line": 242,
-      "prose_kind": "comment",
-      "message": "02-Vision-Agents/plugins/smart_turn/vision_agents/plugins/smart_turn/smart_turn_detection.py:240-242: TPX003 same explanation in 2 places: 02-Vision-Agents/plugins/vogent/vision_agents/plugins/vogent/vogent_turn_detection.py:249-251 (weakest 02-Vision-Agents/plugins/smart_turn/vision_agents/plugins/smart_turn/smart_turn_detection.py:240-242 ~ 02-Vision-Agents/plugins/vogent/vision_agents/plugins/vogent/vogent_turn_detection.py:249-251, similarity 0.800)",
-      "locations": [
-        {
-          "path": "02-Vision-Agents/plugins/smart_turn/vision_agents/plugins/smart_turn/smart_turn_detection.py",
-          "line": 240,
-          "end_line": 242,
-          "prose_kind": "comment"
-        },
-        {
-          "path": "02-Vision-Agents/plugins/vogent/vision_agents/plugins/vogent/vogent_turn_detection.py",
-          "line": 249,
-          "end_line": 251,
-          "prose_kind": "comment"
-        }
-      ],
-      "weakest": {
-        "first": {
-          "path": "02-Vision-Agents/plugins/smart_turn/vision_agents/plugins/smart_turn/smart_turn_detection.py",
-          "line": 240,
-          "end_line": 242,
-          "prose_kind": "comment"
-        },
-        "second": {
-          "path": "02-Vision-Agents/plugins/vogent/vision_agents/plugins/vogent/vogent_turn_detection.py",
-          "line": 249,
-          "end_line": 251,
-          "prose_kind": "comment"
-        },
-        "similarity": 0.8
-      }
-    },
-    {
-      "code": "TPX003",
       "path": "02-Vision-Agents/plugins/telnyx/vision_agents/plugins/telnyx/call_registry.py",
       "line": 63,
       "end_line": 65,

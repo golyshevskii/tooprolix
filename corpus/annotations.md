@@ -1049,8 +1049,8 @@ Re-run at `ece8549`: walk counts identical, 37 of 40 drawn clusters unchanged. F
 in an eval fixture) FP, N12 (the SPDX cluster, formerly E10, now 144 members and near) FP. N8 (TP)
 and N9 (FP) left the draw. The share stays **11/40 = 0.275**; strict 18/40.
 
-The pins were replaced in place, as §9 did for the calibration runs. The `32dfb82` runs and pins
-behind §7 (586 clusters) are reproducible from `a93d79b`: `git show a93d79b:corpus/holdout_runs/<run>.json`.
+The committed round-1 runs and `holdout_classification.json` stay at `32dfb82`, so §7 and its tests
+still describe what is on disk. The `ece8549` re-run lives in the PR branch (§10.7).
 
 ### 10.2 Round 2 runs
 
@@ -1075,7 +1075,7 @@ come from nine repositories.
 Claude labelled all 40; codex (`gpt-6.2-astra`, medium) labelled the same 40 blind, without seeing
 these verdicts, and agreed on 34. All six disagreements were Claude FP / codex TP. The owner took
 codex's reading on two (E9: a nameable owner for a byte-identical summary; N2: a base-class contract)
-and kept FP on four (E1, E22, N5, N8). Both readings are in each record (`codex_reading`).
+and kept FP on four (E1, E22, N5, N8). Both readings are in §10.7.
 
 ### 10.4 The verdict
 
@@ -1113,3 +1113,69 @@ dominate the two 4/4 repositories (`ag-ui` integration examples, `agentUniverse`
 data names is boilerplate: 8 of 18 round-2 FPs and 4 of round 1's 11 are per-file headers or generated
 templates that are byte-identical by design. Fixing that is a separate change, measured on a fresh
 round.
+
+### 10.7 Verdicts and how to reproduce
+
+Runs and artifacts are not committed (≈ 80k lines of detector output). They are in PR #93
+(`refs/pull/93/head`): `a93d79b` amendment, `8810b6d` round-1 re-pin, `4091448` round 2, `dd5430d`
+the pooled check. There, `uv run python3 corpus/classification.py --artifact
+corpus/holdout2_classification.json --runs corpus/holdout2_runs --profile holdout2` prints the RED
+line of §10.4.
+
+To regenerate the runs: clone pool entries 11–20 at their §3.0.1 SHAs into a directory with no
+ancestor `.gitignore`, build `ece8549` with `cargo build --release --locked`, run `tooprolix check
+<NN-repo> --format json` from that directory, and draw 30 exact + 10 near round-robin with
+`corpus/sample_clusters.py` as in Amendment 2.
+
+Round 1, the three fresh verdicts (§10.1):
+
+| tag | location | weakest | main | strict |
+|---|---|---|---|---|
+| N11 | `09-PraisonAI/examples/python/general/memory_example.py:22` | 0.941 | TP | TP |
+| E31 | `10-skills/skills/earth2studio-create-datasource/evals/targets/eval_4_target.py:156` | 1.000 | FP | FP |
+| N12 | `10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/generate_data.py:1` | 0.789 | FP | FP |
+
+Round 2 (`(owner)` marks a disagreement the owner settled):
+
+| tag | repo | location | weakest | main | strict | codex | fix or shape |
+|---|---|---|---|---|---|---|---|
+| E1 | hermes-agent | `acp_adapter/entry.py:16` | 1.000 | FP (owner) | FP | TP | per-site import-order guard that already cites hermes_bootstrap.py |
+| E2 | hermes-agent | `acp_adapter/entry.py:21` | 1.000 | TP | TP | TP | hermes_bootstrap.py owns the partial-update fallback rationale; the five entry points keep the try/except with a one-line `# see hermes_bootstrap.py` |
+| E3 | hermes-agent | `acp_adapter/server.py:1912` | 1.000 | TP | TP | TP | `maybe_auto_title` documents what its validator is for; both call sites cite #19027 only |
+| E4 | hermes-agent | `acp_adapter/server.py:2263` | 1.000 | TP | TP | TP | `estimate_request_tokens_rough` (or a shared wrapper) documents that the estimate must include system prompt and tool schemas; call sites drop the copy |
+| E5 | N.E.K.O | `app/agent_server/api_runtime.py:1111` | 1.000 | TP | TP | TP | The helper that resolves the plugin delivery mode states the silent-on-exception rule once; both dispatch paths call it |
+| E6 | N.E.K.O | `app/main_server/web_app.py:202` | 1.000 | TP | FP | TP | One shared health/fingerprint route for both servers owns the docstring |
+| E7 | N.E.K.O | `config/prompts/prompts_icebreaker.py:2` | 1.000 | FP | FP | FP | licence header (Apache-2.0), mandatory per file |
+| E8 | N.E.K.O | `launcher_core/runtime.py:1430` | 1.000 | TP | TP | TP | Hoist the uvicorn server construction and its signal-policy override into one helper with the comment once |
+| E9 | solace-agent-mesh | `cli/commands/task_cmd/sse_client.py:50` | 1.000 | TP (owner) | FP | TP | The CLI `SSEClient.subscribe` owns the summary; the stress harness cites it and keeps its replay/limit options local |
+| E10 | solace-agent-mesh | `src/solace_agent_mesh/agent/adk/alembic/env.py:6` | 1.000 | FP | FP | FP | third-party generated scaffolding (`alembic init` template) in two independent alembic environments |
+| E11 | solace-agent-mesh | `src/solace_agent_mesh/agent/adk/alembic/env.py:10` | 1.000 | FP | FP | FP | third-party generated scaffolding (`alembic init` template) in two independent alembic environments |
+| E12 | solace-agent-mesh | `src/solace_agent_mesh/agent/adk/alembic/env.py:16` | 1.000 | FP | FP | FP | third-party generated scaffolding (`alembic init` template) in two independent alembic environments |
+| E13 | ag-ui | `integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py:73` | 1.000 | FP | FP | FP | self-contained integration examples whose docstring is the LLM tool description; each example must carry its own |
+| E14 | ag-ui | `integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py:93` | 1.000 | FP | FP | FP | self-contained integration examples whose docstring is the LLM tool description; each example must carry its own |
+| E15 | ag-ui | `integrations/adk-middleware/python/examples/server/api/agentic_generative_ui.py:53` | 1.000 | FP | FP | FP | self-contained integration examples whose docstring is the LLM tool description; each example must carry its own |
+| E16 | ReMe | `benchmark/beam/run.py:64` | 1.000 | TP | FP | TP | Move `setup_logging` to a shared benchmark module; both runners import it |
+| E17 | ReMe | `benchmark/beam/run.py:103` | 1.000 | TP | TP | TP | Move the worker-logging helper to a shared benchmark module; the fork/spawn rationale is stated once |
+| E18 | ReMe | `reme/steps/benchmark/beam/auto_memory.py:12` | 1.000 | TP | TP | TP | Move `_parse_iso_seconds` to one shared util; both steps import it |
+| E19 | agentUniverse | `agentuniverse/__init__.py:4` | 1.000 | FP | FP | FP | per-file author/timestamp header (`@Time/@Author/@Email/@FileName`), per-file provenance |
+| E20 | agentUniverse | `agentuniverse/agent/__init__.py:4` | 1.000 | FP | FP | FP | per-file author/timestamp header (`@Time/@Author/@Email/@FileName`), per-file provenance |
+| E21 | agentUniverse | `agentuniverse/agent/action/knowledge/__init__.py:4` | 1.000 | FP | FP | FP | per-file author/timestamp header (`@Time/@Author/@Email/@FileName`), per-file provenance |
+| E22 | agno | `cookbook/00_quickstart/agent_search_over_knowledge.py:44` | 1.000 | FP (owner) | FP | TP | self-contained teaching example: two distinct cookbook recipes each explain the parameter they set |
+| E23 | agno | `cookbook/01_demo/agents/git_wiki.py:72` | 1.000 | TP | TP | TP | The demo app's run.py (already cited) owns the credentials-gating rationale, or one helper builds agents only when credentials exist |
+| E24 | agno | `cookbook/02_agents/05_state_and_session/session_state_basic.py:23` | 1.000 | FP | FP | FP | section banner plus a one-line label in self-contained cookbook recipes |
+| E25 | airweave | `backend/airweave/adapters/event_bus/in_memory.py:37` | 1.000 | TP | FP | TP | The `EventBus` protocol owns the docstring; the in-memory adapter inherits it |
+| E26 | airweave | `backend/airweave/adapters/pubsub/redis.py:38` | 1.000 | TP | FP | TP | The `PubSub` protocol owns the docstring; the redis adapter inherits it |
+| E27 | airweave | `backend/airweave/api/conftest.py:57` | 1.000 | TP | TP | TP | Hoist the shared fixture into one conftest/plugin both test trees use |
+| E28 | browser-use | `browser_use/actor/element.py:461` | 1.000 | TP | TP | TP | Deduplicate the character-typing code into one helper shared by the actor and the watchdog |
+| E29 | browser-use | `browser_use/actor/element.py:833` | 1.000 | TP | FP | TP | One shared `_get_char_modifiers_and_vk` for actor and watchdog |
+| E30 | browser-use | `browser_use/actor/element.py:868` | 1.000 | TP | TP | TP | One shared `_get_char_modifiers_and_vk`; the multi-code-point caveat is stated once |
+| N1 | hermes-agent | `agent/agent_init.py:1006` | 0.892 | TP | TP | TP | One helper decides the ANTHROPIC_TOKEN fallback; the credential-leak rationale is stated there |
+| N2 | knowhere | `packages/shared-python/shared/core/exceptions/domain_exceptions.py:872` | 0.750 | TP (owner) | TP | TP | `KnowhereException` documents the safe 5xx user_message default once; the service exceptions keep their one-line summary and status |
+| N3 | N.E.K.O | `app/__init__.py:2` | 0.750 | FP | FP | FP | licence header (Apache-2.0), mandatory per file |
+| N4 | solace-agent-mesh | `src/solace_agent_mesh/agent/adk/services.py:373` | 0.886 | TP | TP | TP | A shared wrapper base/mixin owns `__getattr__` and its rationale |
+| N5 | ag-ui | `integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py:38` | 0.848 | FP (owner) | FP | TP | self-contained integration examples: each example explains its own setup |
+| N6 | ReMe | `reme/steps/benchmark/beam/agentic_answer.py:9` | 0.780 | TP | TP | TP | `BaseAgenticAnswerStep` documents the ReAct-with-search mechanism; subclasses keep their one-line summary |
+| N7 | agentUniverse | `agentuniverse/agent/action/knowledge/embedding/azureopenai_embedding.py:39` | 0.917 | FP | FP | FP | templated summary differing by `asynchronously`, the rest is Returns/Raises |
+| N8 | agno | `cookbook/02_agents/05_state_and_session/search_session_history.py:1` | 0.774 | FP (owner) | FP | TP | self-contained teaching example: agent and team recipes each describe the feature they demonstrate |
+| N9 | airweave | `backend/airweave/api/v1/endpoints/admin.py:939` | 0.750 | FP | FP | FP | templated summary differing by verb (enable/disable), the rest is Args/Returns/Raises |
+| N10 | browser-use | `browser_use/llm/tests/test_anthropic_cache.py:290` | 0.750 | TP | TP | TP | A helper that counts cache_control blocks carries the runtime-dicts caveat once |

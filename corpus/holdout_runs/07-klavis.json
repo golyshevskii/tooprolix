@@ -2736,43 +2736,6 @@
     },
     {
       "code": "TPX003",
-      "path": "07-klavis/mcp_servers/local/word/setup_mcp.py",
-      "line": 209,
-      "end_line": 211,
-      "prose_kind": "comment",
-      "message": "07-klavis/mcp_servers/local/word/setup_mcp.py:209-211: TPX003 same explanation in 2 places: 07-klavis/mcp_servers/local/word/setup_mcp.py:259-261 (weakest 07-klavis/mcp_servers/local/word/setup_mcp.py:209-211 ~ 07-klavis/mcp_servers/local/word/setup_mcp.py:259-261, similarity 1.000)",
-      "locations": [
-        {
-          "path": "07-klavis/mcp_servers/local/word/setup_mcp.py",
-          "line": 209,
-          "end_line": 211,
-          "prose_kind": "comment"
-        },
-        {
-          "path": "07-klavis/mcp_servers/local/word/setup_mcp.py",
-          "line": 259,
-          "end_line": 261,
-          "prose_kind": "comment"
-        }
-      ],
-      "weakest": {
-        "first": {
-          "path": "07-klavis/mcp_servers/local/word/setup_mcp.py",
-          "line": 209,
-          "end_line": 211,
-          "prose_kind": "comment"
-        },
-        "second": {
-          "path": "07-klavis/mcp_servers/local/word/setup_mcp.py",
-          "line": 259,
-          "end_line": 261,
-          "prose_kind": "comment"
-        },
-        "similarity": 1.0
-      }
-    },
-    {
-      "code": "TPX003",
       "path": "07-klavis/mcp_servers/local/word/word_document_server/core/comments.py",
       "line": 15,
       "end_line": 23,

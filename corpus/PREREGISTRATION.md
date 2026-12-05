@@ -672,3 +672,9 @@ interval at ρ = 0.10 and 0.20. `corpus/classification.py` refuses to pool round
 `detector_commit` or binary differ.
 
 A red result follows §5.4 without amendment.
+
+### 8.7 At merge: what is committed
+
+The runs, the artifacts and the `holdout2` profile were reviewed in PR #93 and are not merged, to keep
+≈ 80k lines of detector output out of the repository. The pooled check was run on the branch
+(`dd5430d`); the result and every verdict are in `annotations.md` §10.

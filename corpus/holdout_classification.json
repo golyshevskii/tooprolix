@@ -1,22 +1,22 @@
 {
-  "detector_tag": "v0.5.10 + #90 (ece8549), re-pinned by amendment 4",
-  "detector_commit": "ece85498c1e74c047606db179c9913615d79803d",
+  "detector_tag": "v0.4.0 + contextual operator rule (post review round 1)",
+  "detector_commit": "32dfb82f78c7c6479a0bbccf64e58664f236b029",
   "detector_dirty": false,
-  "binary_sha256": "7fb3d70f4788f5641d846d95815a7659f308a3fdf02a2910b364e6942302a4ac",
-  "protocol": "EPIC.md Decisions #16; sampling design corpus/PREREGISTRATION.md 5.0 (amendment 2), runs pinned by amendment 3; re-pinned to ece8549 by amendment 4 (corpus/PREREGISTRATION.md 8.4)",
+  "binary_sha256": "7538d48ab97e3c4fa22265440d5247e52c4508d21b5c48a398703d8a8bdaac01",
+  "protocol": "EPIC.md Decisions #16; sampling design corpus/PREREGISTRATION.md 5.0 (amendment 2), runs pinned by amendment 3",
   "blind": false,
   "runs": [
     {
       "name": "01-Raven",
-      "sha256": "657d1ed6484f1b6e81f68962910e6a26cbd347ec15d8159b4c2226de200cf94e"
+      "sha256": "d9eafebfbe8382e9a0f7ff45a2d963bd8788f402c7b731e01f683c53bd142d9a"
     },
     {
       "name": "02-Vision-Agents",
-      "sha256": "4caa3ed951e109e4697ffd7338faeabd6994b044618dfa9ad30ac7c43f28e756"
+      "sha256": "a9296b289090acc74d55bc0a900b3673bafda8c5ffbd6f7f15ded3357e5206c3"
     },
     {
       "name": "03-graphify",
-      "sha256": "b04292a43a4aee8ec96c11ae80133a8a1ee31f0c6070150085eb7d72a9ae7b54"
+      "sha256": "35018b62c4a200a63f70b353eb0408a0d16d4f37404474b468bc0a6b4188b2bf"
     },
     {
       "name": "04-DeepTutor",
@@ -32,19 +32,19 @@
     },
     {
       "name": "07-klavis",
-      "sha256": "df9a58607ae041f618ddf012f4ac6814acfc51a9543d90a7dd6fc4b9a88c5ebf"
+      "sha256": "5fcd6d6f0896c9a9c57bb34892658fbf31973fabd0f10eec36c7f25963b3f252"
     },
     {
       "name": "08-MemMachine",
-      "sha256": "d848c545255a6e60d06edbb4395fb2710d4f40f1c70a4efeeb4af1d95462be30"
+      "sha256": "0558b62e7b2fb8816bb4f0e9246a4addcd3940d3a77fc1ef265dd15c66ad196b"
     },
     {
       "name": "09-PraisonAI",
-      "sha256": "ac3f2cfc3345d834818e3f58c8dabaf7bf0198f9e53ac7b423b29350ea8a0be8"
+      "sha256": "c6179d101e7012b1bdd7871c1b82d9ef35c2214e963f845d46b7cebce1984a4d"
     },
     {
       "name": "10-skills",
-      "sha256": "b237cff11bd878ee26f8a038547f6dbb9caa8a3628ae1d8749a910f65abd203e"
+      "sha256": "6e43319bca285d29c556ec5264edc84b3967720e6725eaa2e247d7b1ee68738e"
     }
   ],
   "records": [
@@ -229,8 +229,8 @@
       "repo": "10-skills",
       "path": "10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/generate_data.py",
       "line": 1,
-      "population": "near",
-      "weakest_similarity": 0.7894736842105263,
+      "population": "exact",
+      "weakest_similarity": 1.0,
       "members": [
         "10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/generate_data.py:1-2",
         "10-skills/skills/accelerated-computing-cudf/evals/files/cudf-apply-udf/code/udf_pipeline.py:1-2",
@@ -346,9 +346,9 @@
         "10-skills/skills/physical-ai-video-data-augmentation/scripts/generate_configs.py:2-3",
         "10-skills/skills/physical-ai-video-data-augmentation/scripts/osmo_barrier.py:2-3",
         "10-skills/skills/physical-ai-video-data-augmentation/scripts/pre_submit_guard.py:2-3",
-        "10-skills/skills/skill-card-generator/scripts/discover_assets.py:1-4",
-        "10-skills/skills/skill-card-generator/scripts/render_card.py:1-4",
-        "10-skills/skills/skill-card-generator/scripts/validate_submission.py:1-4",
+        "10-skills/skills/skill-card-generator/scripts/discover_assets.py:1-2",
+        "10-skills/skills/skill-card-generator/scripts/render_card.py:1-2",
+        "10-skills/skills/skill-card-generator/scripts/validate_submission.py:1-2",
         "10-skills/skills/tao-finetune-huggingface-model/examples/convnext-tiny-cifar10/infer.py:1-2",
         "10-skills/skills/tao-finetune-huggingface-model/examples/convnext-tiny-cifar10/prepare_data.py:1-2",
         "10-skills/skills/tao-finetune-huggingface-model/examples/convnext-tiny-cifar10/run_eval.py:1-2",
@@ -378,16 +378,14 @@
         "10-skills/skills/tao-run-deft-aoi/scripts/validate_training_csv.py:1-2"
       ],
       "classification": "FP",
-      "reason": "Re-pinned under amendment 4: the cluster grew from the 2-line SPDX header to 144 members mixing it with near variants (weakest 0.789), so it moved from exact to near. Its whole content is still the per-file licence header every file must carry; removing a copy is wrong.",
+      "reason": "A 144-member cluster whose whole content is the SPDX licence header. Every file is required to carry it, tooling reads it per file, and removing a copy is affirmatively wrong.",
       "proposed_fix": "",
       "shape": "SPDX / licence header \u2014 mandatory per-file boilerplate that must not be deduplicated",
       "attributes": {
         "new_shape": true,
         "members": 144,
-        "tag": "N12",
-        "strict_reading": "FP",
-        "was": "E10",
-        "repinned": "ece8549"
+        "tag": "E10",
+        "strict_reading": "FP"
       }
     },
     {
@@ -928,6 +926,179 @@
       }
     },
     {
+      "repo": "09-PraisonAI",
+      "path": "09-PraisonAI/examples/routing/routellm_multi_agent.py",
+      "line": 1,
+      "population": "near",
+      "weakest_similarity": 0.8717948717948718,
+      "members": [
+        "09-PraisonAI/examples/routing/routellm_multi_agent.py:1-13",
+        "09-PraisonAI/examples/routing/routellm_workflow.py:1-13"
+      ],
+      "classification": "TP",
+      "reason": "Two routing examples in one directory whose summary lines differ but whose nine-line RouteLLM prerequisites block \u2014 install, key, and the exact server command \u2014 is repeated verbatim.",
+      "proposed_fix": "`examples/routing/README.md` owns the prerequisites; both examples cite it.",
+      "shape": "",
+      "attributes": {
+        "boundary": true,
+        "tag": "N8",
+        "strict_reading": "TP"
+      }
+    },
+    {
+      "repo": "10-skills",
+      "path": "10-skills/skills/aiq-research/scripts/aiq.py",
+      "line": 2,
+      "population": "near",
+      "weakest_similarity": 0.7850467289719626,
+      "members": [
+        "10-skills/skills/aiq-research/scripts/aiq.py:2-15",
+        "10-skills/skills/cupynumeric-hdf5/assets/hdf5_batched_read.py:2-15",
+        "10-skills/skills/cupynumeric-hdf5/assets/hdf5_roundtrip.py:2-15",
+        "10-skills/skills/cupynumeric-migration-readiness/assets/examples/blocks_scaling.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/assets/examples/needs_refactor.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/assets/examples/scales_well.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/api_gap_hotpath.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/blocks_scaling.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/convergence_loop.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/cupy_mixed.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/dense_linalg.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/dense_with_scipy_boundary.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/graph_workload.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/item_sync.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/jacobi_heat.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/many_blocks.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/monte_carlo_bs.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/monte_carlo_good.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/needs_refactor.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/scales_well.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/sequential_recurrence.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/sparse_sklearn.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/tiny_array.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/unlisted_api.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/evals/files/view_mutation.py:1-14",
+        "10-skills/skills/cupynumeric-migration-readiness/scripts/fetch_api_support.py:3-16",
+        "10-skills/skills/cupynumeric-migration-readiness/scripts/tests/test_fetch_api_support.py:1-14",
+        "10-skills/skills/cupynumeric-parallel-data-load/assets/examples/parallel_npy_load.py:1-15",
+        "10-skills/skills/dali-dynamic-mode/evals/files/pipeline_to_convert.py:1-13",
+        "10-skills/skills/deepstream-generate-pipeline/scripts/generate_pipeline.py:3-16",
+        "10-skills/skills/deepstream-generate-pipeline/scripts/lint_data.py:3-16",
+        "10-skills/skills/deepstream-generate-pipeline/scripts/validate_pipeline.py:3-16",
+        "10-skills/skills/deepstream-generate-pipeline/tests/__init__.py:1-14",
+        "10-skills/skills/deepstream-generate-pipeline/tests/test_cli_format.py:3-16",
+        "10-skills/skills/deepstream-generate-pipeline/tests/test_golden.py:3-16",
+        "10-skills/skills/deepstream-generate-pipeline/tests/test_retriever.py:3-16",
+        "10-skills/skills/deepstream-generate-pipeline/tests/test_validator.py:3-16",
+        "10-skills/skills/deepstream-import-vision-model/scripts/model/inspect-onnx.py:3-16",
+        "10-skills/skills/deepstream-import-vision-model/scripts/model/make-static-batch-onnx.py:3-16",
+        "10-skills/skills/deepstream-import-vision-model/scripts/report/generate-benchmark-charts.py:3-16",
+        "10-skills/skills/deepstream-import-vision-model/scripts/report/md-to-html-pdf.py:3-16",
+        "10-skills/skills/deepstream-import-vision-model/scripts/report/render-mermaid-for-pdf.py:3-16",
+        "10-skills/skills/deepstream-profile-pipeline/scripts/capacity_report.py:3-16",
+        "10-skills/skills/deepstream-profile-pipeline/tests/__init__.py:1-14",
+        "10-skills/skills/deepstream-profile-pipeline/tests/test_capacity_report.py:1-14",
+        "10-skills/skills/deepstream-sop/references/ddm_net_reference.py:1-14",
+        "10-skills/skills/deepstream-sop/references/export_ddm_to_tensorrt_reference.py:2-17",
+        "10-skills/skills/deepstream-sop/references/messager_reference.py:1-14",
+        "10-skills/skills/deepstream-sop/references/missing_number_detector_reference.py:1-14",
+        "10-skills/skills/deepstream-sop/references/protos_init_reference.py:1-14",
+        "10-skills/skills/deepstream-sop/references/sop_step_checker_reference.py:1-14",
+        "10-skills/skills/deepstream-sop/references/test_api_endpoints_reference.py:1-14",
+        "10-skills/skills/deepstream-sop/references/triton_model_reference.py:1-14",
+        "10-skills/skills/deepstream-sop/references/utils_reference.py:1-16",
+        "10-skills/skills/deepstream-sop/references/vllm_inference_reference.py:1-16",
+        "10-skills/skills/dicom-metadata-extract/fixtures/generate_sample.py:1-14",
+        "10-skills/skills/dicom-metadata-extract/scripts/extract_metadata.py:2-15",
+        "10-skills/skills/dicom-metadata-extract/tests/test_basic.py:1-14",
+        "10-skills/skills/dicom-series-preflight/fixtures/generate_fixtures.py:2-15",
+        "10-skills/skills/dicom-series-preflight/scripts/preflight_series.py:2-15",
+        "10-skills/skills/dicom-series-preflight/tests/test_preflight_series.py:1-14",
+        "10-skills/skills/dicom-series-to-volume/fixtures/generate_fixtures.py:2-15",
+        "10-skills/skills/dicom-series-to-volume/scripts/series_to_volume.py:2-15",
+        "10-skills/skills/earth2studio-create-datasource/evals/targets/eval_1_target.py:1-15",
+        "10-skills/skills/earth2studio-create-datasource/evals/targets/eval_2_target.py:1-15",
+        "10-skills/skills/earth2studio-create-datasource/evals/targets/eval_3_target.py:1-15",
+        "10-skills/skills/earth2studio-create-datasource/evals/targets/eval_4_target.py:1-15",
+        "10-skills/skills/earth2studio-create-datasource/evals/targets/test/eval_1_test_target.py:1-15",
+        "10-skills/skills/earth2studio-create-datasource/evals/targets/test/eval_2_test_target.py:1-15",
+        "10-skills/skills/earth2studio-create-datasource/evals/targets/test/eval_3_test_target.py:1-15",
+        "10-skills/skills/earth2studio-create-datasource/evals/targets/test/eval_4_test_target.py:1-15",
+        "10-skills/skills/earth2studio-create-datasource/references/implementation-guide.py:1-15",
+        "10-skills/skills/earth2studio-create-datasource/references/testing-guide.py:1-15",
+        "10-skills/skills/earth2studio-create-diagnostic/evals/targets/eval_1_target.py:1-15",
+        "10-skills/skills/earth2studio-create-diagnostic/evals/targets/eval_2_target.py:1-15",
+        "10-skills/skills/earth2studio-create-diagnostic/evals/targets/eval_3_target.py:1-15",
+        "10-skills/skills/earth2studio-create-diagnostic/evals/targets/test/eval_1_test_target.py:1-15",
+        "10-skills/skills/earth2studio-create-diagnostic/evals/targets/test/eval_2_test_target.py:1-15",
+        "10-skills/skills/earth2studio-create-diagnostic/evals/targets/test/eval_3_test_target.py:1-15",
+        "10-skills/skills/earth2studio-create-diagnostic/references/method-templates.py:1-15",
+        "10-skills/skills/earth2studio-create-diagnostic/references/skeleton-template.py:1-15",
+        "10-skills/skills/earth2studio-create-diagnostic/references/testing-guide.py:1-15",
+        "10-skills/skills/earth2studio-create-prognostic/evals/targets/eval_1_target.py:1-15",
+        "10-skills/skills/earth2studio-create-prognostic/evals/targets/eval_2_target.py:1-15",
+        "10-skills/skills/earth2studio-create-prognostic/evals/targets/test/eval_1_test_target.py:1-15",
+        "10-skills/skills/earth2studio-create-prognostic/evals/targets/test/eval_2_test_target.py:1-15",
+        "10-skills/skills/earth2studio-create-prognostic/references/method-templates.py:1-15",
+        "10-skills/skills/earth2studio-create-prognostic/references/skeleton-template.py:1-15",
+        "10-skills/skills/earth2studio-create-prognostic/references/testing-guide.py:1-15",
+        "10-skills/skills/earth2studio-data-fetch/evals/targets/eval_1_target.py:1-15",
+        "10-skills/skills/earth2studio-data-fetch/evals/targets/eval_4_target.py:1-15",
+        "10-skills/skills/earth2studio-data-fetch/evals/targets/eval_7_target.py:1-15",
+        "10-skills/skills/earth2studio-deterministic-forecast/evals/targets/eval_1_target.py:1-15",
+        "10-skills/skills/earth2studio-deterministic-forecast/evals/targets/eval_2_target.py:1-15",
+        "10-skills/skills/earth2studio-deterministic-forecast/evals/targets/eval_3_target.py:1-15",
+        "10-skills/skills/hsb-flash/scripts/v2.0.0/local_manifest.py:1-14",
+        "10-skills/skills/hsb-flash/scripts/v2.0.0/make_manifest.py:1-14",
+        "10-skills/skills/nemotron-asr-finetune/scripts/main.py:3-16",
+        "10-skills/skills/nemotron-speech/scripts/main.py:3-16",
+        "10-skills/skills/nv-generate-ct-rflow/scripts/_anatomy.py:2-15",
+        "10-skills/skills/nv-generate-ct-rflow/scripts/_summary_card.py:2-15",
+        "10-skills/skills/nv-generate-ct-rflow/scripts/list_anatomies.py:2-15",
+        "10-skills/skills/nv-generate-ct-rflow/scripts/run_ct_from_mask.py:2-15",
+        "10-skills/skills/nv-generate-ct-rflow/scripts/run_ct_image.py:2-15",
+        "10-skills/skills/nv-generate-ct-rflow/scripts/run_ct_mask.py:2-15",
+        "10-skills/skills/nv-generate-ct-rflow/scripts/run_rflow_ct.py:2-15",
+        "10-skills/skills/nv-generate-ct-rflow/scripts/wrapper_utils.py:1-14",
+        "10-skills/skills/nv-generate-ct-rflow/tests/test_run_ct_from_mask.py:1-14",
+        "10-skills/skills/nv-generate-ct-rflow/tests/test_run_ct_image.py:1-14",
+        "10-skills/skills/nv-generate-ct-rflow/tests/test_run_ct_mask.py:1-14",
+        "10-skills/skills/nv-generate-ct-rflow/tests/test_run_rflow_ct.py:1-14",
+        "10-skills/skills/nv-generate-mr-brain-finetune/scripts/run_mr_brain_finetune.py:2-15",
+        "10-skills/skills/nv-generate-mr-brain-finetune/tests/test_run_mr_brain_finetune.py:1-14",
+        "10-skills/skills/nv-generate-mr-brain/scripts/run_mr_brain.py:2-15",
+        "10-skills/skills/nv-generate-mr-brain/tests/test_run_mr_brain.py:1-14",
+        "10-skills/skills/nv-generate-mr/scripts/run_mr.py:2-15",
+        "10-skills/skills/nv-generate-mr/tests/test_run_mr.py:1-14",
+        "10-skills/skills/nv-generate-vae-finetune/scripts/run_vae_finetune.py:2-15",
+        "10-skills/skills/nv-generate-vae-finetune/tests/test_run_vae_finetune.py:1-14",
+        "10-skills/skills/nv-reason-cxr/scripts/run_nv_reason_cxr.py:2-15",
+        "10-skills/skills/nv-reason-cxr/tests/test_nv_reason_cxr.py:1-14",
+        "10-skills/skills/nv-segment-ct-finetune/scripts/run_finetune.py:2-15",
+        "10-skills/skills/nv-segment-ct-finetune/tests/test_run_finetune.py:1-14",
+        "10-skills/skills/nv-segment-ct/fixtures/fetch_spleen_fixture.py:2-15",
+        "10-skills/skills/nv-segment-ct/fixtures/generate_preflight_fixture.py:2-15",
+        "10-skills/skills/nv-segment-ct/scripts/run_vista3d.py:2-15",
+        "10-skills/skills/nv-segment-ct/tests/test_run_vista3d.py:1-14",
+        "10-skills/skills/nv-segment-ctmr/scripts/run_ctmr.py:2-15",
+        "10-skills/skills/nv-segment-ctmr/tests/test_run_ctmr.py:1-14",
+        "10-skills/skills/vss-deploy-detection-tracking-2d/scripts/calibration_manager.py:3-16",
+        "10-skills/skills/vss-manage-alerts/scripts/alert-notify/incident_utils.py:1-14",
+        "10-skills/skills/vss-manage-alerts/scripts/alert-notify/notifier_base.py:1-14",
+        "10-skills/skills/vss-manage-alerts/scripts/alert-notify/open_claw_dashboard_notifier.py:1-14",
+        "10-skills/skills/vss-manage-alerts/scripts/alert-notify/server.py:1-14",
+        "10-skills/skills/vss-manage-alerts/scripts/alert-notify/slack_notifier.py:1-14"
+      ],
+      "classification": "FP",
+      "reason": "A 135-member cluster of the full Apache-2.0 licence header. Mandatory per file, and removing a copy is affirmatively wrong.",
+      "proposed_fix": "",
+      "shape": "SPDX / licence header \u2014 mandatory per-file boilerplate that must not be deduplicated",
+      "attributes": {
+        "members": 135,
+        "tag": "N9",
+        "strict_reading": "FP"
+      }
+    },
+    {
       "repo": "01-Raven",
       "path": "01-Raven/raven/cli/cron_commands.py",
       "line": 53,
@@ -945,46 +1116,8 @@
         "tag": "N10",
         "strict_reading": "TP"
       }
-    },
-    {
-      "repo": "09-PraisonAI",
-      "path": "09-PraisonAI/examples/python/general/memory_example.py",
-      "line": 22,
-      "population": "near",
-      "weakest_similarity": 0.9411764705882353,
-      "members": [
-        "09-PraisonAI/examples/python/general/memory_example.py:22-28",
-        "09-PraisonAI/src/praisonai-agents/tests/memory_example.py:22-28"
-      ],
-      "classification": "TP",
-      "reason": "The same example file exists twice, at `examples/python/general/` and at `src/praisonai-agents/tests/`, and the cluster is its commented-out database check, identical bar the class name in the next line. Same duplicated-example shape as E9/E19.",
-      "proposed_fix": "Keep one copy of the memory example (the packaged test) and delete the other, or drop the dead commented-out block from both.",
-      "shape": "",
-      "attributes": {
-        "tag": "N11",
-        "strict_reading": "TP",
-        "repinned": "ece8549"
-      }
-    },
-    {
-      "repo": "10-skills",
-      "path": "10-skills/skills/earth2studio-create-datasource/evals/targets/eval_4_target.py",
-      "line": 156,
-      "population": "exact",
-      "weakest_similarity": 1.0,
-      "members": [
-        "10-skills/skills/earth2studio-create-datasource/evals/targets/eval_4_target.py:156-170",
-        "10-skills/skills/earth2studio-create-datasource/references/implementation-guide.py:238-251"
-      ],
-      "classification": "FP",
-      "reason": "Two `fetch` docstrings whose Parameters/Returns entries differ; the only shared narrative is the earth2studio house summary `Async function to get data.`. One copy is an eval target (expected output), the other the skill's reference guide; each must stand alone, so no copy can be removed.",
-      "proposed_fix": "",
-      "shape": "templated summary line in a self-contained eval fixture and reference guide",
-      "attributes": {
-        "tag": "E31",
-        "strict_reading": "FP",
-        "repinned": "ece8549"
-      }
     }
-  ]
+  ],
+  "measured_at_commit": "53585f5a1825851cf0396a4ea260e8332e7f044e",
+  "measured_at_note": "measured on branch commit 53585f5a1825851cf0396a4ea260e8332e7f044e; that commit was squashed away by the merge of PR #30 and is unreachable from main. The runs this artifact describes are byte-identical under the merged detector, which is why detector_commit names the durable commit instead."
 }

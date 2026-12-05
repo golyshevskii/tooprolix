@@ -11,7 +11,6 @@ Run: make test
 
 from __future__ import annotations
 
-import dataclasses
 import json
 from pathlib import Path
 from typing import Any
@@ -314,62 +313,6 @@ class TestTheGateCanActuallyFail:
         assert "not a pass" in explanation
 
 
-class TestTheIntervalGateJudgesTheUpperBound:
-    """Amendment 4: a sample too small to rule out the threshold is not a pass."""
-
-    def _probe(self, tmp_path: Path, **fields: Any) -> classification.Profile:
-        payload = json.loads(PREREGISTRATION.read_text(encoding="utf-8"))
-        probe = json.loads(json.dumps(payload["profiles"]["dry_run"]))
-        probe.update(is_gate=True, **fields)
-        payload["profiles"]["probe"] = probe
-        path = tmp_path / "preregistration.json"
-        path.write_text(json.dumps(payload), encoding="utf-8")
-        return classification.load_preregistration(path).profile("probe")
-
-    def test_the_upper_bound_is_red_where_the_point_estimate_passes(self, tmp_path: Path) -> None:
-        """The dry run is 11/30 = 0.367 with a Wilson upper bound of 0.545."""
-        artifact = classification.load(ARTIFACT)
-
-        point, _ = classification.gate(artifact, self._probe(tmp_path, threshold=0.50))
-        upper, explanation = classification.gate(
-            artifact, self._probe(tmp_path, threshold=0.50, criterion="wilson_upper")
-        )
-
-        assert point
-        assert not upper
-        assert "RED" in explanation
-        assert "upper" in explanation
-
-    def test_an_upper_bound_under_the_threshold_passes(self, tmp_path: Path) -> None:
-        passed, explanation = classification.gate(
-            classification.load(ARTIFACT), self._probe(tmp_path, threshold=0.55, criterion="wilson_upper")
-        )
-
-        assert passed, explanation
-
-    def test_an_unknown_criterion_is_refused(self, tmp_path: Path) -> None:
-        with pytest.raises(classification.ClassificationError, match="criterion"):
-            self._probe(tmp_path, threshold=0.40, criterion="vibes")
-
-
-class TestPoolingAddsSamplesOfOneDetectorOnly:
-    """Two rounds are one sample only if one detector produced both."""
-
-    def test_a_round_pooled_with_itself_is_refused(self) -> None:
-        """Counting one sample twice narrows the interval with no new observation."""
-        artifact = classification.load(HOLDOUT)
-
-        with pytest.raises(classification.ClassificationError, match="twice"):
-            classification.pool(artifact, artifact)
-
-    def test_rounds_measured_on_different_detectors_are_refused(self, tmp_path: Path) -> None:
-        payload = _artifact_json()
-        payload["detector_commit"] = "0" * 40
-
-        with pytest.raises(classification.ClassificationError, match="detector"):
-            classification.pool(classification.load(ARTIFACT), classification.load(_write(tmp_path, payload)))
-
-
 class TestHoldoutAndCalibrationRunsMayNotShareADirectory:
     """`load_runs` globs the directory, so a stray run silently joins the population."""
 
@@ -509,15 +452,15 @@ class TestTheHoldoutPopulationIsPinned:
         ("run", "near", "exact"),
         [
             ("01-Raven", 4, 8),
-            ("02-Vision-Agents", 4, 27),
+            ("02-Vision-Agents", 3, 27),
             ("03-graphify", 3, 20),
             ("04-DeepTutor", 3, 6),
             ("05-nanobot", 0, 3),
             ("06-claude-scientific-writer", 1, 31),
-            ("07-klavis", 9, 77),
+            ("07-klavis", 9, 76),
             ("08-MemMachine", 6, 24),
-            ("09-PraisonAI", 53, 283),
-            ("10-skills", 6, 15),
+            ("09-PraisonAI", 53, 288),
+            ("10-skills", 5, 16),
         ],
     )
     def test_each_run_emits_the_population_the_gate_was_drawn_from(self, run: str, near: int, exact: int) -> None:
@@ -527,10 +470,10 @@ class TestTheHoldoutPopulationIsPinned:
 
         assert (sum(1 for s in similarities if s < 1.0), sum(1 for s in similarities if s >= 1.0)) == (near, exact)
 
-    def test_the_ten_runs_total_five_hundred_and_eighty_three_clusters(self) -> None:
+    def test_the_ten_runs_total_five_hundred_and_eighty_six_clusters(self) -> None:
         pools = sample_clusters.load_runs(HOLDOUT_RUNS, "all")
 
-        assert sum(len(pool) for pool in pools.values()) == 583
+        assert sum(len(pool) for pool in pools.values()) == 586
         assert len(pools) == 10
 
 
@@ -597,74 +540,3 @@ class TestTheRunDocumentIsValidatedNotJustOneOfItsKeys:
 
         with pytest.raises(sample_clusters.MalformedRun, match="expected list"):
             sample_clusters.load_runs(runs, "all")
-
-
-HOLDOUT2 = CORPUS / "holdout2_classification.json"
-HOLDOUT2_RUNS = CORPUS / "holdout2_runs"
-
-
-class TestTheRoundTwoGateResultIsPinned:
-    """Every number `corpus/annotations.md` §10 publishes."""
-
-    def test_the_profile_is_frozen_as_an_upper_bound_gate_pooled_with_round_one(self) -> None:
-        profile = classification.load_preregistration(PREREGISTRATION).profile("holdout2")
-
-        assert (profile.is_gate, profile.threshold, profile.criterion) == (True, 0.40, "wilson_upper")
-        assert profile.pool_with is not None
-        assert (profile.pool_with.profile, profile.pool_with.runs.name) == ("holdout", "holdout_runs")
-
-    def test_round_two_verifies_against_its_pre_registered_runs(self) -> None:
-        profile = classification.load_preregistration(PREREGISTRATION).profile("holdout2")
-
-        classification.verify(classification.load(HOLDOUT2), HOLDOUT2_RUNS, profile)
-
-    @pytest.mark.parametrize(("population", "false_positives", "total"), [("exact", 13, 30), ("near", 5, 10)])
-    def test_the_round_two_rates(self, population: str, false_positives: int, total: int) -> None:
-        artifact = classification.load(HOLDOUT2)
-
-        assert (artifact.false_positive_count(population), artifact.denominator(population)) == (false_positives, total)
-
-    def test_the_pooled_gate_is_red_on_its_upper_bound(self) -> None:
-        pooled = classification.pool(classification.load(HOLDOUT2), classification.load(HOLDOUT))
-        profile = classification.load_preregistration(PREREGISTRATION).profile("holdout2")
-
-        passed, explanation = classification.gate(pooled, profile)
-
-        assert (pooled.false_positive_count("all"), pooled.denominator("all")) == (29, 80)
-        assert not passed
-        assert "upper bound 0.472" in explanation
-
-    def test_it_is_red_even_on_the_codex_reading_of_every_record(self) -> None:
-        """The disagreements the owner settled cannot be what turned the gate red."""
-        round_two = classification.load(HOLDOUT2)
-        codex = dataclasses.replace(
-            round_two,
-            records=tuple(
-                dataclasses.replace(record, classification=record.attributes["codex_reading"])
-                for record in round_two.records
-            ),
-        )
-        pooled = classification.pool(codex, classification.load(HOLDOUT))
-
-        passed, explanation = classification.gate(
-            pooled, classification.load_preregistration(PREREGISTRATION).profile("holdout2")
-        )
-
-        assert (pooled.false_positive_count("all"), pooled.denominator("all")) == (25, 80)
-        assert not passed, explanation
-
-    def test_the_command_line_exits_one_on_the_red_pooled_gate(self, capsys: pytest.CaptureFixture[str]) -> None:
-        code = classification.main(["--artifact", str(HOLDOUT2), "--runs", str(HOLDOUT2_RUNS), "--profile", "holdout2"])
-
-        out = capsys.readouterr().out
-        assert code == 1
-        assert "29 FP / 80 clusters" in out
-        assert "upper bound 0.472" in out
-
-    @pytest.mark.parametrize("name", ["holdout", "holdout2"])
-    def test_no_pinned_run_skipped_more_than_one_file_in_a_hundred(self, name: str) -> None:
-        """Amendments 3 and 4: a run that lost more than 1% of its files is not a measurement."""
-        runs = classification.load_preregistration(PREREGISTRATION).profile(name).runs
-
-        assert runs
-        assert all(run.skipped * 100 <= run.files_walked for run in runs.values())

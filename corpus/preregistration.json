@@ -83,7 +83,7 @@
       ],
       "runs": {
         "01-Raven": {
-          "sha256": "657d1ed6484f1b6e81f68962910e6a26cbd347ec15d8159b4c2226de200cf94e",
+          "sha256": "d9eafebfbe8382e9a0f7ff45a2d963bd8788f402c7b731e01f683c53bd142d9a",
           "schema_version": "2",
           "complete": true,
           "skipped": 0,
@@ -91,7 +91,7 @@
           "files_walked": 855
         },
         "02-Vision-Agents": {
-          "sha256": "4caa3ed951e109e4697ffd7338faeabd6994b044618dfa9ad30ac7c43f28e756",
+          "sha256": "a9296b289090acc74d55bc0a900b3673bafda8c5ffbd6f7f15ded3357e5206c3",
           "schema_version": "2",
           "complete": true,
           "skipped": 0,
@@ -99,7 +99,7 @@
           "files_walked": 537
         },
         "03-graphify": {
-          "sha256": "b04292a43a4aee8ec96c11ae80133a8a1ee31f0c6070150085eb7d72a9ae7b54",
+          "sha256": "35018b62c4a200a63f70b353eb0408a0d16d4f37404474b468bc0a6b4188b2bf",
           "schema_version": "2",
           "complete": true,
           "skipped": 0,
@@ -131,7 +131,7 @@
           "files_walked": 184
         },
         "07-klavis": {
-          "sha256": "df9a58607ae041f618ddf012f4ac6814acfc51a9543d90a7dd6fc4b9a88c5ebf",
+          "sha256": "5fcd6d6f0896c9a9c57bb34892658fbf31973fabd0f10eec36c7f25963b3f252",
           "schema_version": "2",
           "complete": true,
           "skipped": 0,
@@ -139,7 +139,7 @@
           "files_walked": 633
         },
         "08-MemMachine": {
-          "sha256": "d848c545255a6e60d06edbb4395fb2710d4f40f1c70a4efeeb4af1d95462be30",
+          "sha256": "0558b62e7b2fb8816bb4f0e9246a4addcd3940d3a77fc1ef265dd15c66ad196b",
           "schema_version": "2",
           "complete": true,
           "skipped": 0,
@@ -147,7 +147,7 @@
           "files_walked": 475
         },
         "09-PraisonAI": {
-          "sha256": "ac3f2cfc3345d834818e3f58c8dabaf7bf0198f9e53ac7b423b29350ea8a0be8",
+          "sha256": "c6179d101e7012b1bdd7871c1b82d9ef35c2214e963f845d46b7cebce1984a4d",
           "schema_version": "2",
           "complete": false,
           "skipped": 5,
@@ -155,7 +155,7 @@
           "files_walked": 4255
         },
         "10-skills": {
-          "sha256": "b237cff11bd878ee26f8a038547f6dbb9caa8a3628ae1d8749a910f65abd203e",
+          "sha256": "6e43319bca285d29c556ec5264edc84b3967720e6725eaa2e247d7b1ee68738e",
           "schema_version": "2",
           "complete": true,
           "skipped": 0,
@@ -166,115 +166,6 @@
       "is_gate": true,
       "threshold_reading": "main",
       "repositories": 10
-    },
-    "holdout2": {
-      "purpose": "the gate after amendment 4; pool entries 11-20, pooled with the re-pinned round 1. Written 2026-12-05 before any of the ten was scanned",
-      "threshold": 0.4,
-      "criterion": "wilson_upper",
-      "pool_with": {
-        "profile": "holdout",
-        "artifact": "holdout_classification.json",
-        "runs": "holdout_runs"
-      },
-      "draws": [
-        {
-          "population": "exact",
-          "per_repo": 40,
-          "limit": 30,
-          "minimum": 0
-        },
-        {
-          "population": "near",
-          "per_repo": 40,
-          "limit": 10,
-          "minimum": 0
-        }
-      ],
-      "is_gate": true,
-      "threshold_reading": "main",
-      "repositories": 10,
-      "runs": {
-        "11-hermes-agent": {
-          "sha256": "6e7403b4d20a06aeb9629639ce8b1d330165f4d78903583b5472f99f7989fac0",
-          "schema_version": "2",
-          "complete": true,
-          "skipped": 0,
-          "excluded": 0,
-          "files_walked": 3658
-        },
-        "12-knowhere": {
-          "sha256": "cc88d7c7da2bee6579cd87553673e6de862f9da58cf5f2b8dc1215f3e00d4ae3",
-          "schema_version": "2",
-          "complete": true,
-          "skipped": 0,
-          "excluded": 0,
-          "files_walked": 624
-        },
-        "13-N.E.K.O": {
-          "sha256": "ca9555812f6cc000d6c0781cdafd058ec879118e1a3f20b026ba3e4e2b6faf4e",
-          "schema_version": "2",
-          "complete": true,
-          "skipped": 0,
-          "excluded": 0,
-          "files_walked": 2526
-        },
-        "14-solace-agent-mesh": {
-          "sha256": "e069fa29aa74770332ac6ada1d5397c05b32eb0accf6dfb195b729c489883129",
-          "schema_version": "2",
-          "complete": true,
-          "skipped": 0,
-          "excluded": 0,
-          "files_walked": 973
-        },
-        "15-ag-ui": {
-          "sha256": "f05018c664834901b55cde4afd519339c2b92fc2e546baf61277d287d805cde9",
-          "schema_version": "2",
-          "complete": true,
-          "skipped": 0,
-          "excluded": 0,
-          "files_walked": 441
-        },
-        "16-ReMe": {
-          "sha256": "0522b4a9a799aaec7ea2238f6c52bcb584a5b565154a8953c75a73de2b5a90f2",
-          "schema_version": "2",
-          "complete": true,
-          "skipped": 0,
-          "excluded": 0,
-          "files_walked": 271
-        },
-        "17-agentUniverse": {
-          "sha256": "48c7419b8086046918dfd8164832af2fc39cbe9d8ed222fb9ab4c71d23cc239c",
-          "schema_version": "2",
-          "complete": false,
-          "skipped": 1,
-          "excluded": 0,
-          "files_walked": 1758
-        },
-        "18-agno": {
-          "sha256": "5f33385c243466a692b4758c274b3fd3b33153db5332a814f548aa0784dbcd69",
-          "schema_version": "2",
-          "complete": true,
-          "skipped": 0,
-          "excluded": 0,
-          "files_walked": 4295
-        },
-        "19-airweave": {
-          "sha256": "02146087542809187afd72730b3657719bd5771873a451e2702880d67dffbb55",
-          "schema_version": "2",
-          "complete": true,
-          "skipped": 0,
-          "excluded": 0,
-          "files_walked": 1522
-        },
-        "20-browser-use": {
-          "sha256": "bbe5a21f759a75c443f73290a0a6d8e76e62c270515c2f4c8563aa7b6ebbb8c6",
-          "schema_version": "2",
-          "complete": true,
-          "skipped": 0,
-          "excluded": 0,
-          "files_walked": 370
-        }
-      }
     }
   }
 }

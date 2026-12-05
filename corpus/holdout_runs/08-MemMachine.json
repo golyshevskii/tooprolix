@@ -485,16 +485,6 @@
       }
     },
     {
-      "code": "TPX001",
-      "path": "08-MemMachine/examples/simple_chatbot/llm.py",
-      "line": 369,
-      "end_line": 484,
-      "prose_kind": "comment",
-      "message": "08-MemMachine/examples/simple_chatbot/llm.py:369-484: TPX001 comment is 409 words long, over the 150-word limit — shorten it, or mark it with `# !TPX001` on the line above it",
-      "words": 409,
-      "max_volume": 150
-    },
-    {
       "code": "TPX003",
       "path": "08-MemMachine/integrations/aws_strands_agent_sdk/strands_tools.py",
       "line": 32,

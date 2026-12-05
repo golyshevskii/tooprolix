@@ -34,11 +34,6 @@ from typing import Any, Literal, get_args
 import sample_clusters
 from sample_clusters import POPULATIONS, Cluster, Population
 
-#: `point` compares the FP share itself; `wilson_upper` its 95% upper bound (amendment 4).
-Criterion = Literal["point", "wilson_upper"]
-
-CRITERIA: tuple[str, ...] = get_args(Criterion)
-
 #: No third class; see the module docstring.
 Classification = Literal["TP", "FP"]
 
@@ -94,15 +89,6 @@ class RunRequirements:
 
 
 @dataclass(frozen=True)
-class Pool:
-    """Another pre-registered round whose verified records join this one's before the gate."""
-
-    profile: str
-    artifact: Path
-    runs: Path
-
-
-@dataclass(frozen=True)
 class Profile:
     """
     One pre-registered measurement: its draws, its run expectations and its threshold.
@@ -120,8 +106,6 @@ class Profile:
     runs: Mapping[str, RunExpectation]
     repositories: int | None = None
     run_requirements: RunRequirements | None = None
-    criterion: Criterion = "point"
-    pool_with: Pool | None = None
 
 
 @dataclass(frozen=True)
@@ -349,9 +333,6 @@ def load_preregistration(path: Path) -> Preregistration:
         threshold = float(raw_threshold) if isinstance(raw_threshold, (int, float)) else None
         is_gate = bool(body.get("is_gate", False))
         _require(bool(body.get("draws")), f"{path}: profile {name!r} declares no draws")
-        criterion = body.get("criterion", "point")
-        _require(criterion in CRITERIA, f"{path}: profile {name!r} has criterion {criterion!r}, not one of {CRITERIA}")
-        raw_pool = body.get("pool_with")
         profiles[name] = Profile(
             name=name,
             purpose=str(body.get("purpose", "")),
@@ -367,16 +348,6 @@ def load_preregistration(path: Path) -> Preregistration:
                 for draw in body["draws"]
             ),
             repositories=None if body.get("repositories") is None else int(body["repositories"]),
-            criterion=criterion,
-            pool_with=(
-                Pool(
-                    profile=str(raw_pool["profile"]),
-                    artifact=path.parent / str(raw_pool["artifact"]),
-                    runs=path.parent / str(raw_pool["runs"]),
-                )
-                if raw_pool
-                else None
-            ),
             run_requirements=(
                 RunRequirements(
                     schema_version=str(body["run_requirements"]["schema_version"]),
@@ -607,36 +578,6 @@ def baseline_from(artifact: Artifact) -> tuple[str, ...]:
     return tuple(sorted(record.members[0] for record in artifact.records if record.classification == "FP"))
 
 
-def pool(first: Artifact, *others: Artifact) -> Artifact:
-    """
-    One sample out of several verified rounds, refused unless one build produced them all.
-
-    Runs from different detectors draw different populations, so their labels are not one sample.
-    """
-    for other in others:
-        _require(
-            (other.detector_commit, other.binary_sha256) == (first.detector_commit, first.binary_sha256),
-            f"cannot pool rounds measured on different detectors: {first.detector_commit} "
-            f"({first.binary_sha256[:12]}) and {other.detector_commit} ({other.binary_sha256[:12]})",
-        )
-    names = [run.name for artifact in (first, *others) for run in artifact.runs]
-    _require(
-        len(names) == len(set(names)),
-        f"a run is pooled twice ({sorted({n for n in names if names.count(n) > 1})}); one sample counted "
-        "twice narrows the interval with no new observation",
-    )
-    return Artifact(
-        detector_tag=first.detector_tag,
-        detector_commit=first.detector_commit,
-        detector_dirty=first.detector_dirty or any(other.detector_dirty for other in others),
-        binary_sha256=first.binary_sha256,
-        protocol=first.protocol,
-        blind=first.blind and all(other.blind for other in others),
-        runs=first.runs + tuple(run for other in others for run in other.runs),
-        records=first.records + tuple(record for other in others for record in other.records),
-    )
-
-
 def gate(artifact: Artifact, profile: Profile) -> tuple[bool, str]:
     """
     Return `(passed, explanation)` for the combined FP share against the pre-registered threshold.
@@ -651,18 +592,10 @@ def gate(artifact: Artifact, profile: Profile) -> tuple[bool, str]:
     rate = artifact.false_positive_rate("all")
     if rate is None:
         return False, f"no clusters were emitted, so the FP share is unavailable — RED against {profile.threshold:.3f}"
-    counts = f"({artifact.false_positive_count('all')} FP / {artifact.denominator('all')} clusters)"
-    if profile.criterion == "wilson_upper":
-        interval = artifact.wilson_interval("all")
-        upper = interval[1] if interval is not None else 1.0
-        verdict = "PASS" if upper <= profile.threshold else "RED"
-        return upper <= profile.threshold, (
-            f"{verdict}: 95% Wilson upper bound {upper:.3f} of FP share {rate:.3f} against the "
-            f"pre-registered threshold {profile.threshold:.3f} {counts}"
-        )
     verdict = "PASS" if rate <= profile.threshold else "RED"
     return rate <= profile.threshold, (
-        f"{verdict}: FP share {rate:.3f} against the pre-registered threshold {profile.threshold:.3f} {counts}"
+        f"{verdict}: FP share {rate:.3f} against the pre-registered threshold {profile.threshold:.3f} "
+        f"({artifact.false_positive_count('all')} FP / {artifact.denominator('all')} clusters)"
     )
 
 
@@ -682,12 +615,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         profile = preregistration.profile(args.profile)
         artifact = load(args.artifact)
         verify(artifact, args.runs, profile, binary=args.binary)
-        if profile.pool_with is not None:
-            spec = profile.pool_with
-            pooled = load(spec.artifact)
-            verify(pooled, spec.runs, preregistration.profile(spec.profile), binary=args.binary)
-            artifact = pool(artifact, pooled)
-            print(f"pooled with profile {spec.profile!r}: {spec.artifact.name} over {spec.runs.name}")
     except (ClassificationError, sample_clusters.MalformedRun, sample_clusters.MalformedFinding) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
