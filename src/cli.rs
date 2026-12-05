@@ -38,6 +38,7 @@ use crate::detect::volume::{Limits, volume};
 use crate::extract::{self, ProseBlock, is_python_source};
 use crate::finding::{Finding, Report, Skipped};
 use crate::rules::{self, Rule, Suppression, parse_marker};
+use crate::trees::{Place, Places};
 
 /// The `--help` text, and the only place the command grammar is written down.
 ///
@@ -158,6 +159,7 @@ Opt out of a rule for the whole project, in pyproject.toml:
   exclude = [\"tests/fixtures\", \"vendor\"]
   comment-max-volume = 150
   docstring-max-volume = 200
+  skip-self-contained-trees = false
 
   [tool.tooprolix.per-file-comment-max-volume]
   \"src/strict/\" = 0
@@ -165,6 +167,10 @@ Opt out of a rule for the whole project, in pyproject.toml:
   `per-file-comment-max-volume` and `per-file-docstring-max-volume` set the limit
   for the files a glob matches; globs read like `exclude` below. When globs
   overlap, the smallest limit wins. A limit of 0 bans that kind of prose.
+
+  Inside a git repository TPX003 skips files below `migrations` or `alembic`, and
+  clusters held only by example directories or by two or more `skills/<name>` or
+  `plugins/<name>` bundles. `skip-self-contained-trees = false` compares them too.
 
   The nearest pyproject.toml at or above each selected path is found, and every path
   must resolve to the same configuration source. No pyproject.toml means the shared
@@ -473,11 +479,12 @@ pub fn execute<I: IntoIterator<Item = OsString>>(arguments: I) -> Result<ExitSta
     }
 
     // One list for walk and read refusals, so exit code, document and stderr cannot disagree.
-    let (sources, mut skipped, mut warnings) = read(&files, &config);
+    let (sources, mut skipped, mut warnings, places) = read(&files, &config);
     skipped.extend(unwalkable);
     report_unknown_marker_codes(&sources, &config, &mut warnings);
     warn_sorted(warnings);
-    let findings = findings(sources, &config);
+    let mut findings = findings(sources, &config);
+    findings.retain(|finding| !places.self_contained(finding));
     let status = if skipped.is_empty() {
         if findings.is_empty() {
             ExitStatus::Success
@@ -954,25 +961,33 @@ fn reroot(typed: &Path, walked: &Path, path: PathBuf) -> PathBuf {
     }
 }
 
-/// Reads and extracts every file, returning what parsed and what did not.
+/// Reads and extracts every file, returning what parsed, what did not, and where each file sits.
 ///
 /// Infallible: every failure is a [`Skipped`] entry, and all of them are reported, not just the
 /// first.
-fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<String>) {
+fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<String>, Places) {
     let mut sources = Vec::new();
     let mut skipped = Vec::new();
     // Collected, not printed: the loop runs in walk order. [`warn_sorted`] orders them.
     let mut warnings = Vec::new();
     let mut attributes = Attributes::default();
+    let mut places = Places::default();
 
     for file in files {
         match extract::read_source(file).and_then(|text| {
             let mut blocks = extract::extract(file, &text)?;
-            if attributes.marked(file) {
+            let place = config
+                .skip_self_contained_trees
+                .then(|| attributes.repository(file))
+                .flatten()
+                .map(|(root, relative)| Place::of(&root, &relative))
+                .unwrap_or_default();
+            if attributes.marked(file) || place.migration {
                 for block in &mut blocks {
                     block.narrative.clear();
                 }
             }
+            places.insert(file, place);
             Ok(sources_of(
                 blocks,
                 &text,
@@ -989,7 +1004,7 @@ fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<S
         }
     }
 
-    (sources, skipped, warnings)
+    (sources, skipped, warnings, places)
 }
 
 /// Prints collected diagnostics to stderr, deduplicated and sorted by path.
@@ -1085,7 +1100,8 @@ fn report_unknown_marker_codes(sources: &[Source], config: &Config, warnings: &m
 
 /// Every finding for `sources`, ordered.
 ///
-/// Pure: no filesystem, no configuration discovery, no output, so ordering is testable.
+/// Pure: no filesystem, no configuration discovery, no output, so ordering is testable. The
+/// self-contained-tree rules read the repository, so [`execute`] applies them after this.
 ///
 /// Marked `TPX003` blocks are filtered before [`duplicates`], because a cluster's weakest edge
 /// depends on its membership. A rule in `ignore` is skipped entirely; a marker can only remove

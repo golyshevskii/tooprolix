@@ -128,8 +128,9 @@ pub struct ProseBlock {
     /// Differs from [`Self::normalized`] when the block has scaffolding (`Args:`, `:param:`,
     /// examples) or relational operators, which this form keeps: `reject when size > 0` here,
     /// `reject when size 0` there. Empty means nothing but scaffolding, a module header (a comment
-    /// that ends before the first statement after the module docstring), commented-out code, or a
-    /// file `.gitattributes` marks generated or vendored (cleared by [`crate::cli`]);
+    /// that ends before the first statement after the module docstring), commented-out code, a
+    /// file `.gitattributes` marks generated or vendored, or a migration (both cleared by
+    /// [`crate::cli`]);
     /// [`crate::detect::duplicate::duplicates`] skips such a block, volume still counts it.
     pub narrative: String,
 }

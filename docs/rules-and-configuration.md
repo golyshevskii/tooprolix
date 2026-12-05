@@ -55,6 +55,22 @@ git's precedence: the deeper file wins, then the last line naming the attribute.
 `-attr` and `!attr` do not mark, nor does a line git refuses, such as one ending in `# comment`;
 macros, a symlinked `.gitattributes`, `.git/info/attributes` and the global file are not read.
 
+Inside a git repository, `TPX003` also leaves alone the copies a self-contained tree keeps on
+purpose, read from the file's path below the repository root:
+
+- a file below a `migrations` or `alembic` directory takes no part, and its volume still counts: a
+  migration is a frozen snapshot;
+- a cluster whose every member sits below an example directory is not reported: each example is
+  written to be read alone. The names, in any case: `examples`, `example`, `samples`, `sample`,
+  `cookbook`, `cookbooks`, `demo`, `demos`, `tutorial`, `tutorials`, `notebooks`, `recipes`,
+  `quickstart`, `quickstarts`;
+- a cluster whose every member sits in a `skills/<name>` or `plugins/<name>` bundle, in at least two
+  bundles, is not reported: each bundle ships alone. The outermost such directory names the bundle,
+  so copies inside one bundle are still reported.
+
+A cluster with a member outside these trees is reported whole. Outside a repository nothing is a
+tree. `skip-self-contained-trees = false` turns all three off.
+
 `TPX003` does not compare the whole block. It compares the **narrative** — the block with its
 API-reference scaffolding discarded first — because a finding says *"this explanation is written
 twice, delete or merge one copy"*, and for a parameter table that advice cannot be taken. `help(post)`
@@ -170,6 +186,7 @@ ignore = ["TPX003"]
 exclude = ["tests/fixtures", "vendor", "*_pb2.py"]
 comment-max-volume = 150
 docstring-max-volume = 200
+skip-self-contained-trees = false
 
 [tool.tooprolix.per-file-comment-max-volume]
 "src/strict/" = 0
@@ -186,6 +203,9 @@ read exactly like `exclude` entries (see the path shapes below), and a directory
 everything under it. When several globs match one file, the **smallest** limit applies, so table
 order never decides and a broader glob cannot lift a ban. An opt-out marker silences a banned block
 like any other finding.
+
+`skip-self-contained-trees` defaults to `true`; `false` makes `TPX003` compare migrations, examples
+and bundles like any other code (see *What `TPX003` compares*).
 
 The defaults were chosen by the price of false positives; true positives were never labelled.
 Ceiling, findings on a hand-audited repository:
