@@ -82,8 +82,11 @@ repositories that took no part in calibration: 29 of 80 sampled `TPX003` cluster
 upper bound of 0.472. That fails the pre-registered gate (upper bound at most 0.40); most false
 positives are per-file boilerplate and self-contained examples
 ([`corpus/annotations.md`](corpus/annotations.md) §10). Module headers, 9 of those 29, are no longer
-compared (§11); whether that closes the gate needs a fresh held-out round. Critical guards are mutation-proved: a test that stays green when its
-guarantee is broken is deleted, not kept for the count.
+compared (§11). A fresh round on twenty more held-out repositories, scanned with that change, still
+fails: 29 to 37 of 80 clusters depending on the annotator, upper bound 0.47 to 0.57. What remains is
+self-contained examples and bundles, generated code and templated summaries, none of which the
+text separates. Critical guards are mutation-proved: a test that stays green when its guarantee is
+broken is deleted, not kept for the count.
 
 ## Why tooprolix
 
