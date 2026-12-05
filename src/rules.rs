@@ -287,8 +287,7 @@ pub fn is_near_miss(line: &str) -> bool {
     }
 
     // A code named outside a directive: `# TPX002`, `#!TPX002`, a 0.1.0 marker. `get`, not a
-    // slice: the byte after a match may not be a char boundary. A word character before the
-    // match makes it part of another word: `httpx2` names no code.
+    // slice: the byte after a match may not be a char boundary.
     let lowered = body.to_ascii_lowercase();
     let bytes = lowered.as_bytes();
     let names_a_code = lowered.match_indices("tpx").any(|(at, _)| {
