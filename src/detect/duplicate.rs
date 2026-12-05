@@ -14,7 +14,8 @@
 //! that floor and still have no narrative to compare.
 //!
 //! Identical narratives are connected arithmetically (`exact_groups`); the rest are paired through
-//! an inverted shingle index (`for_each_candidate_pair`) and scored with `jaccard`. Both feed one
+//! an inverted index of each block's rarest shingles (`for_each_candidate_pair`) and scored with
+//! `jaccard`. Both feed one
 //! union-find, so an exact group and its near duplicate are one cluster.
 
 use std::cmp::Ordering;
@@ -436,24 +437,55 @@ fn exact_groups(blocks: &[&ProseBlock], components: &mut Components) -> Vec<Opti
     group_of
 }
 
-/// Calls `visit` once per pair of blocks sharing at least one shingle, via an inverted index.
+/// How many of a set's rarest shingles to index so that no pair at or above
+/// [`SIMILARITY_THRESHOLD`] is missed.
 ///
-/// Pairs are streamed, not collected: a `HashSet` of pairs is quadratic memory. The comparison
-/// count is unchanged on purpose; visiting fewer pairs is a recall decision for the user, not an
-/// optimisation.
+/// `J >= t` implies an overlap of at least `ceil(t * len)` on each side, and two sets with that
+/// overlap share a shingle within these prefixes when both are ordered the same way (the prefix
+/// filter of all-pairs similarity joins).
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "set sizes are far below 2^53, and the product with 0.75 is exact"
+)]
+fn prefix_len(len: usize) -> usize {
+    len + 1 - (SIMILARITY_THRESHOLD * len as f64).ceil() as usize
+}
+
+/// Calls `visit` once per pair of blocks that could reach [`SIMILARITY_THRESHOLD`].
 ///
-/// No `minhash`/LSH and no document-frequency cap: the exact index is already cheap on real input,
-/// and a cap drops the most-duplicated blocks first while changing no measured finding.
+/// Exact: the pairs skipped provably score below the threshold. Indexing every shingle visited
+/// every pair sharing a common phrase, which grew quadratically on real input. Pairs are
+/// streamed, not collected: a `HashSet` of pairs is quadratic memory.
 fn for_each_candidate_pair(
     sets: &[Vec<Shingle<'_>>],
     group_of: &[Option<usize>],
     mut visit: impl FnMut(usize, usize),
 ) {
-    // Sum of set sizes bounds the distinct keys; avoids rehashing a large index.
-    let mut index: HashMap<Shingle<'_>, Vec<usize>> =
-        HashMap::with_capacity(sets.iter().map(Vec::len).sum());
-    for (position, set) in sets.iter().enumerate() {
-        for &gram in set {
+    let mut frequency: HashMap<Shingle<'_>, usize> = HashMap::new();
+    for &gram in sets.iter().flatten() {
+        *frequency.entry(gram).or_default() += 1;
+    }
+    // The gram breaks frequency ties, so the order is total and input-independent.
+    let prefixes: Vec<Vec<Shingle<'_>>> = sets
+        .iter()
+        .map(|set| {
+            // One lookup per gram, not one per sort comparison; collected from a slice so the
+            // prefix does not keep the full set's capacity.
+            let mut ranked: Vec<(usize, Shingle<'_>)> =
+                set.iter().map(|&gram| (frequency[&gram], gram)).collect();
+            ranked.sort_unstable();
+            ranked.truncate(prefix_len(set.len()));
+            ranked.iter().map(|&(_, gram)| gram).collect()
+        })
+        .collect();
+    // Vocabulary-sized: free it before the index grows.
+    drop(frequency);
+
+    let mut index: HashMap<Shingle<'_>, Vec<usize>> = HashMap::new();
+    for (position, prefix) in prefixes.iter().enumerate() {
+        for &gram in prefix {
             index.entry(gram).or_default().push(position);
         }
     }
@@ -464,7 +496,7 @@ fn for_each_candidate_pair(
     let mut partners: Vec<usize> = Vec::new();
     for left in 0..sets.len() {
         partners.clear();
-        for gram in &sets[left] {
+        for gram in &prefixes[left] {
             // The key is one of `left`'s own grams, so the bucket exists and contains `left`.
             let bucket = &index[gram];
             // Buckets are filled in ascending position order, so the tail after `left` holds
@@ -837,7 +869,10 @@ preserve_existing_api_key: bool = False
             "shared words are not a duplicate; got {:?}",
             report.clusters
         );
-        assert_eq!(report.comparisons, 1, "the pair must have been scored");
+        assert_eq!(
+            report.comparisons, 0,
+            "one shared phrase cannot reach the threshold, so the prefix filter never scores it"
+        );
     }
 
     /// `requests/src/requests/api.py:123-166` verbatim: the docstrings share only a reST field
@@ -1636,9 +1671,145 @@ preserve_existing_api_key: bool = False
         assert_eq!(
             report.comparisons,
             files * (files - 1) / 2,
-            "the pairwise comparisons are NOT what this task removes; if this number moved, \
-             candidate generation changed and that belongs to another task"
+            "every pair here is an edge, so the candidate filter must keep all of them; fewer \
+             means it dropped pairs at or above the threshold"
         );
+    }
+
+    /// A licence header that differs in its year and module number: 21 shingles each, 3 unique to
+    /// the module, 3 shared by one year, 15 by all. Only same-year pairs can reach the threshold
+    /// (18/24 = 0.75 against 15/27 = 0.556).
+    #[test]
+    fn a_shared_boilerplate_phrase_does_not_make_every_pair_a_candidate() {
+        let (years, per_year) = (6, 20);
+        let mut blocks = Vec::new();
+        for year in 0..years {
+            for file in 0..per_year {
+                let module = year * per_year + file;
+                blocks.push(block(
+                    &format!("pkg/m{module}.py"),
+                    1,
+                    2,
+                    ProseKind::Comment,
+                    &format!(
+                        "example corp inc copyright y{year} and contributors all rights reserved \
+                         licensed under the apache license version two module number \
+                         m{module} of the package"
+                    ),
+                ));
+            }
+        }
+
+        let report = duplicates(&blocks);
+
+        assert_eq!(report.clusters.len(), years, "one finding per year");
+        assert!(
+            report
+                .clusters
+                .iter()
+                .all(|cluster| cluster.members.len() == per_year),
+            "every year is whole: {:?}",
+            report.clusters
+        );
+        assert_eq!(
+            report.comparisons,
+            years * per_year * (per_year - 1) / 2,
+            "only same-year pairs can reach the threshold; cross-year pairs must not be scored"
+        );
+    }
+
+    #[test]
+    fn the_candidate_filter_finds_exactly_what_scoring_every_pair_finds() {
+        for seed in 1..=8_u64 {
+            let blocks = near_threshold_corpus(seed, 300);
+
+            let filtered = duplicates(&blocks).clusters;
+
+            let reference = every_pair(&blocks);
+            assert!(
+                reference.len() >= 20,
+                "seed {seed}: too few clusters to prove anything: {}",
+                reference.len()
+            );
+            assert!(
+                reference.iter().any(|cluster| cluster.weakest_score < 0.8),
+                "seed {seed}: no cluster near the threshold, so the boundary is untested"
+            );
+            assert_eq!(filtered, reference, "seed {seed}");
+        }
+    }
+
+    fn every_pair(blocks: &[ProseBlock]) -> Vec<super::Cluster<'_>> {
+        let candidates: Vec<&ProseBlock> = blocks
+            .iter()
+            .filter(|block| block.is_large_enough())
+            .collect();
+        let sets: Vec<Vec<Shingle<'_>>> = candidates
+            .iter()
+            .map(|block| shingles(&block.narrative))
+            .collect();
+        let mut components = Components::new(candidates.len());
+        let group_of = exact_groups(&candidates, &mut components);
+        for left in 0..sets.len() {
+            for right in left + 1..sets.len() {
+                if group_of[left].is_some() && group_of[left] == group_of[right] {
+                    continue;
+                }
+                let score = jaccard(&sets[left], &sets[right]);
+                if score >= SIMILARITY_THRESHOLD {
+                    components.connect(left, right, score, &candidates);
+                }
+            }
+        }
+        components.into_clusters(&candidates)
+    }
+
+    /// `n` blocks over a 40-word vocabulary: random bases and mutated copies of varying length,
+    /// so many pairs land on either side of the threshold. Exact copies exercise the exact path.
+    fn near_threshold_corpus(seed: u64, n: usize) -> Vec<ProseBlock> {
+        let mut state = seed;
+        let mut next = |bound: u64| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            usize::try_from((state >> 33) % bound).expect("the bound fits in usize")
+        };
+        let mut texts: Vec<Vec<usize>> = Vec::with_capacity(n);
+        for _ in 0..n {
+            let words = if texts.is_empty() || next(4) == 0 {
+                (0..8 + next(25)).map(|_| next(40)).collect()
+            } else {
+                let mut words = texts[next(texts.len() as u64)].clone();
+                for _ in 0..next(4) {
+                    match next(3) {
+                        0 => words.push(next(40)),
+                        1 if words.len() > 8 => {
+                            words.remove(next(words.len() as u64));
+                        }
+                        _ => {
+                            let at = next(words.len() as u64);
+                            words[at] = next(40);
+                        }
+                    }
+                }
+                words
+            };
+            texts.push(words);
+        }
+        texts
+            .iter()
+            .enumerate()
+            .map(|(position, words)| {
+                let text: Vec<String> = words.iter().map(|word| format!("v{word}")).collect();
+                block(
+                    &format!("pkg/m{}.py", position % 23),
+                    position * 3 + 1,
+                    position * 3 + 2,
+                    ProseKind::Comment,
+                    &text.join(" "),
+                )
+            })
+            .collect()
     }
 
     /// The rendered size is asserted too: one finding is worthless if its line is quadratic.

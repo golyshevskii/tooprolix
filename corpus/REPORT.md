@@ -591,8 +591,9 @@ repository in the corpus, at three times the AC's size, finishes in about a thir
 
 The near-path quadratic risk recorded against this AC did not materialise on real prose: the corpus
 has no license-header-style population. It remains real for synthetic input — 2 000 files sharing a
-one-token-different header measured 3.05 s — and the lever there is candidate generation, not the
-0.75 threshold and not the block size, both of which are measured.
+one-token-different header measured 3.05 s. Every pair there is a real edge, so the prefix filter in
+`src/detect/duplicate.rs` removes none: the cost is the weakest link taken over all edges, not
+candidate generation, the 0.75 threshold or the block size.
 
 ## 7.7 Which unit of volume is more precise (issue AC1b)
 

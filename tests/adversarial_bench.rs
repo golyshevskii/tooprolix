@@ -186,8 +186,8 @@ fn all_pairs(n: usize) -> usize {
     n * (n - 1) / 2
 }
 
-/// The premise of the timing: the index removes no pair here. Red after a candidate-generation
-/// change means a recall decision, which belongs to the user. Guards only the "fewer pairs"
+/// The premise of the timing: every pair here scores above the threshold, so the candidate filter
+/// may remove none. Red means the filter dropped a real edge. Guards only the "fewer pairs"
 /// direction; `bench_smoke_comparisons_grow_no_faster_than_the_corpus` guards the other.
 #[test]
 fn the_generated_headers_are_adversarial_by_construction() {
@@ -221,9 +221,8 @@ fn the_generated_headers_are_adversarial_by_construction() {
     assert_eq!(
         report.comparisons,
         all_pairs(FILES),
-        "the shared header must put every block in every bucket, so the candidate set is the \
-         complete pair set; anything less means this fixture no longer measures the case the \
-         budget exists to defend"
+        "every pair of these headers is an edge, so the candidate set is the complete pair set; \
+         anything less means this fixture no longer measures the case the budget exists to defend"
     );
 
     assert_eq!(
