@@ -1,4 +1,4 @@
-//! `[tool.tooprolix]` in `pyproject.toml`: six keys, and every way of getting them wrong.
+//! `[tool.tooprolix]` in `pyproject.toml`: seven keys, and every way of getting them wrong.
 //!
 //! Keys: `docs/rules-and-configuration.md`. No file, or no `[tool.tooprolix]`, means
 //! [`Limits::default`]. The file is the nearest `pyproject.toml` at or above the canonicalised
@@ -40,13 +40,14 @@ pub const CONFIG_FILE: &str = "pyproject.toml";
 const TABLE_PATH: [&str; 2] = ["tool", "tooprolix"];
 
 /// Every key `[tool.tooprolix]` understands; it gates the `match` in [`from_document`].
-const KNOWN_KEYS: [&str; 6] = [
+const KNOWN_KEYS: [&str; 7] = [
     "ignore",
     "exclude",
     "comment-max-volume",
     "docstring-max-volume",
     "per-file-comment-max-volume",
     "per-file-docstring-max-volume",
+    "skip-self-contained-trees",
 ];
 
 /// Everything `[tool.tooprolix]` can say.
@@ -64,6 +65,9 @@ pub struct Config {
     pub source: Option<PathBuf>,
     /// `per-file-*-max-volume` entries in file order; read by [`Config::limits_for`].
     pub per_file_limits: Vec<PerFileLimit>,
+    /// Whether `TPX003` leaves migrations, and copies that only examples or separate bundles
+    /// hold, alone (`crate::trees`).
+    pub skip_self_contained_trees: bool,
 }
 
 /// One `"glob" = words` entry of a `per-file-*-max-volume` table.
@@ -80,7 +84,7 @@ pub struct PerFileLimit {
 }
 
 impl Default for Config {
-    /// The corpus-measured limits, nothing ignored, nothing excluded, no file.
+    /// The corpus-measured limits, nothing ignored, nothing excluded, no file, trees skipped.
     fn default() -> Self {
         Self {
             limits: Limits::default(),
@@ -88,6 +92,7 @@ impl Default for Config {
             exclude: Vec::new(),
             source: None,
             per_file_limits: Vec::new(),
+            skip_self_contained_trees: true,
         }
     }
 }
@@ -360,6 +365,14 @@ fn from_document(document: &toml::Table, path: PathBuf) -> Result<Prepared, Erro
             "per-file-docstring-max-volume" => {
                 let entries = read_per_file(value, key, ProseKind::Docstring, &path)?;
                 config.per_file_limits.extend(entries);
+            }
+            "skip-self-contained-trees" => {
+                config.skip_self_contained_trees =
+                    value.as_bool().ok_or_else(|| Error::BadValue {
+                        path: path.clone(),
+                        key: key.clone(),
+                        problem: format!("expected true or false, found {}", value.type_str()),
+                    })?;
             }
             _ => {
                 return Err(Error::UnknownKey {
@@ -730,6 +743,7 @@ mod tests {
                 DEFAULT_DOCSTRING_MAX_VOLUME
             );
             assert!(config.ignore.is_empty());
+            assert!(config.skip_self_contained_trees);
             assert_eq!(config.source, None, "no table means no configuration file");
         }
     }
@@ -768,9 +782,12 @@ mod tests {
             "[tool.tooprolix]\n\
              ignore = [\"TPX003\"]\n\
              comment-max-volume = 40\n\
-             docstring-max-volume = 90\n",
+             docstring-max-volume = 90\n\
+             skip-self-contained-trees = false\n",
         )
         .expect("the fixture is a valid configuration");
+
+        assert!(!config.skip_self_contained_trees);
 
         assert_eq!(config.limits.comment_max_volume, 40);
         assert_eq!(config.limits.docstring_max_volume, 90);
@@ -813,6 +830,7 @@ mod tests {
                 "per-file-comment-max-volume" | "per-file-docstring-max-volume" => {
                     "{ \"vendor\" = 0 }"
                 }
+                "skip-self-contained-trees" => "false",
                 _ => "10",
             };
 
@@ -1007,6 +1025,11 @@ mod tests {
                 "[tool.tooprolix]\nignore = \"TPX001\"\n",
                 "string",
                 "a bare string ignore",
+            ),
+            (
+                "[tool.tooprolix]\nskip-self-contained-trees = \"no\"\n",
+                "found string",
+                "a quoted switch",
             ),
             (
                 "[tool.tooprolix]\nignore = [1]\n",

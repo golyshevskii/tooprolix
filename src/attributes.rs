@@ -5,7 +5,7 @@
 //! `attr` and `attr=<anything but false>` mark; `-attr`, `attr=false` and `!attr` do not. Not read:
 //! macros, negative patterns and a symlinked `.gitattributes`, which git ignores, and
 //! `.git/info/attributes` and the global file, which GitHub never sees. A symlinked source takes
-//! its target's attributes.
+//! its target's attributes. [`Attributes::repository`] places a file below the same root.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -18,6 +18,7 @@ pub(crate) struct Attributes {
     canonical: HashMap<PathBuf, Option<PathBuf>>,
     /// Deepest `.gitattributes` first.
     chains: HashMap<PathBuf, Rc<[Rc<Marks>]>>,
+    roots: HashMap<PathBuf, Option<Rc<Path>>>,
 }
 
 /// The marks of one `.gitattributes`, one matcher per attribute: an unmarking line is a whitelist
@@ -47,6 +48,14 @@ impl Attributes {
         decided(|marks| &marks.generated) || decided(|marks| &marks.vendored)
     }
 
+    /// The root of the repository holding `file` and its path below it, or `None` outside one.
+    pub(crate) fn repository(&mut self, file: &Path) -> Option<(Rc<Path>, PathBuf)> {
+        let path = self.resolve(file)?;
+        let root = self.root(path.parent()?)?;
+        let relative = path.strip_prefix(&root).ok()?.to_path_buf();
+        Some((root, relative))
+    }
+
     /// A symlink answers for its target, so the spelling of a file the walk kept cannot matter.
     fn resolve(&mut self, file: &Path) -> Option<PathBuf> {
         if file.is_symlink() {
@@ -60,6 +69,20 @@ impl Attributes {
             .or_insert_with(|| std::fs::canonicalize(parent.join(".")).ok())
             .as_ref()?;
         Some(directory.join(name))
+    }
+
+    /// The nearest directory at or above canonical `directory` that holds `.git`.
+    fn root(&mut self, directory: &Path) -> Option<Rc<Path>> {
+        if let Some(root) = self.roots.get(directory) {
+            return root.clone();
+        }
+        let root = if directory.join(".git").exists() {
+            Some(Rc::from(directory))
+        } else {
+            directory.parent().and_then(|parent| self.root(parent))
+        };
+        self.roots.insert(directory.to_path_buf(), root.clone());
+        root
     }
 
     /// The marks that apply in canonical `directory`, deepest first.
@@ -432,6 +455,40 @@ mod tests {
 
         let all = ["real/y.py", "linked/x.py", "src/alias.py", "src/follows.py"];
         assert_eq!(tree.marked(&all), ["real/y.py", "src/follows.py"]);
+    }
+
+    #[test]
+    fn a_file_is_placed_below_its_repository_root_and_nowhere_outside_one() {
+        let tree = Tree::new(
+            "relative",
+            &[
+                ("repo/.git/HEAD", "ref: refs/heads/main\n"),
+                ("repo/app/migrations/0001.py", ""),
+                ("worktree/.git", "gitdir: /elsewhere\n"),
+                ("worktree/examples/a.py", ""),
+                ("plain/examples/b.py", ""),
+            ],
+        );
+        let mut attributes = Attributes::default();
+        let mut relative = |path: &str| {
+            attributes
+                .repository(&tree.0.join(path))
+                .map(|(root, relative)| (root.to_path_buf(), relative))
+        };
+
+        assert_eq!(
+            relative("repo/app/migrations/0001.py").map(|(root, _)| root),
+            Some(tree.0.join("repo"))
+        );
+        assert_eq!(
+            relative("repo/app/./migrations/0001.py").map(|(_, relative)| relative),
+            Some(PathBuf::from("app/migrations/0001.py"))
+        );
+        assert_eq!(
+            relative("worktree/examples/a.py").map(|(_, relative)| relative),
+            Some(PathBuf::from("examples/a.py"))
+        );
+        assert_eq!(relative("plain/examples/b.py"), None);
     }
 
     #[test]

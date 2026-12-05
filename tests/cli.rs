@@ -2356,6 +2356,109 @@ fn a_generated_or_vendored_file_is_not_compared_but_its_volume_counts() {
     );
 }
 
+/// The repository root sits above the walk root, as for `tooprolix check src`.
+#[test]
+fn copies_kept_on_purpose_by_self_contained_trees_are_not_reported() {
+    let rationale = |sentence: &str| format!("x = 1\n# {sentence}\n# {sentence}\n");
+    let migration =
+        rationale("Postgres rewrites the whole table when this column gains a default.");
+    let example = rationale("Every example opens its own client so it can be copied alone.");
+    let shared = rationale("Tokens expire after an hour, so the cache refreshes them early.");
+    let bundle = rationale("Each skill ships alone and carries its own copy of the parser.");
+    let plugin = rationale("Plugins load lazily because importing the office stack takes seconds.");
+    let scratch = Scratch::new("self-contained-trees");
+    scratch.write(
+        "pkg/app/migrations/0001_initial.py",
+        &format!("{migration}y = 2\n{}", long_comment("initial schema")),
+    );
+    scratch.write("pkg/app/migrations/0002_index.py", &migration);
+    scratch.write("pkg/examples/chat/run.py", &example);
+    scratch.write("pkg/demo/chat/run.py", &example);
+    scratch.write("pkg/examples/rag/run.py", &shared);
+    scratch.write("pkg/core.py", &shared);
+    scratch.write("pkg/skills/pdf/fill.py", &bundle);
+    scratch.write("pkg/skills/docx/fill.py", &bundle);
+    scratch.write("pkg/plugins/office/a.py", &plugin);
+    scratch.write("pkg/plugins/office/b.py", &plugin);
+    let tpx003 = |output: &Output| -> Vec<String> {
+        stdout_of(output)
+            .lines()
+            .filter(|line| line.contains("TPX003 same explanation"))
+            .map(str::to_owned)
+            .collect()
+    };
+
+    let outside_a_repository = scratch.check_from("pkg", ".");
+    std::fs::create_dir(scratch.root.join(".git")).expect("a scratch directory is creatable");
+    let skipped = scratch.check_from("pkg", ".");
+    scratch.write(
+        "pkg/pyproject.toml",
+        "[tool.tooprolix]\nskip-self-contained-trees = false\n",
+    );
+    let compared = scratch.check_from("pkg", ".");
+
+    assert_eq!(
+        tpx003(&outside_a_repository).len(),
+        5,
+        "{outside_a_repository:?}"
+    );
+    assert_eq!(tpx003(&compared).len(), 5, "{compared:?}");
+    let reported = tpx003(&skipped);
+    assert_eq!(reported.len(), 2, "{reported:#?}");
+    assert!(
+        reported
+            .iter()
+            .any(|line| line.contains("examples/rag/run.py") && line.contains("core.py")),
+        "an example copied outside the examples is reported: {reported:#?}"
+    );
+    assert!(
+        reported
+            .iter()
+            .any(|line| line.contains("plugins/office/a.py") && line.contains("office/b.py")),
+        "copies inside one bundle are reported: {reported:#?}"
+    );
+    assert!(
+        stdout_of(&skipped)
+            .lines()
+            .any(|line| line.contains("0001_initial.py") && line.contains("TPX001")),
+        "a migration's volume must still count: {}",
+        stdout_of(&skipped)
+    );
+}
+
+/// Trees are read below the repository root, not the walk root or the configuration file: files
+/// handed over as pre-commit hands them, beside a `pyproject.toml` inside `examples`, are examples;
+/// one bundle name in two repositories is two bundles.
+#[test]
+fn trees_are_read_below_the_repository_root() {
+    let copy = |sentence: &str| format!("x = 1\n# {sentence}\n# {sentence}\n");
+    let example = copy("Every example opens its own client so it can be copied alone.");
+    let bundle = copy("Each skill ships alone and carries its own copy of the parser.");
+    let scratch = Scratch::new("tree-roots");
+    for repository in ["repo", "one", "two"] {
+        scratch.write(&format!("{repository}/.git/HEAD"), "ref: refs/heads/main\n");
+    }
+    scratch.write("repo/examples/pkg/pyproject.toml", "[tool.tooprolix]\n");
+    scratch.write("repo/examples/pkg/a.py", &example);
+    scratch.write("repo/examples/pkg/b.py", &example);
+    scratch.write("one/skills/pdf/x.py", &bundle);
+    scratch.write("two/skills/pdf/y.py", &bundle);
+    let check = |directory: &str, paths: [&str; 2]| {
+        Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+            .arg("check")
+            .args(paths)
+            .current_dir(scratch.root.join(directory))
+            .output()
+            .expect("the binary cargo just built is executable")
+    };
+
+    let explicit = check("repo/examples/pkg", ["a.py", "b.py"]);
+    let siblings = check(".", ["one/skills/pdf/x.py", "two/skills/pdf/y.py"]);
+
+    assert_eq!(stdout_of(&explicit), CLEAN_STDOUT, "{explicit:?}");
+    assert_eq!(stdout_of(&siblings), CLEAN_STDOUT, "{siblings:?}");
+}
+
 /// The `./x` anchor is relative to the configuration file, not the walk root; rebased, `./generated`
 /// would match `pkg/generated` when run from `pkg`.
 #[test]
