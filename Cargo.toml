@@ -1,6 +1,6 @@
 [package]
 name = "tooprolix"
-version = "0.5.11"
+version = "0.6.0"
 edition = "2024"
 description = "Deterministic linter for overlong and duplicated prose in Python comments and docstrings."
 license = "MIT"

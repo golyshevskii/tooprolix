@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0](https://github.com/golyshevskii/tooprolix/compare/v0.5.11...v0.6.0) - 2026-12-06
+
+### Added
+
+- *(duplicate)* [**breaking**] move TPX003 to preview after a red holdout round 4 ([#101](https://github.com/golyshevskii/tooprolix/pull/101))
+- *(duplicate)* skip migrations and self-contained example and bundle copies in TPX003 ([#100](https://github.com/golyshevskii/tooprolix/pull/100))
+- *(duplicate)* skip linguist-generated and vendored files in TPX003 ([#99](https://github.com/golyshevskii/tooprolix/pull/99))
+
+### Fixed
+
+- *(duplicate)* skip post-docstring headers and commented-out code in TPX003 ([#98](https://github.com/golyshevskii/tooprolix/pull/98))
+
+### Other
+
+- *(duplicate)* skip pairs already in one TPX003 cluster ([#96](https://github.com/golyshevskii/tooprolix/pull/96))
+
 ## [0.5.11](https://github.com/golyshevskii/tooprolix/compare/v0.5.10...v0.5.11) - 2026-12-05
 
 ### Fixed
