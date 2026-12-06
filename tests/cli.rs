@@ -2169,6 +2169,28 @@ fn long_comment(subject: &str) -> String {
     format!("# The {subject} is described here at length and entirely on purpose.\n").repeat(20)
 }
 
+/// The parser recurses once per nesting level, and a stack overflow is an abort: no exit code, no
+/// output. On the main thread's 8 MiB a debug build died at 2 000 nested parentheses.
+#[test]
+fn deep_nesting_is_parsed_rather_than_a_crash() {
+    let scratch = Scratch::new("deep-nesting");
+    let depth = 5_000;
+    scratch.write(
+        "deep.py",
+        &format!("x = {}1{}\n", "(".repeat(depth), ")".repeat(depth)),
+    );
+    scratch.write("notes.py", &long_comment("deep nesting fixture"));
+
+    let output = scratch.check(&[]);
+
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert!(
+        stdout_of(&output).contains("notes.py:1-20: TPX001"),
+        "the run did not finish with its findings: {:?}",
+        stdout_of(&output)
+    );
+}
+
 /// An excluded file is neither checked nor a reason to fail. The "before" run proves the fixture
 /// fails; the "after" run proves `exclude` did not swallow the whole tree.
 #[test]

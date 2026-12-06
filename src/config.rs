@@ -19,7 +19,7 @@
 use std::collections::{HashMap, hash_map::Entry};
 use std::path::{Path, PathBuf};
 
-use ignore::gitignore::GitignoreBuilder;
+use ignore::gitignore::{Gitignore, GitignoreBuilder};
 use ignore::overrides::{Override, OverrideBuilder};
 use thiserror::Error as ThisError;
 
@@ -31,6 +31,7 @@ use crate::rules::{Rule, shipping_codes};
 thread_local! {
     pub(crate) static CONFIG_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(crate) static MATCHER_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static PER_FILE_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// The file the configuration is read from: a Python project already has one.
@@ -116,38 +117,67 @@ impl Config {
     /// `per-file-*-max-volume` entry, lower or higher than the global limit.
     ///
     /// Smallest, not last, so table order cannot lift a ban. Globs match like `exclude`.
+    ///
+    /// Compiles every glob on each call; a run compiles them once through `PerFileLimits`.
     #[must_use]
     pub fn limits_for(&self, file: &Path) -> Limits {
-        let mut limits = self.limits;
-        if self.per_file_limits.is_empty() {
-            return limits;
+        PerFileLimits::new(self).limits_for(file)
+    }
+}
+
+/// [`Config::limits_for`] with the per-file globs compiled once, for a run over many files.
+pub(crate) struct PerFileLimits {
+    limits: Limits,
+    /// The configuration file's directory, which the globs are relative to.
+    base: Option<PathBuf>,
+    /// Every entry whose glob compiled.
+    entries: Vec<(ProseKind, usize, Gitignore)>,
+}
+
+impl PerFileLimits {
+    pub(crate) fn new(config: &Config) -> Self {
+        let base = config.source.as_deref().and_then(Path::parent);
+        let entries = base.map_or_else(Vec::new, |base| {
+            config
+                .per_file_limits
+                .iter()
+                .filter_map(|entry| {
+                    let mut builder = per_file_matcher(base);
+                    builder.add_line(None, &entry.glob).ok()?;
+                    Some((entry.kind, entry.max_volume, builder.build().ok()?))
+                })
+                .collect()
+        });
+        Self {
+            limits: config.limits,
+            base: base.map(Path::to_path_buf),
+            entries,
         }
-        let (Some(base), Ok(file)) = (
-            self.source.as_deref().and_then(Path::parent),
-            std::fs::canonicalize(file),
-        ) else {
+    }
+
+    /// See [`Config::limits_for`].
+    pub(crate) fn limits_for(&self, file: &Path) -> Limits {
+        let mut limits = self.limits;
+        let Some(base) = self.base.as_deref().filter(|_| !self.entries.is_empty()) else {
+            return limits;
+        };
+        let Ok(file) = std::fs::canonicalize(file) else {
             return limits;
         };
         // `matched_path_or_any_parents` panics on a path outside its root.
         if !file.starts_with(base) {
             return limits;
         }
-        // shortcut: one matcher compiled per entry per file; cache next to `Prepared::excluded`
-        // if tables grow large.
-        let matches = |glob: &str| {
-            let mut builder = per_file_matcher(base);
-            builder.add_line(None, glob).is_ok()
-                && builder.build().is_ok_and(|matcher| {
-                    matcher
-                        .matched_path_or_any_parents(&file, false)
-                        .is_ignore()
-                })
-        };
         let smallest = |kind: ProseKind| {
-            self.per_file_limits
+            self.entries
                 .iter()
-                .filter(|entry| entry.kind == kind && matches(&entry.glob))
-                .map(|entry| entry.max_volume)
+                .filter(|(entry_kind, _, matcher)| {
+                    *entry_kind == kind
+                        && matcher
+                            .matched_path_or_any_parents(&file, false)
+                            .is_ignore()
+                })
+                .map(|&(_, max_volume, _)| max_volume)
                 .min()
         };
         if let Some(limit) = smallest(ProseKind::Comment) {
@@ -608,6 +638,8 @@ pub(crate) fn exclude_matcher(config: &Config) -> Result<Override, Error> {
 /// A matcher builder that reads globs the way `exclude`'s [`OverrideBuilder`] does: an unclosed
 /// `[` is an error, where plain gitignore would read `a[` as a literal name that matches nothing.
 fn per_file_matcher(base: &Path) -> GitignoreBuilder {
+    #[cfg(test)]
+    PER_FILE_BUILDS.set(PER_FILE_BUILDS.get() + 1);
     let mut builder = GitignoreBuilder::new(base);
     builder.allow_unclosed_class(false);
     builder

@@ -20,12 +20,13 @@
 //! non-Python one is an error. Output paths are as typed. A single-file run finds `TPX003` only
 //! inside that file ([`help`]).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
 use ignore::{WalkBuilder, overrides::Override};
 use ruff_source_file::UniversalNewlines;
@@ -903,8 +904,27 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
     let explicit_roots: HashSet<PathBuf> = paths.iter().map(|path| path_identity(path)).collect();
     let mut measured = HashSet::new();
     let mut files = Vec::new();
-    for file in explicit_files.into_iter().chain(nested_files) {
+    for file in explicit_files {
         if measured.insert(path_identity(&file)) {
+            files.push(file);
+        }
+    }
+    // A walked file is a regular file, never a symlink, so its directory's identity plus its name
+    // is its own: one `canonicalize` per directory, not per file (9% of a 15 000-file run).
+    let mut directories: HashMap<PathBuf, Option<PathBuf>> = HashMap::new();
+    for file in nested_files {
+        let identity = file
+            .parent()
+            .zip(file.file_name())
+            .and_then(|(parent, name)| {
+                directories
+                    .entry(parent.to_path_buf())
+                    .or_insert_with(|| std::fs::canonicalize(parent).ok())
+                    .as_ref()
+                    .map(|directory| directory.join(name))
+            })
+            .unwrap_or_else(|| path_identity(&file));
+        if measured.insert(identity) {
             files.push(file);
         }
     }
@@ -966,36 +986,43 @@ fn reroot(typed: &Path, walked: &Path, path: PathBuf) -> PathBuf {
 /// Infallible: every failure is a [`Skipped`] entry, and all of them are reported, not just the
 /// first.
 fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<String>, Places) {
+    let limits = config::PerFileLimits::new(config);
+    let budget = Budget::default();
+    // Reading and parsing are most of a run and need nothing from other files.
+    let extracted = in_parallel(files, |file| {
+        let text = extract::read_source(file)?;
+        let _parsing = budget.hold(text.len());
+        let blocks = extract::extract(file, &text)?;
+        let mut warnings = Vec::new();
+        let sources = sources_of(blocks, &text, limits.limits_for(file), &mut warnings);
+        Ok::<_, extract::Error>((sources, warnings))
+    });
+
     let mut sources = Vec::new();
     let mut skipped = Vec::new();
     // Collected, not printed: the loop runs in walk order. [`warn_sorted`] orders them.
     let mut warnings = Vec::new();
+    // Caches shared across files, so these lookups stay on this thread.
     let mut attributes = Attributes::default();
     let mut places = Places::default();
-
-    for file in files {
-        match extract::read_source(file).and_then(|text| {
-            let mut blocks = extract::extract(file, &text)?;
-            let place = config
-                .skip_self_contained_trees
-                .then(|| attributes.repository(file))
-                .flatten()
-                .map(|(root, relative)| Place::of(&root, &relative))
-                .unwrap_or_default();
-            if attributes.marked(file) || place.migration {
-                for block in &mut blocks {
-                    block.narrative.clear();
+    for (file, result) in files.iter().zip(extracted) {
+        match result {
+            Ok((mut read, file_warnings)) => {
+                let place = config
+                    .skip_self_contained_trees
+                    .then(|| attributes.repository(file))
+                    .flatten()
+                    .map(|(root, relative)| Place::of(&root, &relative))
+                    .unwrap_or_default();
+                if attributes.marked(file) || place.migration {
+                    for source in &mut read {
+                        source.block.narrative.clear();
+                    }
                 }
+                places.insert(file, place);
+                sources.extend(read);
+                warnings.extend(file_warnings);
             }
-            places.insert(file, place);
-            Ok(sources_of(
-                blocks,
-                &text,
-                config.limits_for(file),
-                &mut warnings,
-            ))
-        }) {
-            Ok(read) => sources.extend(read),
             // Io and parse failures alike: this file was not measured.
             Err(error) => skipped.push(Skipped {
                 path: file.display().to_string(),
@@ -1005,6 +1032,111 @@ fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<S
     }
 
     (sources, skipped, warnings, places)
+}
+
+/// How many bytes of source the workers of one [`read`] parse at once.
+///
+/// A syntax tree takes about a hundred times its source, so without a bound peak memory grew with
+/// the core count: twenty 360 kB files took 352 MiB on ten workers and 119 MiB on one thread. A
+/// larger file still runs, alone.
+const PARSE_BUDGET: usize = 1 << 20;
+
+/// The bytes of source being parsed now, shared by the workers of one [`read`].
+#[derive(Default)]
+struct Budget {
+    held: Mutex<usize>,
+    released: Condvar,
+}
+
+impl Budget {
+    /// Holds `bytes` of [`PARSE_BUDGET`] until the result is dropped.
+    fn hold(&self, bytes: usize) -> Held<'_> {
+        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        // Whoever holds a share is parsing, not waiting, so it returns the share and wakes this.
+        while *held > 0 && *held + bytes > PARSE_BUDGET {
+            held = self
+                .released
+                .wait(held)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
+        *held += bytes;
+        Held {
+            budget: self,
+            bytes,
+        }
+    }
+}
+
+/// A share of a [`Budget`], returned on drop.
+struct Held<'a> {
+    budget: &'a Budget,
+    bytes: usize,
+}
+
+impl Drop for Held<'_> {
+    fn drop(&mut self) {
+        *self
+            .budget
+            .held
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) -= self.bytes;
+        self.budget.released.notify_all();
+    }
+}
+
+/// The stack of each [`in_parallel`] thread.
+///
+/// The parser recurses once per nesting level and an overflow aborts the process. A spawned
+/// thread's default 2 MiB would overflow four times sooner than the 8 MiB main thread; this
+/// tolerates eight times its nesting. Untouched pages are never committed.
+const WORKER_STACK: usize = 64 << 20;
+
+/// `work` applied to every item on all available cores, the results in input order.
+///
+/// Every item runs on a worker, so how deep a file may nest does not depend on the core count.
+/// If no thread can be spawned the work runs here, on the caller's stack.
+fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let next = AtomicUsize::new(0);
+    let claim = || {
+        let mut done = Vec::new();
+        // Relaxed: the counter only hands out indices; `join` publishes the results.
+        loop {
+            let index = next.fetch_add(1, Ordering::Relaxed);
+            let Some(item) = items.get(index) else {
+                return done;
+            };
+            done.push((index, work(item)));
+        }
+    };
+    let threads = std::thread::available_parallelism()
+        .map_or(1, std::num::NonZeroUsize::get)
+        .min(items.len());
+    let mut results = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads)
+            .filter_map(|_| {
+                std::thread::Builder::new()
+                    .stack_size(WORKER_STACK)
+                    .spawn_scoped(scope, claim)
+                    .ok()
+            })
+            .collect();
+        let mut results = if workers.is_empty() {
+            claim()
+        } else {
+            Vec::new()
+        };
+        for worker in workers {
+            // A worker's panic stays a panic of this run, as it was on one thread.
+            results.extend(
+                worker
+                    .join()
+                    .unwrap_or_else(|payload| std::panic::resume_unwind(payload)),
+            );
+        }
+        results
+    });
+    results.sort_unstable_by_key(|&(index, _)| index);
+    results.into_iter().map(|(_, result)| result).collect()
 }
 
 /// Prints collected diagnostics to stderr, deduplicated and sorted by path.
@@ -1558,6 +1690,114 @@ mod tests {
         let files: Vec<_> = walks.into_iter().flat_map(|walk| walk.files).collect();
         assert_eq!(files, paths);
         assert_eq!(counts, (1, 1), "shared config reads and matcher builds");
+    }
+
+    /// Workers never parse more than the budget at once, except one file larger than it, alone.
+    #[test]
+    fn workers_hold_no_more_than_the_parse_budget() {
+        let sizes: Vec<usize> = [PARSE_BUDGET / 3; 30]
+            .into_iter()
+            .chain([PARSE_BUDGET * 2])
+            .collect();
+        let budget = Budget::default();
+        let parsing = AtomicUsize::new(0);
+        let (peak, small_peak) = (AtomicUsize::new(0), AtomicUsize::new(0));
+
+        in_parallel(&sizes, |&size| {
+            let _held = budget.hold(size);
+            let now = parsing.fetch_add(size, Ordering::SeqCst) + size;
+            peak.fetch_max(now, Ordering::SeqCst);
+            if size < PARSE_BUDGET {
+                small_peak.fetch_max(now, Ordering::SeqCst);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+            parsing.fetch_sub(size, Ordering::SeqCst);
+        });
+
+        assert_eq!(
+            peak.into_inner(),
+            PARSE_BUDGET * 2,
+            "the large file ran alone"
+        );
+        assert!(small_peak.into_inner() <= PARSE_BUDGET);
+        assert_eq!(*budget.held.lock().expect("no worker panicked"), 0);
+    }
+
+    /// Results come back in input order however the workers interleave, no input runs no thread,
+    /// and a worker's panic reaches the caller instead of a silently missing result.
+    #[test]
+    fn in_parallel_keeps_order_and_panics() {
+        let items: Vec<u64> = (0..2_000).collect();
+        // Uneven work, so workers finish out of order.
+        let squares = in_parallel(&items, |&item| {
+            (0..item % 97).fold(item, |carried, _| std::hint::black_box(carried)) * item
+        });
+        let expected: Vec<u64> = items.iter().map(|item| item * item).collect();
+        assert!(squares == expected, "results came back out of input order");
+
+        assert!(in_parallel(&[] as &[u64], |&item| item).is_empty());
+
+        let outcome = std::panic::catch_unwind(|| {
+            in_parallel(&items, |&item| {
+                assert_ne!(item, 1_234, "deliberate");
+                item
+            })
+        });
+        assert!(outcome.is_err(), "a worker's panic was swallowed");
+    }
+
+    /// Each per-file glob compiles once per run: compiling it per file cost 22% of a 1 763-file run
+    /// with four entries.
+    #[test]
+    fn a_run_compiles_each_per_file_glob_once() {
+        let root = std::env::temp_dir().join(format!(
+            "tooprolix-per-file-compiles-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(root.join("strict")).expect("create fixture");
+        std::fs::write(
+            root.join("pyproject.toml"),
+            "[tool.tooprolix.per-file-comment-max-volume]\n\"strict/\" = 0\n\
+             [tool.tooprolix.per-file-docstring-max-volume]\n\"*.py\" = 7\n",
+        )
+        .expect("write config");
+        let files: Vec<_> = ["a.py", "b.py", "strict/c.py"]
+            .into_iter()
+            .map(|name| {
+                let path = root.join(name);
+                std::fs::write(&path, "# why\nx = 1\n").expect("write source");
+                path
+            })
+            .collect();
+        let config = config::load(&root).expect("valid config");
+        config::PER_FILE_BUILDS.set(0);
+
+        let (sources, ..) = read(&files, &config);
+        let builds = config::PER_FILE_BUILDS.get();
+        std::fs::remove_dir_all(&root).expect("remove fixture");
+
+        let mut limits: Vec<_> = sources
+            .iter()
+            .map(|source| {
+                let name = source.block.path.file_name().expect("a file name");
+                (name.to_string_lossy().into_owned(), source.limits)
+            })
+            .collect();
+        limits.sort_by(|left, right| left.0.cmp(&right.0));
+        let default = Limits::default().comment_max_volume;
+        assert_eq!(
+            limits,
+            [("a.py", default, 7), ("b.py", default, 7), ("c.py", 0, 7)].map(
+                |(name, comment, docstring)| (
+                    name.to_owned(),
+                    Limits {
+                        comment_max_volume: comment,
+                        docstring_max_volume: docstring,
+                    }
+                )
+            )
+        );
+        assert_eq!(builds, 2, "one compile per entry, not per entry and file");
     }
 
     #[test]
