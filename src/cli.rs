@@ -26,7 +26,7 @@ use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
 use ignore::{WalkBuilder, overrides::Override};
 use ruff_source_file::UniversalNewlines;
@@ -987,9 +987,11 @@ fn reroot(typed: &Path, walked: &Path, path: PathBuf) -> PathBuf {
 /// first.
 fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<String>, Places) {
     let limits = config::PerFileLimits::new(config);
+    let budget = Budget::default();
     // Reading and parsing are most of a run and need nothing from other files.
     let extracted = in_parallel(files, |file| {
         let text = extract::read_source(file)?;
+        let _parsing = budget.hold(text.len());
         let blocks = extract::extract(file, &text)?;
         let mut warnings = Vec::new();
         let sources = sources_of(blocks, &text, limits.limits_for(file), &mut warnings);
@@ -1030,6 +1032,56 @@ fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<S
     }
 
     (sources, skipped, warnings, places)
+}
+
+/// How many bytes of source the workers of one [`read`] parse at once.
+///
+/// A syntax tree takes about a hundred times its source, so without a bound peak memory grew with
+/// the core count: twenty 360 kB files took 352 MiB on ten workers and 119 MiB on one thread. A
+/// larger file still runs, alone.
+const PARSE_BUDGET: usize = 1 << 20;
+
+/// The bytes of source being parsed now, shared by the workers of one [`read`].
+#[derive(Default)]
+struct Budget {
+    held: Mutex<usize>,
+    released: Condvar,
+}
+
+impl Budget {
+    /// Holds `bytes` of [`PARSE_BUDGET`] until the result is dropped.
+    fn hold(&self, bytes: usize) -> Held<'_> {
+        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        // Whoever holds a share is parsing, not waiting, so it returns the share and wakes this.
+        while *held > 0 && *held + bytes > PARSE_BUDGET {
+            held = self
+                .released
+                .wait(held)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
+        *held += bytes;
+        Held {
+            budget: self,
+            bytes,
+        }
+    }
+}
+
+/// A share of a [`Budget`], returned on drop.
+struct Held<'a> {
+    budget: &'a Budget,
+    bytes: usize,
+}
+
+impl Drop for Held<'_> {
+    fn drop(&mut self) {
+        *self
+            .budget
+            .held
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) -= self.bytes;
+        self.budget.released.notify_all();
+    }
 }
 
 /// The stack of each [`in_parallel`] thread.
@@ -1638,6 +1690,37 @@ mod tests {
         let files: Vec<_> = walks.into_iter().flat_map(|walk| walk.files).collect();
         assert_eq!(files, paths);
         assert_eq!(counts, (1, 1), "shared config reads and matcher builds");
+    }
+
+    /// Workers never parse more than the budget at once, except one file larger than it, alone.
+    #[test]
+    fn workers_hold_no_more_than_the_parse_budget() {
+        let sizes: Vec<usize> = [PARSE_BUDGET / 3; 30]
+            .into_iter()
+            .chain([PARSE_BUDGET * 2])
+            .collect();
+        let budget = Budget::default();
+        let parsing = AtomicUsize::new(0);
+        let (peak, small_peak) = (AtomicUsize::new(0), AtomicUsize::new(0));
+
+        in_parallel(&sizes, |&size| {
+            let _held = budget.hold(size);
+            let now = parsing.fetch_add(size, Ordering::SeqCst) + size;
+            peak.fetch_max(now, Ordering::SeqCst);
+            if size < PARSE_BUDGET {
+                small_peak.fetch_max(now, Ordering::SeqCst);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+            parsing.fetch_sub(size, Ordering::SeqCst);
+        });
+
+        assert_eq!(
+            peak.into_inner(),
+            PARSE_BUDGET * 2,
+            "the large file ran alone"
+        );
+        assert!(small_peak.into_inner() <= PARSE_BUDGET);
+        assert_eq!(*budget.held.lock().expect("no worker panicked"), 0);
     }
 
     /// Results come back in input order however the workers interleave, no input runs no thread,
