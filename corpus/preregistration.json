@@ -166,6 +166,28 @@
       "is_gate": true,
       "threshold_reading": "main",
       "repositories": 10
+    },
+    "holdout4": {
+      "purpose": "the gate after amendment 5; entries 1-20 of the 2026-12-06 pool, round 4 alone. Written before any of the twenty was cloned",
+      "threshold": 0.4,
+      "criterion": "wilson_upper",
+      "draws": [
+        {
+          "population": "exact",
+          "per_repo": 90,
+          "limit": 90,
+          "minimum": 0
+        },
+        {
+          "population": "near",
+          "per_repo": 30,
+          "limit": 30,
+          "minimum": 0
+        }
+      ],
+      "is_gate": true,
+      "threshold_reading": "main",
+      "repositories": 20
     }
   }
 }

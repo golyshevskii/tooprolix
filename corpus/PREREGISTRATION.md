@@ -13,6 +13,9 @@ annotation rule and the two-class rule have never been amended.
 **Amendment 4 (2026-12-05, §8)** adds a second round of ten repositories and compares the 95%
 Wilson upper bound over both rounds pooled.
 
+**Amendment 5 (2026-12-06, §9)** grades the detector after #98–#100 on 20 repositories of a fresh
+pool, 120 records, with three annotation readings fixed before the data.
+
 Task: `close-anti-fp-gate-with-public-reference`. Rule of record: EPIC.md Decisions #16 (what counts
 as a finding) and #17 (what the gate measures).
 
@@ -624,3 +627,152 @@ cloned. Its rules, in short:
 * **Gate:** PASS iff the 95% Wilson upper bound of the FP share over the 80 pooled records, main
   reading, is ≤ 0.40 (at most 23 FP). A red result follows §5.4 without amendment.
 * **Committed:** results and verdicts only (`annotations.md` §10); the runs and artifacts stay in PR #93.
+
+---
+
+## 9. AMENDMENT 5 — round 4 on a fresh pool (2026-12-06)
+
+Written and pushed to `origin` before any repository below was cloned, fetched or scanned. Visible
+when it was written: the verdicts of rounds 1–3 and the detector changes they shaped.
+
+### 9.1 Why
+
+Rounds 1–3 (pool entries 1–40) are red, and #98, #99 and #100 changed `TPX003` using their false
+positives. Those 240 records are now development data, so under §5.4 only a fresh round can grade
+the detector. The threshold stays 0.40 and the annotation rule stays §4; §9.5 fixes three readings
+before any data. §9.7 measures, beside the gate, what the three changes removed.
+
+### 9.2 Population
+
+The pinned query of §3.0, re-run on 2026-12-06:
+
+```bash
+gh api -X GET search/repositories \
+  --raw-field 'q=language:python topic:ai-agents stars:>2000 pushed:>2026-09-07' \
+  --field sort=stars --field order=desc --field per_page=100 --field page=1   # and page=2
+```
+
+`total_count` is 150, so two pages return every match. Filters 1–6 of §2 apply unchanged, filter 5
+counted from 2026-12-06, plus filter 7: **not one of §3.0.1 entries 1–40, and not owned by one of
+their owners.** Their false positives shaped #98–#100, and §1 argues that style is shared per owner.
+Entries 41–45 are not burned and pass the filters again with fresh SHAs.
+
+| stage | repositories |
+|---|---|
+| returned by the query | 150 |
+| filter 1 (corpus repository or its owner) | −3 |
+| filter 7 | −38 |
+| filters 2, 3, 5 | −0 |
+| filter 4 (licence) | −26 |
+| filter 6 (fewer than 250 `.py`) | −49 |
+| **qualified** | **34** |
+
+Ordered ASCII ascending on the clone URL. **Round 4 is entries 1–20**, all of them, no substitution.
+Entries 21–34 are listed so that a later round cannot re-pick them, and are not scanned now.
+
+| order | clone URL | resolved SHA | licence | `.py` |
+|---|---|---|---|---|
+| 1 | `https://github.com/Alpha-Dojo/DojoAgents.git` | `b6360ca510fbce05a5c5ff8ff668ce9c969b6dad` | Apache-2.0 | 693 |
+| 2 | `https://github.com/ApodexAI/FrontierAgent.git` | `0991a7a9f8cb39ad43939aa6fa8a039226a04ef1` | Apache-2.0 | 573 |
+| 3 | `https://github.com/HarnessRouter/harnessrouter.git` | `584e08290beec6ea3deee308607e362e85a9052f` | Apache-2.0 | 574 |
+| 4 | `https://github.com/Human-Agent-Society/reef.git` | `cc8ba74be31b56f22319967ca99b0dd9cff248f7` | Apache-2.0 | 1441 |
+| 5 | `https://github.com/LeoYeAI/agent-master-skills.git` | `16df02a4fd2916ebd862a1a151521245a2b64153` | MIT | 4447 |
+| 6 | `https://github.com/Leonxlnx/earshot.git` | `7a7f7c5c70d4a763a1eca4b3666af7c77e313f97` | MIT | 254 |
+| 7 | `https://github.com/OpenByteInc/QuantDinger.git` | `08da2f48bcc63e82d22f8a1c95fee007ef9318e4` | Apache-2.0 | 1753 |
+| 8 | `https://github.com/Osmantic/ODS.git` | `cc2dd82f73eba9fbf29c0297e2b1f6f6f6280334` | Apache-2.0 | 1443 |
+| 9 | `https://github.com/TencentCloud/Octop.git` | `1fad07515d1be6494ed4870f2bff39d9e7a47a16` | MIT | 1460 |
+| 10 | `https://github.com/davila7/claude-code-templates.git` | `28ca40e4858b33fd711d7765e0ea174e3d1e6f7c` | MIT | 918 |
+| 11 | `https://github.com/deepset-ai/haystack.git` | `9ed16e372d84b4f4238b438a81b8ccc36a1a8eea` | Apache-2.0 | 586 |
+| 12 | `https://github.com/doobidoo/mcp-memory-service.git` | `98f52786ad0f679232346b6ebff05f8c02149c27` | Apache-2.0 | 1057 |
+| 13 | `https://github.com/earthtojake/text-to-cad.git` | `93bdb1a43b705e9964408848d7f11b94f421b433` | MIT | 1312 |
+| 14 | `https://github.com/future-agi/future-agi.git` | `8b5be542834dd1faec5310dd847d3ca548d53107` | Apache-2.0 | 6605 |
+| 15 | `https://github.com/hummingbot/hummingbot.git` | `3351adad0a09f6a57a202219d3e52fe794672421` | Apache-2.0 | 1671 |
+| 16 | `https://github.com/kirodotdev/KiroCrew.git` | `f0d6b60f21bab7f782c1668c70a940d7fb759f72` | Apache-2.0 | 15389 |
+| 17 | `https://github.com/loopx-project/loopx.git` | `449634ba73b3f99cbc197667f7b1fe78d9dbe521` | Apache-2.0 | 4238 |
+| 18 | `https://github.com/moorcheh-ai/memanto.git` | `83f80afe0a5748ab4fbf0b766d0e7777ca1b6cb4` | Apache-2.0 | 421 |
+| 19 | `https://github.com/pipeshub-ai/pipeshub-ai.git` | `3d90f0522eff014b6c7f245974849f2eb87ab6af` | Apache-2.0 | 12161 |
+| 20 | `https://github.com/reacher-z/Awesome-REA.git` | `361fac34d4b94d505939cf2dd9739b22304e00f2` | MIT | 319 |
+| 21 | `https://github.com/rocketride-org/rocketride-server.git` | `69abf1c763072b85c147f6420224f5eaf9bc20ba` | MIT | 1915 |
+| 22 | `https://github.com/scenario-labs/skills.git` | `90a863e445c8db41c580fd489842c4e905474efe` | MIT | 453 |
+| 23 | `https://github.com/sickn33/agentic-awesome-skills.git` | `87b76a6084fa1f194041f2bf931451a248c8a662` | MIT | 2564 |
+| 24 | `https://github.com/simular-ai/Agent-S.git` | `bb92b855e102dbe1bcaeee27400df5bf685b358d` | Apache-2.0 | 267 |
+| 25 | `https://github.com/stickerdaniel/linkedin-mcp-server.git` | `db991498145c617ac23da8322ae31e7d1bb4fc1c` | Apache-2.0 | 390 |
+| 26 | `https://github.com/topoteretes/cognee.git` | `351fc3274bd7697307e5caec3cd487fdcac62329` | Apache-2.0 | 3966 |
+| 27 | `https://github.com/truera/trulens.git` | `89ae5cdfc5493d66c0aa34d08263f8a9d6615524` | MIT | 660 |
+| 28 | `https://github.com/trustgraph-ai/trustgraph.git` | `7e876e145a8c08d7d63602f49e5e060c7c122975` | Apache-2.0 | 1208 |
+| 29 | `https://github.com/uber/ADR.git` | `6b33dffecd719708c435f772c9e93f1210944e31` | Apache-2.0 | 449 |
+| 30 | `https://github.com/unclecode/crawl4ai.git` | `4e4bab5d44a7557eb403f137ec589833368a3e38` | Apache-2.0 | 543 |
+| 31 | `https://github.com/vstorm-co/full-stack-ai-agent-template.git` | `d8db8207a8dd1f7e4ff018948f1f252781865349` | MIT | 392 |
+| 32 | `https://github.com/xerrors/Yuxi.git` | `eaee97be12026a6f59eb00b6792862b3bcc83b1f` | MIT | 872 |
+| 33 | `https://github.com/yaojingang/yao-meta-skill.git` | `49ce5f23269a1ca14009cc1baac0b3cc6d5787ea` | MIT | 264 |
+| 34 | `https://github.com/zhayujie/CowAgent.git` | `a83d4f7b690da26905a0a1f54ebc8bf6e51b3e52` | MIT | 1303 |
+
+### 9.3 Detector
+
+`main` at `354a7c9` (after #100), built with `cargo build --release --locked` on macOS arm64, binary
+sha256 `29e6f5b79f1cec182a7363a4aa4e1d0b531021408feea0be7a05a26947abfdc4`. The change that reports
+this round touches no `src/`, so `v0.5.12` ships this detector. Each run is `tooprolix check
+NN-<repo> --format json` from the checkout root, as `corpus/run_all.sh` runs it.
+
+The baseline of §9.7 is `main` at `01f6b3f` (before #98), built the same way, binary sha256
+`05e9627929e8feb2fb9db6c48829b1d3c1056126690d9a7dfd3460265534f104`.
+
+### 9.4 Draw and runs
+
+* Draw: 90 exact and 30 near, round-robin over the 20 repositories, each repository's findings in
+  `(path, line)` order (`sample_clusters.round_robin`). A short stratum is reported on what exists,
+  never padded from the other (Amendment 2).
+* Runs: pinned per run after the scan (Amendment 3). A run with more than 1% of its files skipped is
+  not a measurement.
+
+### 9.5 Annotation
+
+§4 as written, with three readings fixed now. They apply to round 4 only; the verdicts of rounds 1–3
+stand as recorded.
+
+1. **A file written to be read alone keeps its copy.** A member is set aside when it sits below an
+   example directory or a migration directory that `TPX003` names
+   (`docs/rules-and-configuration.md`), or when the nearest `skills/<name>` or `plugins/<name>`
+   directory above it holds no other member. The cluster is TP only if the remaining members satisfy
+   §4 among themselves. Precedent: E22, N5, N8 of round 2 (owner: FP).
+2. **Side-by-side public API keeps its reference.** Public callables that offer one operation side by
+   side (sync and async twins, one implementation per provider, adapter or backend of a shared
+   interface) each carry their own reference: FP. A callable that delegates to or wraps another, and
+   a private helper, are not covered; §4 applies. Precedent: E9, N2 (owner: TP).
+3. **A note that already cites its owner is deduplicated.** The same note at each site, naming or
+   linking its canonical owner: FP. Precedent: E1 (owner: FP).
+
+Claude labels the 160 records of §9.4 and §9.7 first, in the shuffled order of §9.7; codex
+(`gpt-6.2-astra`, medium effort) re-labels them blind under the same text. The owner settles
+disagreements before anything is counted, and both readings are recorded. Blindness is the
+attestation of §6: neither annotator has seen detector output on these repositories.
+
+### 9.6 The gate
+
+> Profile `holdout4`: **PASS iff the 95% Wilson upper bound of the FP share over the 120 records of
+> round 4, main reading, is ≤ 0.40.**
+
+Round 4 alone, not pooled with rounds 1–3. At n = 120 that is at most 37 FP (upper bound 0.396; 38
+gives 0.405). Reported beside it and not compared: exact and near, the strict reading, codex's
+reading, and the design-effect interval at ρ = 0.10 and 0.20.
+
+PASS: the README's Validation section reports round 4. RED: §5.4 applies without amendment, and the
+owner decides the status of `TPX003`.
+
+Committed at merge: results and verdicts in `annotations.md` §12. Runs and artifacts stay in the PR.
+
+### 9.7 Beside the gate: what #98–#100 removed
+
+Not a criterion. It answers whether the three changes removed false positives or findings.
+
+* The baseline of §9.3 runs on the same 20 checkouts. A baseline cluster is **removed** when none of
+  its members' `(path, line)` appears in any cluster of the gated run.
+* Draw: 40 removed clusters, round-robin over the repositories, each repository's removed clusters
+  in `(path, line)` order, exact and near together.
+* Before labelling, the 120 of §9.4 sorted by `(population, repository, path, line)` and then the
+  40 in draw order are shuffled together with Python's `random.Random(20261206).shuffle`, so neither
+  annotator knows which set a record comes from.
+* Reported: the FP share of the 40 with its Wilson interval; the number of baseline clusters
+  removed and changed; and the baseline's FP share estimated as
+  `(N_gated × FP_gate / 120 + N_removed × FP_removed / 40) / (N_gated + N_removed)`, which counts a
+  changed cluster in the gated population.
