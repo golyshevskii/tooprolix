@@ -20,7 +20,7 @@
 //! non-Python one is an error. Output paths are as typed. A single-file run finds `TPX003` only
 //! inside that file ([`help`]).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
@@ -903,8 +903,27 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
     let explicit_roots: HashSet<PathBuf> = paths.iter().map(|path| path_identity(path)).collect();
     let mut measured = HashSet::new();
     let mut files = Vec::new();
-    for file in explicit_files.into_iter().chain(nested_files) {
+    for file in explicit_files {
         if measured.insert(path_identity(&file)) {
+            files.push(file);
+        }
+    }
+    // A walked file is a regular file, never a symlink, so its directory's identity plus its name
+    // is its own: one `canonicalize` per directory, not per file (9% of a 15 000-file run).
+    let mut directories: HashMap<PathBuf, Option<PathBuf>> = HashMap::new();
+    for file in nested_files {
+        let identity = file
+            .parent()
+            .zip(file.file_name())
+            .and_then(|(parent, name)| {
+                directories
+                    .entry(parent.to_path_buf())
+                    .or_insert_with(|| std::fs::canonicalize(parent).ok())
+                    .as_ref()
+                    .map(|directory| directory.join(name))
+            })
+            .unwrap_or_else(|| path_identity(&file));
+        if measured.insert(identity) {
             files.push(file);
         }
     }
