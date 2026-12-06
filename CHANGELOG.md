@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1](https://github.com/golyshevskii/tooprolix/compare/v0.6.0...v0.6.1) - 2026-12-06
+
+### Other
+
+- *(cli)* parse files on every core and stop per-file rework ([#102](https://github.com/golyshevskii/tooprolix/pull/102))
+- *(corpus)* regenerate runs and re-pin dry-run evidence to v0.6.0 ([#103](https://github.com/golyshevskii/tooprolix/pull/103))
+
 ## [0.6.0](https://github.com/golyshevskii/tooprolix/compare/v0.5.11...v0.6.0) - 2026-12-06
 
 ### Added
