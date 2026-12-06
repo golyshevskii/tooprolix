@@ -34,6 +34,11 @@ from typing import Any, Literal, get_args
 import sample_clusters
 from sample_clusters import POPULATIONS, Cluster, Population
 
+#: `point` compares the FP share itself; `wilson_upper` its 95% upper bound (amendments 4 and 5).
+Criterion = Literal["point", "wilson_upper"]
+
+CRITERIA: tuple[str, ...] = get_args(Criterion)
+
 #: No third class; see the module docstring.
 Classification = Literal["TP", "FP"]
 
@@ -106,6 +111,7 @@ class Profile:
     runs: Mapping[str, RunExpectation]
     repositories: int | None = None
     run_requirements: RunRequirements | None = None
+    criterion: Criterion = "point"
 
 
 @dataclass(frozen=True)
@@ -333,6 +339,8 @@ def load_preregistration(path: Path) -> Preregistration:
         threshold = float(raw_threshold) if isinstance(raw_threshold, (int, float)) else None
         is_gate = bool(body.get("is_gate", False))
         _require(bool(body.get("draws")), f"{path}: profile {name!r} declares no draws")
+        criterion = body.get("criterion", "point")
+        _require(criterion in CRITERIA, f"{path}: profile {name!r} has criterion {criterion!r}, not one of {CRITERIA}")
         profiles[name] = Profile(
             name=name,
             purpose=str(body.get("purpose", "")),
@@ -348,6 +356,7 @@ def load_preregistration(path: Path) -> Preregistration:
                 for draw in body["draws"]
             ),
             repositories=None if body.get("repositories") is None else int(body["repositories"]),
+            criterion=criterion,
             run_requirements=(
                 RunRequirements(
                     schema_version=str(body["run_requirements"]["schema_version"]),
@@ -592,10 +601,18 @@ def gate(artifact: Artifact, profile: Profile) -> tuple[bool, str]:
     rate = artifact.false_positive_rate("all")
     if rate is None:
         return False, f"no clusters were emitted, so the FP share is unavailable — RED against {profile.threshold:.3f}"
+    counts = f"({artifact.false_positive_count('all')} FP / {artifact.denominator('all')} clusters)"
+    if profile.criterion == "wilson_upper":
+        interval = artifact.wilson_interval("all")
+        upper = interval[1] if interval is not None else 1.0
+        verdict = "PASS" if upper <= profile.threshold else "RED"
+        return upper <= profile.threshold, (
+            f"{verdict}: 95% Wilson upper bound {upper:.3f} of FP share {rate:.3f} against the "
+            f"pre-registered threshold {profile.threshold:.3f} {counts}"
+        )
     verdict = "PASS" if rate <= profile.threshold else "RED"
     return rate <= profile.threshold, (
-        f"{verdict}: FP share {rate:.3f} against the pre-registered threshold {profile.threshold:.3f} "
-        f"({artifact.false_positive_count('all')} FP / {artifact.denominator('all')} clusters)"
+        f"{verdict}: FP share {rate:.3f} against the pre-registered threshold {profile.threshold:.3f} {counts}"
     )
 
 

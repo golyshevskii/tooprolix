@@ -313,6 +313,44 @@ class TestTheGateCanActuallyFail:
         assert "not a pass" in explanation
 
 
+class TestTheIntervalGateJudgesTheUpperBound:
+    """Amendment 4: a sample too small to rule out the threshold is not a pass."""
+
+    def _probe(self, tmp_path: Path, **fields: Any) -> classification.Profile:
+        payload = json.loads(PREREGISTRATION.read_text(encoding="utf-8"))
+        probe = json.loads(json.dumps(payload["profiles"]["dry_run"]))
+        probe.update(is_gate=True, **fields)
+        payload["profiles"]["probe"] = probe
+        path = tmp_path / "preregistration.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return classification.load_preregistration(path).profile("probe")
+
+    def test_the_upper_bound_is_red_where_the_point_estimate_passes(self, tmp_path: Path) -> None:
+        """The dry run is 11/30 = 0.367 with a Wilson upper bound of 0.545."""
+        artifact = classification.load(ARTIFACT)
+
+        point, _ = classification.gate(artifact, self._probe(tmp_path, threshold=0.50))
+        upper, explanation = classification.gate(
+            artifact, self._probe(tmp_path, threshold=0.50, criterion="wilson_upper")
+        )
+
+        assert point
+        assert not upper
+        assert "RED" in explanation
+        assert "upper" in explanation
+
+    def test_an_upper_bound_under_the_threshold_passes(self, tmp_path: Path) -> None:
+        passed, explanation = classification.gate(
+            classification.load(ARTIFACT), self._probe(tmp_path, threshold=0.55, criterion="wilson_upper")
+        )
+
+        assert passed, explanation
+
+    def test_an_unknown_criterion_is_refused(self, tmp_path: Path) -> None:
+        with pytest.raises(classification.ClassificationError, match="criterion"):
+            self._probe(tmp_path, threshold=0.40, criterion="vibes")
+
+
 class TestHoldoutAndCalibrationRunsMayNotShareADirectory:
     """`load_runs` globs the directory, so a stray run silently joins the population."""
 

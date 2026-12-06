@@ -166,6 +166,190 @@
       "is_gate": true,
       "threshold_reading": "main",
       "repositories": 10
+    },
+    "holdout4": {
+      "purpose": "the gate after amendment 5; entries 1-20 of the 2026-12-06 pool, round 4 alone. Written before any of the twenty was cloned",
+      "threshold": 0.4,
+      "criterion": "wilson_upper",
+      "draws": [
+        {
+          "population": "exact",
+          "per_repo": 90,
+          "limit": 90,
+          "minimum": 0
+        },
+        {
+          "population": "near",
+          "per_repo": 30,
+          "limit": 30,
+          "minimum": 0
+        }
+      ],
+      "is_gate": true,
+      "threshold_reading": "main",
+      "repositories": 20,
+      "runs": {
+        "01-DojoAgents": {
+          "sha256": "ed447e0966efc4998bbd34e69464d9f2d729e2576147881139962dc8ee716667",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 693
+        },
+        "02-FrontierAgent": {
+          "sha256": "078bc12eeaeb24296587f61707da7b944e4fcd3aa027b78361967c6be5bcbd0a",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 573
+        },
+        "03-harnessrouter": {
+          "sha256": "2e85fd41144e476d30ff489bc9ee8ab9907e2a6acb6aba6a14a549c2767229a6",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 574
+        },
+        "04-reef": {
+          "sha256": "3bf9d36fdc8e0d3521af906c4cdc9043b7916c18f52046a998ce445ddc84b7c2",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1432
+        },
+        "05-agent-master-skills": {
+          "sha256": "621b3e57c888fd1d6f9c23a2c9c1d1c3db73d9ceb4803a8fb8663e0f15e2a2ae",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 2,
+          "excluded": 0,
+          "files_walked": 4447
+        },
+        "06-earshot": {
+          "sha256": "a5ac881a33cad3a2e4817178de2f1e88b5e0a6fbf34d8108e07fdbb0d3be7fe3",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 254
+        },
+        "07-QuantDinger": {
+          "sha256": "823c7502da2ca7016216594450d71eb34db269a00ebeb4175e6afd2948c7cc3b",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1753
+        },
+        "08-ODS": {
+          "sha256": "7441d850f4093d4c88c01dd068bb431869d0ee5a6c5d0869e562d403c57ecd70",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1426
+        },
+        "09-Octop": {
+          "sha256": "1b508ab3451a40014f25d2f35fe5cde0a0e21e3912c18d181040a2892d59f4b7",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1460
+        },
+        "10-claude-code-templates": {
+          "sha256": "1e774621dc74f72c84d2bcf277bf5ddb980cc93f5d52e2d03bd584358e462fa1",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 2,
+          "excluded": 0,
+          "files_walked": 914
+        },
+        "11-haystack": {
+          "sha256": "6fde285427d61c3f3964871f64d997b89ae806cc7a79f3531c0f8b17d9c2c310",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 580
+        },
+        "12-mcp-memory-service": {
+          "sha256": "2e9c6ab61bae4e02ed6254d20eb46669e6bbfafc9e21082cd1cb9605204f11d3",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1052
+        },
+        "13-text-to-cad": {
+          "sha256": "d8a6854c3b3b0ea6ce822a9bd3b6190c6d7ddecb53afe636374e518ab5fe4cde",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1312
+        },
+        "14-future-agi": {
+          "sha256": "1b0fb37949717619930d79e2a9ac564a820e6f2481ca702b3029a15ff8bdbde5",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 6534
+        },
+        "15-hummingbot": {
+          "sha256": "7128234a23f6e125a7e78c511f30747828c7bf4e4bb3a7b2f859b0e84c007e11",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1671
+        },
+        "16-KiroCrew": {
+          "sha256": "b8063507a8990f0f15ff0199e804ebe3a2e1318110d3c47a937acf6c0de06809",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 15367
+        },
+        "17-loopx": {
+          "sha256": "3461f4add42f3a14eae0863d64dbf5c99b902cb2da52dac031ded5c8a63aa032",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 4238
+        },
+        "18-memanto": {
+          "sha256": "cf607b648beb49b5abb82d275acac72cb570cfb78293aa0aff59b3a8df9ad28b",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 421
+        },
+        "19-pipeshub-ai": {
+          "sha256": "8e18f72d1bdc3b4c70177b6cd105e14b9fd980c42ef3f93ef26dc01bf1959ade",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 12142
+        },
+        "20-Awesome-REA": {
+          "sha256": "a199d3339af3dc83357164c95640390f09cd5845c76b7aec4251b761310b8a59",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 319
+        }
+      }
     }
   }
 }
