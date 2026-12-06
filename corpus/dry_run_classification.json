@@ -1,18 +1,18 @@
 {
-  "detector_tag": "v0.5.8",
+  "detector_tag": "v0.6.0",
   "detector_dirty": false,
-  "binary_sha256": "2297e51994989b7cf04ad72b292f36a7fee3661ccceb2e58a960c26d5be812f3",
-  "detector_commit": "3da8845f78e71df32532889911bca2f6a56e2b5f",
+  "binary_sha256": "f3f48d83ee38b10de9462924a51a640852ef6d3ff8146f1322c9cac770b80772",
+  "detector_commit": "80862636e8e079ddb2262a041a805a8c03b2b8fb",
   "protocol": "EPIC.md Decisions #16, restated in corpus/annotations.md 1.4, applied in sections 4 and 5",
   "blind": false,
   "runs": [
     {
       "name": "OpenHands",
-      "sha256": "491ea3acd68b7c9befd44ecce2d63d3a0e6455c6a418f674cd4e418ba88c079e"
+      "sha256": "990ac98f959768083029290d8ab8e2b77159c3c0fd33ff0629370fff163fb9ef"
     },
     {
       "name": "crewAI",
-      "sha256": "aca754725b6a81ff1305ab1ea4b0c70c0acd4ceeec94423f80ba37c78416936f"
+      "sha256": "8218270066ffbd81e06aff43164f066f5ba50e388a458ba74a5fde10ec08f01c"
     },
     {
       "name": "langgraph",
@@ -20,7 +20,7 @@
     },
     {
       "name": "openai-agents-python",
-      "sha256": "168762d8c1f9c51d0f329b4f9d78de70fbe5043310151bb585f9d395b2765576"
+      "sha256": "5ae81d434b47dc85d93827d7c2bb7ef0c40b7fd30897cdd7f5d5005ee268354d"
     },
     {
       "name": "pydantic",
@@ -34,20 +34,21 @@
   "records": [
     {
       "repo": "OpenHands",
-      "path": "OpenHands/enterprise/migrations/env.py",
-      "line": 5,
+      "path": "OpenHands/enterprise/scripts/seed_conversation_data.py",
+      "line": 276,
       "population": "exact",
       "weakest_similarity": 1.0,
       "members": [
-        "OpenHands/enterprise/migrations/env.py:5-6",
-        "OpenHands/openhands/app_server/app_lifespan/alembic/env.py:7-8"
+        "OpenHands/enterprise/scripts/seed_conversation_data.py:276-279",
+        "OpenHands/enterprise/scripts/setup_and_seed.py:362-365"
       ],
       "classification": "TP",
-      "reason": "Two alembic environment scripts carry the same repository-authored rationale for silencing `alembic.runtime.plugins` before logging is configured. It is not alembic's generated text: it names this deployment's non-JSON-log constraint. Zero scaffolding, so the whole overlap is narrative saying one thing.",
-      "proposed_fix": "Move `logging.getLogger('alembic.runtime.plugins').setLevel(WARNING)` and its rationale into one helper under `openhands/db/` (the enterprise env.py already imports `openhands.db.ssl`) and call it from both env.py files.",
+      "reason": "Two enterprise seeding scripts give `seed_data` the same docstring. Its one substantive line, the org/user/org_member schema the seed targets, is a repository claim that has to change in both copies together. Boundary: the summary line is templated and each script runs on its own.",
+      "proposed_fix": "Keep the docstring on `seed_conversation_data.seed_data` and have `setup_and_seed.seed_data` cite it in one line, so the schema note lives in one place.",
       "shape": "",
       "attributes": {
-        "boundary": false
+        "boundary": true,
+        "labelled_at_repin": "v0.6.0"
       }
     },
     {
@@ -146,21 +147,21 @@
     },
     {
       "repo": "OpenHands",
-      "path": "OpenHands/enterprise/migrations/env.py",
-      "line": 86,
+      "path": "OpenHands/enterprise/server/routes/auth.py",
+      "line": 637,
       "population": "exact",
       "weakest_similarity": 1.0,
       "members": [
-        "OpenHands/enterprise/migrations/env.py:86-87",
-        "OpenHands/openhands/app_server/app_lifespan/alembic/env.py:36-37"
+        "OpenHands/enterprise/server/routes/auth.py:637-639",
+        "OpenHands/enterprise/server/routes/auth.py:958-960"
       ],
-      "classification": "FP",
-      "reason": "Alembic's own generated `env.py` boilerplate (`# this is the Alembic Config object...`), emitted twice because the repository runs two independent migration trees \u2014 both directories carry the `env.py` + `script.py.mako` + `versions/` + README set that `alembic init` writes. The canonical owner is upstream alembic's template, outside this repository, and any cross-reference is overwritten by the next regeneration while leaving the local statement unexplained.",
-      "proposed_fix": "",
-      "shape": "third-party generated scaffolding duplicated by a code generator, not by an author",
+      "classification": "TP",
+      "reason": "The same rationale for keeping `?returnTo=...` sits above both calls to `_build_onboarding_redirect` in one module. It describes what the helper does, not either call site.",
+      "proposed_fix": "Move the sentence into the docstring of `_build_onboarding_redirect` and delete both comments.",
+      "shape": "",
       "attributes": {
         "boundary": false,
-        "generator": "alembic init"
+        "labelled_at_repin": "v0.6.0"
       }
     },
     {
@@ -201,20 +202,21 @@
     },
     {
       "repo": "openai-agents-python",
-      "path": "openai-agents-python/examples/agent_patterns/human_in_the_loop.py",
-      "line": 41,
+      "path": "openai-agents-python/src/agents/agent.py",
+      "line": 523,
       "population": "exact",
       "weakest_similarity": 1.0,
       "members": [
-        "openai-agents-python/examples/agent_patterns/human_in_the_loop.py:41-48",
-        "openai-agents-python/examples/agent_patterns/human_in_the_loop_stream.py:27-34"
+        "openai-agents-python/src/agents/agent.py:523-534",
+        "openai-agents-python/src/agents/realtime/agent.py:103-116"
       ],
-      "classification": "FP",
-      "reason": "`get_temperature` in the two `human_in_the_loop` example scripts. Same shape as record 4: the examples are deliberately self-contained and the surviving overlap is the stock summary line.",
-      "proposed_fix": "",
-      "shape": "templated summary line, identical across unrelated callables (the 1.000 shape of annotations.md \u00a71.5)",
+      "classification": "TP",
+      "reason": "`Agent.clone` and `RealtimeAgent.clone` carry the same docstring, Notes and Example included. The shallow-copy caveat is one fact about `dataclasses.replace` on fields both agents inherit from `AgentBase`.",
+      "proposed_fix": "Keep the docstring on `Agent.clone` and give `RealtimeAgent.clone` a one-line reference to it, as `AsyncComputer` cites `Computer` (annotations.md 1.4 #4).",
+      "shape": "",
       "attributes": {
-        "boundary": false
+        "boundary": false,
+        "labelled_at_repin": "v0.6.0"
       }
     },
     {
@@ -257,21 +259,21 @@
     },
     {
       "repo": "OpenHands",
-      "path": "OpenHands/enterprise/migrations/env.py",
-      "line": 90,
+      "path": "OpenHands/enterprise/server/routes/integration/jira.py",
+      "line": 223,
       "population": "exact",
       "weakest_similarity": 1.0,
       "members": [
-        "OpenHands/enterprise/migrations/env.py:90-91",
-        "OpenHands/openhands/app_server/app_lifespan/alembic/env.py:40-41"
+        "OpenHands/enterprise/server/routes/integration/jira.py:223-224",
+        "OpenHands/enterprise/server/routes/integration/jira_dc.py:339-340"
       ],
       "classification": "FP",
-      "reason": "Alembic's generated `# Interpret the config file for Python logging.` boilerplate, same two env.py files and the same reason as record 7.",
+      "reason": "The Jira Cloud and Jira Data Center routes each explain their own refusal branch in `_handle_workspace_link_creation`. The two handlers are parallel code, not shared, so deleting either comment leaves that `raise` unexplained. Boundary: merging the two handlers would make it a TP.",
       "proposed_fix": "",
-      "shape": "third-party generated scaffolding duplicated by a code generator, not by an author",
+      "shape": "per-site comment on a branch that two parallel handlers repeat; without merged code no owner can hold it",
       "attributes": {
-        "boundary": false,
-        "generator": "alembic init"
+        "boundary": true,
+        "labelled_at_repin": "v0.6.0"
       }
     },
     {
@@ -318,20 +320,21 @@
     },
     {
       "repo": "openai-agents-python",
-      "path": "openai-agents-python/examples/agent_patterns/human_in_the_loop.py",
-      "line": 66,
+      "path": "openai-agents-python/src/agents/agent.py",
+      "line": 1006,
       "population": "exact",
       "weakest_similarity": 1.0,
       "members": [
-        "openai-agents-python/examples/agent_patterns/human_in_the_loop.py:66-73",
-        "openai-agents-python/examples/agent_patterns/human_in_the_loop_stream.py:52-59"
+        "openai-agents-python/src/agents/agent.py:1006-1008",
+        "openai-agents-python/src/agents/realtime/agent.py:124-126"
       ],
-      "classification": "FP",
-      "reason": "`confirm` in the two `human_in_the_loop` example scripts. Same shape as records 4 and 10.",
-      "proposed_fix": "",
-      "shape": "templated summary line, identical across unrelated callables (the 1.000 shape of annotations.md \u00a71.5)",
+      "classification": "TP",
+      "reason": "Both agents' `get_system_prompt` resolve callable instructions with the same call-then-await code and the same comment on why `iscoroutinefunction` would skip the await.",
+      "proposed_fix": "Extract the call-then-await into one `AgentBase` helper that both `get_system_prompt` implementations use, and keep the comment there.",
+      "shape": "",
       "attributes": {
-        "boundary": false
+        "boundary": false,
+        "labelled_at_repin": "v0.6.0"
       }
     },
     {
@@ -374,21 +377,21 @@
     },
     {
       "repo": "OpenHands",
-      "path": "OpenHands/enterprise/migrations/env.py",
-      "line": 103,
+      "path": "OpenHands/enterprise/server/services/email_service.py",
+      "line": 52,
       "population": "exact",
       "weakest_similarity": 1.0,
       "members": [
-        "OpenHands/enterprise/migrations/env.py:103-112",
-        "OpenHands/openhands/app_server/app_lifespan/alembic/env.py:60-70"
+        "OpenHands/enterprise/server/services/email_service.py:52-56",
+        "OpenHands/enterprise/server/services/smtp_email_service.py:117-121"
       ],
-      "classification": "FP",
-      "reason": "Alembic's generated `run_migrations_offline` docstring. Unlike records 7 and 13 a substantive paragraph does survive the strip, so the first clause of the rule passes \u2014 but the paragraph is upstream alembic's own text in a generated file, the two migration trees are independent, and the next regeneration restores any copy removed.",
-      "proposed_fix": "",
-      "shape": "third-party generated scaffolding duplicated by a code generator, not by an author",
+      "classification": "TP",
+      "reason": "`build_invitation_url` is the same static method, body and docstring, in `EmailService` and `SMTPEmailService`. The WEB_HOST rationale is one deployment fact that has to stay true in both.",
+      "proposed_fix": "Have `SMTPEmailService.build_invitation_url` delegate to `EmailService.build_invitation_url` and keep the docstring once.",
+      "shape": "",
       "attributes": {
-        "boundary": true,
-        "generator": "alembic init"
+        "boundary": false,
+        "labelled_at_repin": "v0.6.0"
       }
     },
     {
@@ -610,6 +613,6 @@
       }
     }
   ],
-  "measured_at_commit": "3da8845f78e71df32532889911bca2f6a56e2b5f",
-  "measured_at_note": "re-pinned at v0.5.8; binary_sha256 is the PyPI macosx_11_0_arm64 wheel executable. Labels from detector 32dfb82 carry forward: the draw is unchanged (corpus/annotations.md section 9)."
+  "measured_at_commit": "80862636e8e079ddb2262a041a805a8c03b2b8fb",
+  "measured_at_note": "re-pinned at v0.6.0; binary_sha256 is the PyPI macosx_11_0_arm64 wheel executable. #100 removed six drawn clusters; the six drawn in their place were labelled at this re-pin and the other 24 carry forward (corpus/annotations.md section 13)."
 }

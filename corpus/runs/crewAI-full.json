@@ -2522,7 +2522,7 @@
       "line": 2205,
       "end_line": 2215,
       "prose_kind": "docstring",
-      "message": "crewAI/lib/crewai/src/crewai/llm.py:2205-2215: TPX003 same explanation in 3 places: crewAI/lib/crewai/src/crewai/llm.py:2256-2266, crewAI/lib/crewai/src/crewai/llms/base_llm.py:846-856 (weakest crewAI/lib/crewai/src/crewai/llm.py:2256-2266 ~ crewAI/lib/crewai/src/crewai/llms/base_llm.py:846-856, similarity 0.806)",
+      "message": "crewAI/lib/crewai/src/crewai/llm.py:2205-2215: TPX003 same explanation in 3 places: crewAI/lib/crewai/src/crewai/llm.py:2256-2266, crewAI/lib/crewai/src/crewai/llms/base_llm.py:846-856 (weakest crewAI/lib/crewai/src/crewai/llm.py:2205-2215 ~ crewAI/lib/crewai/src/crewai/llms/base_llm.py:846-856, similarity 0.833)",
       "locations": [
         {
           "path": "crewAI/lib/crewai/src/crewai/llm.py",
@@ -2546,8 +2546,8 @@
       "weakest": {
         "first": {
           "path": "crewAI/lib/crewai/src/crewai/llm.py",
-          "line": 2256,
-          "end_line": 2266,
+          "line": 2205,
+          "end_line": 2215,
           "prose_kind": "docstring"
         },
         "second": {
@@ -2556,7 +2556,7 @@
           "end_line": 856,
           "prose_kind": "docstring"
         },
-        "similarity": 0.8064516129032258
+        "similarity": 0.8333333333333334
       }
     },
     {
