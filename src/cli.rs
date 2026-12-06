@@ -25,6 +25,7 @@ use std::ffi::{OsStr, OsString};
 use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ignore::{WalkBuilder, overrides::Override};
@@ -985,37 +986,41 @@ fn reroot(typed: &Path, walked: &Path, path: PathBuf) -> PathBuf {
 /// Infallible: every failure is a [`Skipped`] entry, and all of them are reported, not just the
 /// first.
 fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<String>, Places) {
+    let limits = config::PerFileLimits::new(config);
+    // Reading and parsing are most of a run and need nothing from other files.
+    let extracted = in_parallel(files, |file| {
+        let text = extract::read_source(file)?;
+        let blocks = extract::extract(file, &text)?;
+        let mut warnings = Vec::new();
+        let sources = sources_of(blocks, &text, limits.limits_for(file), &mut warnings);
+        Ok::<_, extract::Error>((sources, warnings))
+    });
+
     let mut sources = Vec::new();
     let mut skipped = Vec::new();
     // Collected, not printed: the loop runs in walk order. [`warn_sorted`] orders them.
     let mut warnings = Vec::new();
+    // Caches shared across files, so these lookups stay on this thread.
     let mut attributes = Attributes::default();
     let mut places = Places::default();
-    let limits = config::PerFileLimits::new(config);
-
-    for file in files {
-        match extract::read_source(file).and_then(|text| {
-            let mut blocks = extract::extract(file, &text)?;
-            let place = config
-                .skip_self_contained_trees
-                .then(|| attributes.repository(file))
-                .flatten()
-                .map(|(root, relative)| Place::of(&root, &relative))
-                .unwrap_or_default();
-            if attributes.marked(file) || place.migration {
-                for block in &mut blocks {
-                    block.narrative.clear();
+    for (file, result) in files.iter().zip(extracted) {
+        match result {
+            Ok((mut read, file_warnings)) => {
+                let place = config
+                    .skip_self_contained_trees
+                    .then(|| attributes.repository(file))
+                    .flatten()
+                    .map(|(root, relative)| Place::of(&root, &relative))
+                    .unwrap_or_default();
+                if attributes.marked(file) || place.migration {
+                    for source in &mut read {
+                        source.block.narrative.clear();
+                    }
                 }
+                places.insert(file, place);
+                sources.extend(read);
+                warnings.extend(file_warnings);
             }
-            places.insert(file, place);
-            Ok(sources_of(
-                blocks,
-                &text,
-                limits.limits_for(file),
-                &mut warnings,
-            ))
-        }) {
-            Ok(read) => sources.extend(read),
             // Io and parse failures alike: this file was not measured.
             Err(error) => skipped.push(Skipped {
                 path: file.display().to_string(),
@@ -1025,6 +1030,61 @@ fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<S
     }
 
     (sources, skipped, warnings, places)
+}
+
+/// The stack of each [`in_parallel`] thread.
+///
+/// The parser recurses once per nesting level and an overflow aborts the process. A spawned
+/// thread's default 2 MiB would overflow four times sooner than the 8 MiB main thread; this
+/// tolerates eight times its nesting. Untouched pages are never committed.
+const WORKER_STACK: usize = 64 << 20;
+
+/// `work` applied to every item on all available cores, the results in input order.
+///
+/// Every item runs on a worker, so how deep a file may nest does not depend on the core count.
+/// If no thread can be spawned the work runs here, on the caller's stack.
+fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let next = AtomicUsize::new(0);
+    let claim = || {
+        let mut done = Vec::new();
+        // Relaxed: the counter only hands out indices; `join` publishes the results.
+        loop {
+            let index = next.fetch_add(1, Ordering::Relaxed);
+            let Some(item) = items.get(index) else {
+                return done;
+            };
+            done.push((index, work(item)));
+        }
+    };
+    let threads = std::thread::available_parallelism()
+        .map_or(1, std::num::NonZeroUsize::get)
+        .min(items.len());
+    let mut results = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads)
+            .filter_map(|_| {
+                std::thread::Builder::new()
+                    .stack_size(WORKER_STACK)
+                    .spawn_scoped(scope, claim)
+                    .ok()
+            })
+            .collect();
+        let mut results = if workers.is_empty() {
+            claim()
+        } else {
+            Vec::new()
+        };
+        for worker in workers {
+            // A worker's panic stays a panic of this run, as it was on one thread.
+            results.extend(
+                worker
+                    .join()
+                    .unwrap_or_else(|payload| std::panic::resume_unwind(payload)),
+            );
+        }
+        results
+    });
+    results.sort_unstable_by_key(|&(index, _)| index);
+    results.into_iter().map(|(_, result)| result).collect()
 }
 
 /// Prints collected diagnostics to stderr, deduplicated and sorted by path.
@@ -1578,6 +1638,29 @@ mod tests {
         let files: Vec<_> = walks.into_iter().flat_map(|walk| walk.files).collect();
         assert_eq!(files, paths);
         assert_eq!(counts, (1, 1), "shared config reads and matcher builds");
+    }
+
+    /// Results come back in input order however the workers interleave, no input runs no thread,
+    /// and a worker's panic reaches the caller instead of a silently missing result.
+    #[test]
+    fn in_parallel_keeps_order_and_panics() {
+        let items: Vec<u64> = (0..2_000).collect();
+        // Uneven work, so workers finish out of order.
+        let squares = in_parallel(&items, |&item| {
+            (0..item % 97).fold(item, |carried, _| std::hint::black_box(carried)) * item
+        });
+        let expected: Vec<u64> = items.iter().map(|item| item * item).collect();
+        assert!(squares == expected, "results came back out of input order");
+
+        assert!(in_parallel(&[] as &[u64], |&item| item).is_empty());
+
+        let outcome = std::panic::catch_unwind(|| {
+            in_parallel(&items, |&item| {
+                assert_ne!(item, 1_234, "deliberate");
+                item
+            })
+        });
+        assert!(outcome.is_err(), "a worker's panic was swallowed");
     }
 
     /// Each per-file glob compiles once per run: compiling it per file cost 22% of a 1 763-file run
