@@ -471,3 +471,24 @@ code 11, parameter declarations 5, vendored code 1, a note that already cites it
 * **16-KiroCrew** (1): `src/kiro_crew/apps/builtins/dev_fleet/skills/feature-demo-recording/references/narrate.py:317` (R4-147)
 * **18-memanto** (5): `examples/langgraph-memanto/research_pipeline/langgraph_memanto/__init__.py:1` (R4-38); `examples/langgraph-memanto/research_pipeline/langgraph_memanto/graph.py:1` (R4-89); `examples/langgraph-memanto/research_pipeline/langgraph_memanto/graph.py:17` (R4-83); `examples/langgraph-memanto/research_pipeline/langgraph_memanto/graph.py:92` (R4-108); `examples/langgraph-memanto/research_pipeline/langgraph_memanto/nodes.py:1` (R4-118)
 * **19-pipeshub-ai** (1): `backend/python/app/connectors/sources/dropbox/connector.py:232` (R4-143)
+
+## 13. Re-pinned to `v0.6.0` (2026-12-06)
+
+The committed runs had drifted from the shipped detector while `run_all.sh` stayed green on counts:
+#96 moved one crewAI weakest edge (0.806 → 0.833, both crewAI runs), and #98–#100 took OpenHands
+80 → 69 and openai-agents-python 88 → 70 findings. Runs regenerated at `v0.6.0` (`8086263`);
+`binary_sha256` is the executable of the PyPI `macosx_11_0_arm64` wheel.
+
+#100 removed six drawn clusters: four alembic `env.py` copies (1 TP, 3 FP) and two
+`examples/agent_patterns` ones (2 FP). The draw put six exact clusters in their place, labelled by
+Claude under §1.4 and accepted by the owner: five TP (seeding scripts, boundary; `returnTo`
+rationale; `build_invitation_url`; `clone`; call-then-await) and one FP (Jira link refusal,
+boundary). The other 24 records carry forward.
+
+| population | FP / n before | FP / n now | 95% Wilson now |
+|---|---|---|---|
+| exact | 9/20 = 0.450 | 5/20 = 0.250 | 0.112 – 0.469 |
+| near | 2/10 = 0.200 | 2/10 = 0.200 | 0.057 – 0.510 |
+| all | 11/30 = 0.367 | 7/30 = 0.233 | 0.118 – 0.409 |
+
+Calibration data, not held-out evidence: the 0.40 bar set against 0.367 does not move.
