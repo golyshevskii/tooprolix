@@ -326,12 +326,12 @@ class TestTheIntervalGateJudgesTheUpperBound:
         return classification.load_preregistration(path).profile("probe")
 
     def test_the_upper_bound_is_red_where_the_point_estimate_passes(self, tmp_path: Path) -> None:
-        """The dry run is 11/30 = 0.367 with a Wilson upper bound of 0.545."""
+        """The dry run is 7/30 = 0.233 with a Wilson upper bound of 0.409."""
         artifact = classification.load(ARTIFACT)
 
-        point, _ = classification.gate(artifact, self._probe(tmp_path, threshold=0.50))
+        point, _ = classification.gate(artifact, self._probe(tmp_path, threshold=0.30))
         upper, explanation = classification.gate(
-            artifact, self._probe(tmp_path, threshold=0.50, criterion="wilson_upper")
+            artifact, self._probe(tmp_path, threshold=0.30, criterion="wilson_upper")
         )
 
         assert point
