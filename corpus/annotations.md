@@ -475,8 +475,9 @@ code 11, parameter declarations 5, vendored code 1, a note that already cites it
 ## 13. Re-pinned to `v0.6.0` (2026-12-06)
 
 The committed runs had drifted from the shipped detector while `run_all.sh` stayed green on counts:
-#96 moved one crewAI weakest edge (0.806 → 0.833, both crewAI runs), and #98–#100 took OpenHands
-80 → 69 and openai-agents-python 88 → 70 findings. Runs regenerated at `v0.6.0` (`8086263`);
+#96 moved one crewAI weakest edge (0.806 → 0.833, both crewAI runs), and OpenHands went 80 → 69 and
+openai-agents-python 88 → 70 findings: module headers left with #95 (2 + 2), migrations and examples
+with #100 (9 + 16). Runs regenerated at `v0.6.0` (`8086263`);
 `binary_sha256` is the executable of the PyPI `macosx_11_0_arm64` wheel.
 
 #100 removed six drawn clusters: four alembic `env.py` copies (1 TP, 3 FP) and two
