@@ -935,3 +935,258 @@ after:
 Post-hoc on the same 80 this is 20/71 = 0.282, upper bound 0.395. That is not a gate result: §5.4
 holds, and only a fresh pre-registered round can grade the rule. Known residue: an author stamp that
 follows code still clusters (one agentUniverse pair).
+
+## 12. Round 4 after #98–#100 — RED (2026-12-06)
+
+Pre-registered as `PREREGISTRATION.md` §9 (amendment 5, `d3382cd`) before any of the twenty was
+cloned. Detector `354a7c9`, which `v0.5.12` ships, binary sha256 `29e6f5b7…`; baseline `01f6b3f`,
+`05e96279…`. The `holdout4` profile pins every run; the runs are not committed. The artifact is at
+`ad1223d` in `refs/pull/101/head` (the PR head reverts it); with the runs regenerated from the
+pinned checkouts, `uv run python3 corpus/classification.py --artifact
+corpus/holdout4_classification.json --runs <runs> --profile holdout4` prints the RED line below.
+
+### 12.1 Runs
+
+Near and exact are the gated detector's clusters; baseline and removed are §9.7's.
+
+| # | repository | `.py` walked | skipped | near | exact | baseline | removed |
+|---|---|---|---|---|---|---|---|
+| 01 | Alpha-Dojo/DojoAgents | 693 | 0 | 0 | 0 | 0 | 0 |
+| 02 | ApodexAI/FrontierAgent | 573 | 0 | 3 | 7 | 10 | 0 |
+| 03 | HarnessRouter/harnessrouter | 574 | 0 | 7 | 20 | 27 | 0 |
+| 04 | Human-Agent-Society/reef | 1432 | 0 | 1 | 3 | 27 | 23 |
+| 05 | LeoYeAI/agent-master-skills | 4447 | 2 | 14 | 104 | 1440 | 1322 |
+| 06 | Leonxlnx/earshot | 254 | 0 | 0 | 2 | 3 | 1 |
+| 07 | OpenByteInc/QuantDinger | 1753 | 0 | 2 | 18 | 27 | 7 |
+| 08 | Osmantic/ODS | 1426 | 0 | 4 | 23 | 27 | 0 |
+| 09 | TencentCloud/Octop | 1460 | 0 | 0 | 0 | 0 | 0 |
+| 10 | davila7/claude-code-templates | 914 | 2 | 2 | 186 | 315 | 127 |
+| 11 | deepset-ai/haystack | 580 | 0 | 43 | 125 | 168 | 0 |
+| 12 | doobidoo/mcp-memory-service | 1052 | 0 | 12 | 29 | 41 | 0 |
+| 13 | earthtojake/text-to-cad | 1312 | 0 | 13 | 92 | 105 | 0 |
+| 14 | future-agi/future-agi | 6534 | 0 | 56 | 250 | 321 | 15 |
+| 15 | hummingbot/hummingbot | 1671 | 0 | 43 | 368 | 416 | 5 |
+| 16 | kirodotdev/KiroCrew | 15367 | 0 | 559 | 1255 | 1815 | 1 |
+| 17 | loopx-project/loopx | 4238 | 0 | 5 | 23 | 28 | 0 |
+| 18 | moorcheh-ai/memanto | 421 | 0 | 1 | 43 | 55 | 11 |
+| 19 | pipeshub-ai/pipeshub-ai | 12142 | 0 | 548 | 1025 | 1574 | 1 |
+| 20 | reacher-z/Awesome-REA | 319 | 0 | 0 | 0 | 0 | 0 |
+
+01, 09 and 20 have no `TPX003` cluster. `TPX001` and `TPX002` are identical under both detectors on
+all twenty.
+
+### 12.2 The verdict
+
+Four Claude subagents labelled the 160 records of §9.4 and §9.7 in shuffled order, then codex
+re-labelled them blind; they agreed on 136 under the main reading. The owner settled the 24 rule by
+rule: a reading applies as written, and a case it does not name falls to §4 and the precedents of
+rounds 1–3. Fifteen took codex's reading and nine Claude's; R4-86 differed only in strict and took
+codex's.
+
+| population | FP / n | rate | 95% Wilson | ρ=0.10 | ρ=0.20 |
+|---|---|---|---|---|---|
+| exact | 33/90 | 0.367 | 0.274 – 0.470 | 0.259 – 0.490 | 0.245 – 0.507 |
+| near | 19/30 | 0.633 | 0.455 – 0.781 | 0.448 – 0.786 | 0.441 – 0.791 |
+| **all** | **52/120** | **0.433** | **0.348 – 0.523** | 0.327 – 0.546 | 0.310 – 0.565 |
+
+`DEFF = 1 + (m − 1)ρ`, with `m` the row's records per repository (120 over 17 for all).
+
+**`RED: 95% Wilson upper bound 0.523 of FP share 0.433 against the pre-registered threshold 0.400
+(52 FP / 120 clusters)`, exit code 1.** Red under every reading: strict 63/120, codex 53/120,
+Claude 67/120. Two repositories carry 15 of the 52: claude-code-templates 8/8, KiroCrew 7/7.
+
+FP shapes: a note that already cites its owner 13, vendored code 8, generated code 7, side-by-side
+public API 6, templated summary 5, a copy shipped in a separate bundle or image 5, a self-contained
+example 4, other 4. Twenty-four are the kinds #99 and #100 skip, in places their rules do not name.
+§5.4 applies: threshold, constants and labels stay, and round 4 joins rounds 1–3 as development
+data. `TPX003` stays released; the README reports the red gate.
+
+### 12.3 What #98–#100 removed (§9.7)
+
+On the same checkouts the baseline emits 6399 clusters and the gated detector 4886: 1513 removed,
+none changed, 1322 of them in agent-master-skills. All 40 drawn removed clusters (35 exact, 5 near,
+ten repositories) are FP under every reading and by both annotators: 95% Wilson 0.912 – 1.000.
+Shapes: self-contained example 11, a copy between bundles 11, commented-out code 11, parameter
+declarations 5, vendored code 1, a note that already cites its owner 1.
+
+| | baseline `01f6b3f` | `354a7c9` |
+|---|---|---|
+| clusters | 6399 | 4886 |
+| FP share | 0.567, estimated by §9.7 | 0.433 |
+| FP clusters, estimated | ≈ 3630 | ≈ 2117 |
+| TP clusters, estimated | ≈ 2769 | ≈ 2769 |
+
+The three changes removed false positives and no sampled finding; the gate stays red.
+
+### 12.4 Verdicts
+
+`(owner)` marks a settled disagreement; reasons and fixes are in the artifact. Gate, 90 exact then
+30 near:
+
+| tag | location | pop | main | strict | Claude | codex | FP shape |
+|---|---|---|---|---|---|---|---|
+| R4-132 | `02-FrontierAgent/apodex/task_runner.py:313` | exact | TP | TP | TP | TP |  |
+| R4-71 | `02-FrontierAgent/benchmarks/frontier_search_bench/eval/verifiable/scorers/query_06/auto_scorer.py:724` | exact | TP | TP | TP | TP |  |
+| R4-91 | `02-FrontierAgent/benchmarks/frontier_search_bench/eval/verifiable/scorers/query_08/auto_scorer.py:286` | exact | TP | FP | TP | TP |  |
+| R4-90 | `02-FrontierAgent/benchmarks/frontier_search_bench/eval/verifiable/scorers/query_28/auto_scorer.py:972` | exact | FP | FP | FP | FP | per-site-note-cites-owner |
+| R4-6 | `02-FrontierAgent/workflows/agent_team/nodes/main_agent.py:167` | exact | FP | FP | FP | FP | per-site-note-cites-owner |
+| R4-152 | `02-FrontierAgent/workflows/agent_team/profile.py:362` | exact | TP | TP | TP | TP |  |
+| R4-22 | `03-harnessrouter/gateway/app.py:14158` | exact | TP (owner) | TP | TP | FP |  |
+| R4-103 | `03-harnessrouter/gateway/app.py:26201` | exact | TP | TP | TP | TP |  |
+| R4-86 | `03-harnessrouter/gateway/app.py:5112` | exact | TP (owner) | TP | TP | TP |  |
+| R4-76 | `03-harnessrouter/gateway/app.py:5145` | exact | TP | TP | TP | TP |  |
+| R4-106 | `03-harnessrouter/gateway/app.py:5161` | exact | TP | TP | TP | TP |  |
+| R4-109 | `03-harnessrouter/gateway/app.py:5185` | exact | TP | TP | TP | TP |  |
+| R4-79 | `04-reef/reef/storage/sql/coordination/store.py:382` | exact | TP | TP | TP | TP |  |
+| R4-98 | `04-reef/reef/train/slime_backend/objectives/__init__.py:31` | exact | FP | FP | FP | FP | per-site-note-cites-owner |
+| R4-77 | `04-reef/tests/slime_backend/test_slime_objectives.py:184` | exact | TP (owner) | TP | FP | TP |  |
+| R4-149 | `05-agent-master-skills/skills/1688-product-search/scripts/auth.py:60` | exact | TP | TP | TP | TP |  |
+| R4-30 | `05-agent-master-skills/skills/agi-farm/auto-dispatch.py:2` | exact | TP | TP | TP | TP |  |
+| R4-159 | `05-agent-master-skills/skills/anima-aios/anima_doctor.py:46` | exact | TP | FP | TP | TP |  |
+| R4-75 | `05-agent-master-skills/skills/anima-aios/anima_doctor.py:58` | exact | TP | FP | TP | TP |  |
+| R4-137 | `05-agent-master-skills/skills/anima-aios/anima_doctor.py:89` | exact | TP | FP | TP | TP |  |
+| R4-8 | `05-agent-master-skills/skills/anima-aios/core/exp_tracker.py:89` | exact | FP | FP | FP | FP | templated-summary |
+| R4-61 | `06-earshot/earshot/forge/tone.py:192` | exact | FP | FP | FP | FP | vendored |
+| R4-92 | `06-earshot/earshot/forge/tone.py:197` | exact | FP | FP | FP | FP | vendored |
+| R4-117 | `07-QuantDinger/backend_api_python/app/services/live_trading/binance.py:112` | exact | TP | TP | TP | TP |  |
+| R4-55 | `07-QuantDinger/backend_api_python/app/services/live_trading/binance.py:75` | exact | TP | TP | TP | TP |  |
+| R4-49 | `07-QuantDinger/backend_api_python/app/services/live_trading/binance.py:91` | exact | TP | TP | TP | TP |  |
+| R4-17 | `07-QuantDinger/backend_api_python/app/services/live_trading/bitget.py:1` | exact | TP (owner) | TP | FP | TP |  |
+| R4-46 | `07-QuantDinger/backend_api_python/app/services/live_trading/bitget.py:81` | exact | TP (owner) | TP | FP | TP |  |
+| R4-26 | `07-QuantDinger/backend_api_python/app/services/live_trading/bitget.py:86` | exact | TP (owner) | TP | FP | TP |  |
+| R4-68 | `08-ODS/ods/bin/ods-host-agent.py:23335` | exact | TP | TP | TP | TP |  |
+| R4-65 | `08-ODS/ods/bin/pixel_provider/store.py:58` | exact | TP | TP | TP | TP |  |
+| R4-60 | `08-ODS/ods/bin/portal_identity_contract.py:1` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-1 | `08-ODS/ods/extensions/services/dashboard-api/pixel_image_admission.py:45` | exact | TP (owner) | TP | FP | TP |  |
+| R4-41 | `08-ODS/ods/extensions/services/dashboard-api/tests/test_host_agent.py:23` | exact | TP | TP | TP | TP |  |
+| R4-135 | `08-ODS/ods/extensions/services/dashboard-api/tests/test_lemonade_removal_guard.py:41` | exact | FP (owner) | FP | FP | TP | per-site-table-note |
+| R4-85 | `10-claude-code-templates/cli-tool/components/skills/ai-research/loki-mode/benchmarks/results/2026-01-05-00-49-17/humaneval-solutions/0.py:5` | exact | FP | FP | FP | FP | generated |
+| R4-3 | `10-claude-code-templates/cli-tool/components/skills/ai-research/loki-mode/benchmarks/results/2026-01-05-00-49-17/humaneval-solutions/1.py:5` | exact | FP | FP | FP | FP | generated |
+| R4-115 | `10-claude-code-templates/cli-tool/components/skills/ai-research/loki-mode/benchmarks/results/2026-01-05-00-49-17/humaneval-solutions/10.py:7` | exact | FP | FP | FP | FP | generated |
+| R4-145 | `10-claude-code-templates/cli-tool/components/skills/ai-research/loki-mode/benchmarks/results/2026-01-05-00-49-17/humaneval-solutions/100.py:2` | exact | FP | FP | FP | FP | generated |
+| R4-62 | `10-claude-code-templates/cli-tool/components/skills/ai-research/loki-mode/benchmarks/results/2026-01-05-00-49-17/humaneval-solutions/101.py:2` | exact | FP | FP | FP | FP | generated |
+| R4-31 | `10-claude-code-templates/cli-tool/components/skills/ai-research/loki-mode/benchmarks/results/2026-01-05-00-49-17/humaneval-solutions/102.py:2` | exact | FP | FP | FP | FP | generated |
+| R4-81 | `11-haystack/e2e/conftest.py:26` | exact | TP (owner) | TP | TP | FP |  |
+| R4-47 | `11-haystack/haystack/components/agents/agent.py:1115` | exact | TP | TP | TP | TP |  |
+| R4-78 | `11-haystack/haystack/components/agents/agent.py:1151` | exact | TP | TP | TP | TP |  |
+| R4-138 | `11-haystack/haystack/components/agents/agent.py:714` | exact | TP (owner) | FP | FP | TP |  |
+| R4-9 | `11-haystack/haystack/components/agents/agent.py:996` | exact | TP (owner) | TP | FP | TP |  |
+| R4-12 | `11-haystack/haystack/components/agents/tool_calling.py:578` | exact | TP | TP | TP | TP |  |
+| R4-128 | `12-mcp-memory-service/src/mcp_memory_service/cli/lifecycle.py:1044` | exact | TP | TP | TP | TP |  |
+| R4-64 | `12-mcp-memory-service/src/mcp_memory_service/mcp_server.py:126` | exact | TP | FP | TP | TP |  |
+| R4-36 | `12-mcp-memory-service/src/mcp_memory_service/mcp_server.py:154` | exact | TP | FP | TP | TP |  |
+| R4-93 | `12-mcp-memory-service/src/mcp_memory_service/mcp_server.py:28` | exact | FP | FP | FP | FP | per-site-note-cites-owner |
+| R4-95 | `12-mcp-memory-service/src/mcp_memory_service/server/handlers/documents.py:74` | exact | TP (owner) | TP | FP | TP |  |
+| R4-140 | `12-mcp-memory-service/src/mcp_memory_service/storage/base.py:1076` | exact | FP (owner) | FP | FP | TP | side-by-side-api |
+| R4-15 | `13-text-to-cad/models/assemblies/src/mechanical_iris_aperture/mechanical_iris_aperture.py:16` | exact | TP (owner) | TP | TP | FP |  |
+| R4-99 | `13-text-to-cad/models/f14d/src/lib/context.py:50` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-43 | `13-text-to-cad/models/hypercar/src/lib/details.py:52` | exact | TP | TP | TP | TP |  |
+| R4-94 | `13-text-to-cad/models/juno/src/lib/juno_lib.py:81` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-24 | `13-text-to-cad/models/moonwatch/src/lib/mvt_base.py:533` | exact | TP | FP | TP | TP |  |
+| R4-129 | `13-text-to-cad/models/radial/src/lib/castings.py:59` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-80 | `14-future-agi/deploy/standalone/bin/bootstrap.py:669` | exact | TP (owner) | TP | FP | TP |  |
+| R4-96 | `14-future-agi/deploy/tests/test_image_size_budget.py:15` | exact | TP (owner) | TP | FP | TP |  |
+| R4-107 | `14-future-agi/futureagi/accounts/aws_marketplace_utils.py:38` | exact | TP | TP | TP | TP |  |
+| R4-153 | `14-future-agi/futureagi/accounts/models/organization_membership.py:75` | exact | FP | FP | FP | FP | side-by-side-api |
+| R4-27 | `14-future-agi/futureagi/accounts/models/user.py:380` | exact | TP | TP | TP | TP |  |
+| R4-23 | `14-future-agi/futureagi/accounts/tests/test_comprehensive_login_rbac_e2e.py:130` | exact | TP | TP | TP | TP |  |
+| R4-123 | `15-hummingbot/controllers/directional_trading/ai_livestream.py:61` | exact | TP | TP | TP | TP |  |
+| R4-28 | `15-hummingbot/controllers/generic/grid_strike.py:16` | exact | FP (owner) | FP | FP | TP | templated-summary |
+| R4-111 | `15-hummingbot/hummingbot/client/command/gateway_api_manager.py:133` | exact | TP (owner) | FP | TP | FP |  |
+| R4-136 | `15-hummingbot/hummingbot/client/ui/interface_utils.py:38` | exact | TP | FP | TP | TP |  |
+| R4-158 | `15-hummingbot/hummingbot/connector/client_order_tracker.py:46` | exact | TP | TP | TP | TP |  |
+| R4-105 | `16-KiroCrew/evals/tasks/cases/medium/L1-ledger-eur/base/ledger/report.py:1` | exact | FP | FP | FP | FP | vendored |
+| R4-18 | `16-KiroCrew/evals/tasks/cases/medium/L1-ledger-eur/base/ledger/tax.py:19` | exact | FP | FP | FP | FP | vendored |
+| R4-88 | `16-KiroCrew/evals/tasks/cases/medium/M1-ics-feed/base/ics_feed.py:1` | exact | FP | FP | FP | FP | vendored |
+| R4-2 | `16-KiroCrew/evals/tasks/cases/medium/M1-ics-feed/base/ics_feed.py:36` | exact | FP | FP | FP | FP | vendored |
+| R4-67 | `16-KiroCrew/evals/tasks/cases/medium/M1-ics-feed/base/ics_feed.py:55` | exact | FP | FP | FP | FP | vendored |
+| R4-126 | `17-loopx/benchmark/swe-marathon/agents/codex_goal_agent.py:1` | exact | FP | FP | FP | FP | per-site-note-cites-owner |
+| R4-29 | `17-loopx/loopx/authority.py:30` | exact | FP | FP | FP | FP | per-site-note-cites-owner |
+| R4-44 | `17-loopx/loopx/capabilities/content_ops/cli.py:77` | exact | TP | TP | TP | TP |  |
+| R4-150 | `17-loopx/loopx/capabilities/machine_configuration/cli.py:279` | exact | TP | TP | TP | TP |  |
+| R4-142 | `17-loopx/loopx/cli_commands/explore.py:763` | exact | TP | TP | TP | TP |  |
+| R4-157 | `18-memanto/examples/langgraph-memanto/memanto_base_store/memanto_store.py:162` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-146 | `18-memanto/examples/langgraph-memanto/memanto_base_store/memanto_store.py:205` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-10 | `18-memanto/examples/langgraph-memanto/memanto_base_store/memanto_store.py:98` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-32 | `18-memanto/memanto/app/services/agent_service.py:55` | exact | TP | TP | TP | TP |  |
+| R4-45 | `18-memanto/memanto/app/services/agent_service.py:70` | exact | TP (owner) | FP | FP | TP |  |
+| R4-110 | `19-pipeshub-ai/backend/db/tests/test_kv_access_map.py:198` | exact | FP | FP | FP | FP | per-site-note-cites-owner |
+| R4-37 | `19-pipeshub-ai/backend/db/versions/kg/0007_queue_release.py:19` | exact | TP (owner) | TP | FP | TP |  |
+| R4-51 | `19-pipeshub-ai/backend/python/app/agent_loop_lib/agent/__init__.py:16` | exact | TP | TP | TP | TP |  |
+| R4-101 | `19-pipeshub-ai/backend/python/app/agent_loop_lib/hooks/middleware/builtin/retry.py:29` | exact | FP (owner) | FP | FP | TP | per-site-note-cites-owner |
+| R4-155 | `19-pipeshub-ai/backend/python/app/agent_loop_lib/sandbox/coding/docker.py:1904` | exact | TP (owner) | TP | TP | FP |  |
+| R4-133 | `02-FrontierAgent/apodex/task_runner.py:364` | near | TP | TP | TP | TP |  |
+| R4-114 | `02-FrontierAgent/workflows/agent_team/nodes/main_agent.py:463` | near | TP | TP | TP | TP |  |
+| R4-70 | `03-harnessrouter/gateway/app.py:29236` | near | TP | TP | TP | TP |  |
+| R4-63 | `03-harnessrouter/gateway/app.py:4946` | near | TP | TP | TP | TP |  |
+| R4-113 | `04-reef/reef/samples/generated_tasks/generator.py:175` | near | FP | FP | FP | FP | self-contained-example |
+| R4-102 | `05-agent-master-skills/skills/anima-aios/core/level_system.py:66` | near | TP | TP | TP | TP |  |
+| R4-119 | `05-agent-master-skills/skills/anti-seo-researcher/scripts/brand_scorer.py:61` | near | TP | TP | TP | TP |  |
+| R4-73 | `07-QuantDinger/backend_api_python/app/data_sources/cn_stock.py:1` | near | FP | FP | FP | FP | side-by-side-api |
+| R4-21 | `07-QuantDinger/library/indicators/162_quantdinger_auto_structure_fibonacci.py:13` | near | FP | FP | FP | FP | param-declarations |
+| R4-154 | `08-ODS/ods/bin/ods-host-agent.py:9228` | near | TP (owner) | TP | FP | TP |  |
+| R4-16 | `08-ODS/ods/extensions/services/token-spy/db.py:414` | near | FP | FP | FP | FP | side-by-side-api |
+| R4-141 | `10-claude-code-templates/cli-tool/components/skills/enterprise-communication/capa-officer/scripts/example.py:2` | near | FP | FP | FP | FP | generated |
+| R4-58 | `10-claude-code-templates/cli-tool/components/skills/scientific/pytorch-lightning/scripts/template_datamodule.py:174` | near | FP | FP | FP | FP | commented-code |
+| R4-144 | `11-haystack/haystack/components/caching/cache_checker.py:147` | near | FP | FP | FP | FP | side-by-side-api |
+| R4-4 | `11-haystack/haystack/components/classifiers/openai_decisions_document_classifier.py:240` | near | FP | FP | FP | FP | templated-summary |
+| R4-39 | `12-mcp-memory-service/run_server.py:17` | near | FP | FP | FP | FP | per-site-note-cites-owner |
+| R4-42 | `12-mcp-memory-service/run_server.py:36` | near | FP | FP | FP | FP | per-site-note-cites-owner |
+| R4-84 | `13-text-to-cad/models/f1/src/f1.py:473` | near | FP | FP | FP | FP | bundle-copy |
+| R4-19 | `13-text-to-cad/models/f1/src/lib/mono_tub.py:116` | near | TP | TP | TP | TP |  |
+| R4-116 | `14-future-agi/deploy/update/apply.py:2438` | near | FP | FP | FP | FP | per-site-note-cites-owner |
+| R4-50 | `14-future-agi/futureagi/agent_playground/services/engine/utils/json_path.py:283` | near | FP | FP | FP | FP | templated-summary |
+| R4-56 | `15-hummingbot/hummingbot/connector/derivative/backpack_perpetual/backpack_perpetual_auth.py:56` | near | TP (owner) | TP | FP | TP |  |
+| R4-34 | `15-hummingbot/hummingbot/connector/derivative/binance_perpetual/binance_perpetual_api_order_book_data_source.py:316` | near | FP | FP | FP | FP | side-by-side-api |
+| R4-121 | `16-KiroCrew/evals/tasks/cases/long/L1v2-ledger-eu/base/ledger/totals.py:14` | near | FP | FP | FP | FP | fixture-copy |
+| R4-40 | `16-KiroCrew/evals/tasks/cases/simple/S1-image-name-cap/ref/attach_names.py:23` | near | FP | FP | FP | FP | vendored |
+| R4-74 | `17-loopx/loopx/capabilities/decision_context/packets.py:45` | near | FP | FP | FP | FP | per-site-note-cites-owner |
+| R4-151 | `17-loopx/loopx/capabilities/explore/todo_branch_plan.py:527` | near | TP | TP | TP | TP |  |
+| R4-69 | `18-memanto/memanto/cli/analyze/mem0_compare.py:1` | near | TP (owner) | TP | FP | TP |  |
+| R4-124 | `19-pipeshub-ai/backend/db/tests/test_kg_downgrade.py:664` | near | FP | FP | FP | FP | templated-summary |
+| R4-148 | `19-pipeshub-ai/backend/python/app/agent_loop_lib/agent/__init__.py:1` | near | FP | FP | FP | FP | per-site-note-cites-owner |
+
+Removed by #98–#100 (§9.7):
+
+| tag | location | pop | main | strict | Claude | codex | FP shape |
+|---|---|---|---|---|---|---|---|
+| R4-7 | `04-reef/recipes/basic/harness/report.py:19` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-48 | `04-reef/recipes/beta/autoenvscaling/generator.py:1206` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-5 | `04-reef/recipes/openclawrl/examples/openclawrl/results/learning_curve.py:65` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-97 | `04-reef/recipes/openclawrl/slime/distillation.py:264` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-130 | `04-reef/recipes/openclawrl/slime/distillation.py:296` | exact | FP | FP | FP | FP | vendored |
+| R4-72 | `04-reef/recipes/openclawrl/slime/worker.py:218` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-52 | `05-agent-master-skills/skills/ad-ready/scripts/generate.py:64` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-120 | `05-agent-master-skills/skills/ad-ready/scripts/generate.py:9` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-66 | `05-agent-master-skills/skills/agent-council/scripts/rename_channel.py:2` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-112 | `05-agent-master-skills/skills/agent-council/scripts/setup_channel.py:2` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-35 | `05-agent-master-skills/skills/ai-flight/scripts/common.py:136` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-160 | `05-agent-master-skills/skills/ai-flight/scripts/common.py:31` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-122 | `06-earshot/earshot/forge/recipes/swipe.py:108` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-131 | `07-QuantDinger/library/strategies/009_quantdinger_support_resistance.py:6` | exact | FP | FP | FP | FP | param-declarations |
+| R4-33 | `07-QuantDinger/library/strategies/016_quantdinger_dual_ema_cross.py:6` | exact | FP | FP | FP | FP | param-declarations |
+| R4-156 | `07-QuantDinger/library/strategies/025_quantdinger_ut_bot.py:6` | exact | FP | FP | FP | FP | param-declarations |
+| R4-134 | `07-QuantDinger/library/strategies/032_quantdinger_alpha_trend.py:3` | exact | FP | FP | FP | FP | param-declarations |
+| R4-104 | `10-claude-code-templates/cli-tool/components/skills/creative-design/slack-gif-creator/core/easing.py:123` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-82 | `10-claude-code-templates/cli-tool/components/skills/creative-design/slack-gif-creator/core/easing.py:166` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-25 | `10-claude-code-templates/cli-tool/components/skills/creative-design/slack-gif-creator/core/easing.py:198` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-54 | `10-claude-code-templates/cli-tool/components/skills/creative-design/slack-gif-creator/core/easing.py:2` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-87 | `10-claude-code-templates/cli-tool/components/skills/creative-design/slack-gif-creator/core/easing.py:216` | exact | FP | FP | FP | FP | bundle-copy |
+| R4-127 | `14-future-agi/futureagi/ee/agenthub/synthetic_data_agent/synthetic_data_agent.py:1674` | exact | FP | FP | FP | FP | commented-code |
+| R4-125 | `14-future-agi/futureagi/ee/agenthub/synthetic_data_agent/synthetic_data_agent.py:3503` | exact | FP | FP | FP | FP | commented-code |
+| R4-100 | `14-future-agi/futureagi/ee/agenthub/synthetic_data_agent/synthetic_data_agent.py:3534` | exact | FP | FP | FP | FP | commented-code |
+| R4-139 | `14-future-agi/futureagi/ee/agenthub/synthetic_data_agent/synthetic_data_agent.py:3539` | exact | FP | FP | FP | FP | commented-code |
+| R4-14 | `15-hummingbot/test/hummingbot/connector/exchange/bing_x/test_bing_x_api_user_stream_data_source.py:42` | exact | FP | FP | FP | FP | commented-code |
+| R4-20 | `15-hummingbot/test/hummingbot/strategy/spot_perpetual_arbitrage/test_spot_perpetual_arbitrage.py:299` | exact | FP | FP | FP | FP | commented-code |
+| R4-147 | `16-KiroCrew/src/kiro_crew/apps/builtins/dev_fleet/skills/feature-demo-recording/references/narrate.py:317` | exact | FP | FP | FP | FP | per-site-note-cites-owner |
+| R4-38 | `18-memanto/examples/langgraph-memanto/research_pipeline/langgraph_memanto/__init__.py:1` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-89 | `18-memanto/examples/langgraph-memanto/research_pipeline/langgraph_memanto/graph.py:1` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-83 | `18-memanto/examples/langgraph-memanto/research_pipeline/langgraph_memanto/graph.py:17` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-108 | `18-memanto/examples/langgraph-memanto/research_pipeline/langgraph_memanto/graph.py:92` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-118 | `18-memanto/examples/langgraph-memanto/research_pipeline/langgraph_memanto/nodes.py:1` | exact | FP | FP | FP | FP | self-contained-example |
+| R4-143 | `19-pipeshub-ai/backend/python/app/connectors/sources/dropbox/connector.py:232` | exact | FP | FP | FP | FP | commented-code |
+| R4-13 | `07-QuantDinger/library/strategies/031_quantdinger_parabolic_sar_close.py:3` | near | FP | FP | FP | FP | param-declarations |
+| R4-57 | `14-future-agi/futureagi/ee/agenthub/synthetic_data_agent/synthetic_data_agent.py:3516` | near | FP | FP | FP | FP | commented-code |
+| R4-59 | `15-hummingbot/test/hummingbot/connector/derivative/dydx_v4_perpetual/test_dydx_v4_perpetual_derivative.py:1310` | near | FP | FP | FP | FP | commented-code |
+| R4-11 | `15-hummingbot/test/hummingbot/connector/exchange/coinbase_advanced_trade/test_coinbase_advanced_trade_exchange.py:2010` | near | FP | FP | FP | FP | commented-code |
+| R4-53 | `15-hummingbot/test/hummingbot/connector/exchange/derive/test_derive_exchange.py:1796` | near | FP | FP | FP | FP | commented-code |

@@ -77,11 +77,13 @@ Several codes, blanket suppression, and repository-wide config live in
 ## Validation
 
 Every threshold is read off six pinned real repositories rather than chosen by taste. On twenty
-held-out repositories that took no part in calibration, 29 to 37 of 80 sampled `TPX003` clusters are
-false positives, depending on the annotator: a 95% upper bound of 0.47 to 0.57, above the
-pre-registered gate of 0.40. They are self-contained examples, generated code and templated
-summaries ([`corpus/annotations.md`](corpus/annotations.md)). Critical guards are mutation-proved: a
-test that stays green when its guarantee is broken is deleted.
+fresh held-out repositories, 52 of 120 sampled `TPX003` clusters are false positives: a 95% upper
+bound of 0.52, above the pre-registered gate of 0.40. The rules for commented-out code, marked
+generated files and self-contained trees removed 1513 of 6399 clusters there, and all 40 sampled
+removed clusters were false positives. Most of the rest are notes that already cite their owner,
+vendored or generated code, and copies outside the named directories
+([`corpus/annotations.md`](corpus/annotations.md) §12). Critical guards are mutation-proved: a test
+that stays green when its guarantee is broken is deleted.
 
 ## Why tooprolix
 
