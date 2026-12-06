@@ -972,6 +972,7 @@ fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<S
     let mut warnings = Vec::new();
     let mut attributes = Attributes::default();
     let mut places = Places::default();
+    let limits = config::PerFileLimits::new(config);
 
     for file in files {
         match extract::read_source(file).and_then(|text| {
@@ -991,7 +992,7 @@ fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<S
             Ok(sources_of(
                 blocks,
                 &text,
-                config.limits_for(file),
+                limits.limits_for(file),
                 &mut warnings,
             ))
         }) {
@@ -1558,6 +1559,60 @@ mod tests {
         let files: Vec<_> = walks.into_iter().flat_map(|walk| walk.files).collect();
         assert_eq!(files, paths);
         assert_eq!(counts, (1, 1), "shared config reads and matcher builds");
+    }
+
+    /// Each per-file glob compiles once per run: compiling it per file cost 22% of a 1 763-file run
+    /// with four entries.
+    #[test]
+    fn a_run_compiles_each_per_file_glob_once() {
+        let root = std::env::temp_dir().join(format!(
+            "tooprolix-per-file-compiles-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(root.join("strict")).expect("create fixture");
+        std::fs::write(
+            root.join("pyproject.toml"),
+            "[tool.tooprolix.per-file-comment-max-volume]\n\"strict/\" = 0\n\
+             [tool.tooprolix.per-file-docstring-max-volume]\n\"*.py\" = 7\n",
+        )
+        .expect("write config");
+        let files: Vec<_> = ["a.py", "b.py", "strict/c.py"]
+            .into_iter()
+            .map(|name| {
+                let path = root.join(name);
+                std::fs::write(&path, "# why\nx = 1\n").expect("write source");
+                path
+            })
+            .collect();
+        let config = config::load(&root).expect("valid config");
+        config::PER_FILE_BUILDS.set(0);
+
+        let (sources, ..) = read(&files, &config);
+        let builds = config::PER_FILE_BUILDS.get();
+        std::fs::remove_dir_all(&root).expect("remove fixture");
+
+        let mut limits: Vec<_> = sources
+            .iter()
+            .map(|source| {
+                let name = source.block.path.file_name().expect("a file name");
+                (name.to_string_lossy().into_owned(), source.limits)
+            })
+            .collect();
+        limits.sort_by(|left, right| left.0.cmp(&right.0));
+        let default = Limits::default().comment_max_volume;
+        assert_eq!(
+            limits,
+            [("a.py", default, 7), ("b.py", default, 7), ("c.py", 0, 7)].map(
+                |(name, comment, docstring)| (
+                    name.to_owned(),
+                    Limits {
+                        comment_max_volume: comment,
+                        docstring_max_volume: docstring,
+                    }
+                )
+            )
+        );
+        assert_eq!(builds, 2, "one compile per entry, not per entry and file");
     }
 
     #[test]
