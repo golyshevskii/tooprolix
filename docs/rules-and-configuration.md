@@ -11,9 +11,12 @@ For output format, exit codes, and the JSON schema, see [cli-contract.md](cli-co
 | --- | --- | --- |
 | `TPX001` | A comment run longer than its word limit | Released |
 | `TPX002` | A docstring longer than its word limit | Released |
-| `TPX003` | One explanation repeated across comments and docstrings, reported once with every place it appears | Released |
+| `TPX003` | One explanation repeated across comments and docstrings, reported once with every place it appears | Preview |
 
-`tooprolix --rules` prints these same three columns; a test keeps this table identical to it.
+`tooprolix --rules` prints these same three columns; a test keeps this table identical to it. A
+`Preview` rule runs by default but has not passed its held-out false-positive gate
+([`corpus/annotations.md`](../corpus/annotations.md) §12), so its findings may change in a minor
+release.
 
 ### Volume boundaries
 

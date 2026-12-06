@@ -82,8 +82,9 @@ bound of 0.52, above the pre-registered gate of 0.40. The rules for commented-ou
 generated files and self-contained trees removed 1513 of 6399 clusters there, and all 40 sampled
 removed clusters were false positives. Most of the rest are notes that already cite their owner,
 vendored or generated code, and copies outside the named directories
-([`corpus/annotations.md`](corpus/annotations.md) §12). Critical guards are mutation-proved: a test
-that stays green when its guarantee is broken is deleted.
+([`corpus/annotations.md`](corpus/annotations.md) §12). `TPX003` is in preview until a fresh round
+passes. Critical guards are mutation-proved: a test that stays green when its guarantee is broken
+is deleted.
 
 ## Why tooprolix
 

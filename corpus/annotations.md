@@ -999,7 +999,8 @@ FP shapes: a note that already cites its owner 13, vendored code 8, generated co
 public API 6, templated summary 5, a copy shipped in a separate bundle or image 5, a self-contained
 example 4, other 4. Twenty-four are the kinds #99 and #100 skip, in places their rules do not name.
 §5.4 applies: threshold, constants and labels stay, and round 4 joins rounds 1–3 as development
-data. `TPX003` stays released; the README reports the red gate.
+data. The owner moved `TPX003` to preview until a fresh pre-registered round passes;
+the README reports the red gate.
 
 ### 12.3 What #98–#100 removed (§9.7)
 

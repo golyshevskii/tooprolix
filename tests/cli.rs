@@ -4046,7 +4046,7 @@ fn the_rules_listing_and_the_help_render_the_same_registry() {
     assert_eq!(
         listed.len(),
         3,
-        "`--rules` does not list exactly the three released rules: {:?}",
+        "`--rules` does not list exactly the three shipping rules: {:?}",
         stdout_of(&rules)
     );
     for line in &listed {

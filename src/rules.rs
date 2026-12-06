@@ -85,11 +85,11 @@ pub struct Documented {
     pub code: &'static str,
     /// One line saying what the rule detects.
     pub description: &'static str,
-    /// Whether the rule ships today.
+    /// `Released`, or `Preview` while the rule has not passed its held-out false-positive gate.
     pub status: &'static str,
 }
 
-/// Each released rule's public text: the one source for `--help`, `--rules` and the documented
+/// Each shipping rule's public text: the one source for `--help`, `--rules` and the documented
 /// tables.
 pub const CATALOGUE: [Documented; 3] = [
     Documented {
@@ -106,7 +106,7 @@ pub const CATALOGUE: [Documented; 3] = [
         code: "TPX003",
         description: "One explanation repeated across comments and docstrings, reported once with \
                       every place it appears",
-        status: "Released",
+        status: "Preview",
     },
 ];
 
@@ -385,7 +385,7 @@ mod tests {
     }
 
     #[test]
-    fn the_catalogue_documents_exactly_the_released_rules() {
+    fn the_catalogue_documents_exactly_the_shipping_rules() {
         assert_eq!(CATALOGUE.len(), Rule::ALL.len());
         for (rule, documented) in Rule::ALL.into_iter().zip(CATALOGUE) {
             assert_eq!(
@@ -393,7 +393,13 @@ mod tests {
                 documented.code,
                 "the catalogue and the rule registry disagree about the codes, in order"
             );
-            assert_eq!(documented.status, "Released");
+            // TPX003 failed its held-out false-positive gate (corpus/annotations.md §12).
+            let status = if rule == Rule::DuplicateProse {
+                "Preview"
+            } else {
+                "Released"
+            };
+            assert_eq!(documented.status, status, "{}", rule.code());
         }
 
         // Check each description against the detector that runs under its code, so swapped
