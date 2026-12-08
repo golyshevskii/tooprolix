@@ -7,24 +7,12 @@
   "blind": false,
   "runs": [
     {
-      "name": "AutoGPT",
-      "sha256": "652b97585c19721746dd381534db48611f1287189133cda766d5a82827b4b5f9"
-    },
-    {
       "name": "OpenHands",
       "sha256": "990ac98f959768083029290d8ab8e2b77159c3c0fd33ff0629370fff163fb9ef"
     },
     {
-      "name": "adk-python",
-      "sha256": "365b20e8c5d8910f964ddaf056bde8494141297a589b53dd5c30b09d9d5a80f6"
-    },
-    {
       "name": "crewAI",
       "sha256": "8218270066ffbd81e06aff43164f066f5ba50e388a458ba74a5fde10ec08f01c"
-    },
-    {
-      "name": "django",
-      "sha256": "f8fa09b3e4630dbedf2caffc0673c51d24c301b2f95129b777431a8d5c49efde"
     },
     {
       "name": "langgraph",
@@ -41,10 +29,6 @@
     {
       "name": "requests",
       "sha256": "cc413a239f600c626900bdce7a2b0d2cb4dc2cb00769dc16040bc0df4e797aa4"
-    },
-    {
-      "name": "scikit-learn",
-      "sha256": "de345f6a10e1b28787e36e1a5b6ba3022a03f85c63852068d1a9253f4fba9ea0"
     }
   ],
   "records": [
@@ -274,190 +258,158 @@
       }
     },
     {
-      "repo": "AutoGPT",
-      "path": "AutoGPT/autogpt_platform/autogpt_libs/autogpt_libs/logging/formatters.py",
-      "line": 10,
+      "repo": "OpenHands",
+      "path": "OpenHands/enterprise/server/routes/integration/jira.py",
+      "line": 223,
       "population": "exact",
       "weakest_similarity": 1.0,
       "members": [
-        "AutoGPT/autogpt_platform/autogpt_libs/autogpt_libs/logging/formatters.py:10-18",
-        "AutoGPT/classic/forge/forge/logging/formatters.py:10-18"
+        "OpenHands/enterprise/server/routes/integration/jira.py:223-224",
+        "OpenHands/enterprise/server/routes/integration/jira_dc.py:339-340"
       ],
       "classification": "FP",
-      "reason": "`FancyConsoleFormatter` and its docstring are copied whole between two separately distributed packages: `autogpt-libs` (platform) and `autogpt-classic` (`classic/forge`). Neither depends on the other, so a cross-reference would leave the copy installed alone without its reference, and nothing inherits the class.",
-      "proposed_fix": "",
-      "shape": "a copy shipped in a separate distribution that does not depend on the other; no owner can hold one copy",
-      "attributes": {
-        "boundary": true,
-        "labelled_at_extension": "2026-12-08",
-        "new_shape": true
-      }
-    },
-    {
-      "repo": "adk-python",
-      "path": "adk-python/contributing/samples/a2a/a2a_basic/remote_a2a/check_prime_agent/agent.py",
-      "line": 23,
-      "population": "exact",
-      "weakest_similarity": 1.0,
-      "members": [
-        "adk-python/contributing/samples/a2a/a2a_basic/remote_a2a/check_prime_agent/agent.py:23-30",
-        "adk-python/contributing/samples/a2a/a2a_root/remote_a2a/hello_world/agent.py:41-48",
-        "adk-python/contributing/samples/config/core_callback_config/tools.py:38-45",
-        "adk-python/contributing/samples/context_management/history_management/agent.py:41-48",
-        "adk-python/contributing/samples/context_management/migrate_session_db/agent.py:34-41",
-        "adk-python/contributing/samples/core/hello_world/agent.py:40-47",
-        "adk-python/contributing/samples/live/live_bidi_streaming_single_agent/agent.py:40-47",
-        "adk-python/contributing/samples/models/hello_world_anthropic/agent.py:35-42",
-        "adk-python/contributing/samples/models/hello_world_apigeellm/agent.py:40-47",
-        "adk-python/contributing/samples/models/hello_world_gemma/agent.py:36-43",
-        "adk-python/contributing/samples/models/hello_world_gemma3_ollama/agent.py:38-45",
-        "adk-python/contributing/samples/models/hello_world_litellm/agent.py:35-42",
-        "adk-python/contributing/samples/models/hello_world_ollama/agent.py:34-41",
-        "adk-python/contributing/samples/patterns/fields_planner/agent.py:42-49",
-        "adk-python/contributing/samples/tools/tool_functions_config/tools.py:38-45",
-        "adk-python/tests/integration/fixture/hello_world_agent/agent.py:35-42",
-        "adk-python/tests/integration/fixture/hello_world_agent_async/agent.py:39-46"
-      ],
-      "classification": "FP",
-      "reason": "Seventeen `check_prime` tool functions, each in a self-contained sample or test fixture. After Args and Returns go, the overlap is the stock summary `Check if a given list of numbers are prime.` Cross-referencing between standalone samples makes them worse as documentation.",
-      "proposed_fix": "",
-      "shape": "templated summary line, identical across unrelated callables (the 1.000 shape of annotations.md \u00a71.5)",
-      "attributes": {
-        "boundary": false,
-        "labelled_at_extension": "2026-12-08"
-      }
-    },
-    {
-      "repo": "django",
-      "path": "django/django/conf/global_settings.py",
-      "line": 429,
-      "population": "exact",
-      "weakest_similarity": 1.0,
-      "members": [
-        "django/django/conf/global_settings.py:429-430",
-        "django/django/conf/locale/en/formats.py:20-21"
-      ],
-      "classification": "TP",
-      "reason": "`conf/locale/en/formats.py` overrides `FIRST_DAY_OF_WEEK` from `global_settings.py` and repeats its comment, the value encoding (0 is Sunday). An override repeating its base: the other locale files (`de`, `fr`, `en_GB`) set the value without restating it. Boundary: a settings module, not a callable.",
-      "proposed_fix": "Keep the encoding note on `global_settings.FIRST_DAY_OF_WEEK`; `locale/en/formats.py` drops it as the other locale files do.",
-      "shape": "",
-      "attributes": {
-        "boundary": true,
-        "labelled_at_extension": "2026-12-08"
-      }
-    },
-    {
-      "repo": "scikit-learn",
-      "path": "scikit-learn/benchmarks/bench_covertype.py",
-      "line": 67,
-      "population": "exact",
-      "weakest_similarity": 1.0,
-      "members": [
-        "scikit-learn/benchmarks/bench_covertype.py:67-68",
-        "scikit-learn/benchmarks/bench_mnist.py:51-52"
-      ],
-      "classification": "TP",
-      "reason": "Two benchmark scripts build the same memoized, read-only `joblib.Memory` and carry the same rationale above it; only the cache directory name differs. Same family as round 1 E1 (a rationale copied into benchmark runners). Boundary: `benchmarks/` has no shared module yet, so the owner is a new one.",
-      "proposed_fix": "Hoist the cache construction and its comment into one benchmarks helper, `benchmark_memory(name)`, that both scripts call.",
-      "shape": "",
-      "attributes": {
-        "boundary": true,
-        "labelled_at_extension": "2026-12-08"
-      }
-    },
-    {
-      "repo": "AutoGPT",
-      "path": "AutoGPT/autogpt_platform/backend/backend/api/external/v1/integrations_test.py",
-      "line": 57,
-      "population": "exact",
-      "weakest_similarity": 1.0,
-      "members": [
-        "AutoGPT/autogpt_platform/backend/backend/api/external/v1/integrations_test.py:57-58",
-        "AutoGPT/autogpt_platform/backend/backend/api/features/integrations/router_test.py:483-484"
-      ],
-      "classification": "FP",
-      "reason": "Two `test_blank_secret_rejected` tests, one per route (external v1 and the internal integrations router), each say what their own test covers and already cite the shared owner, `credential_input_test.py`. The test bodies differ; the note is per site.",
+      "reason": "The Jira Cloud and Jira Data Center routes each explain their own refusal branch in `_handle_workspace_link_creation`. The two handlers are parallel code, not shared, so deleting either comment leaves that `raise` unexplained. Boundary: merging the two handlers would make it a TP.",
       "proposed_fix": "",
       "shape": "per-site comment on a branch that two parallel handlers repeat; without merged code no owner can hold it",
       "attributes": {
         "boundary": true,
-        "labelled_at_extension": "2026-12-08"
+        "labelled_at_repin": "v0.6.0"
       }
     },
     {
-      "repo": "adk-python",
-      "path": "adk-python/contributing/samples/a2a/a2a_root/remote_a2a/hello_world/agent.py",
-      "line": 24,
+      "repo": "crewAI",
+      "path": "crewAI/lib/crewai/src/crewai/agents/agent_adapters/base_agent_adapter.py",
+      "line": 42,
       "population": "exact",
       "weakest_similarity": 1.0,
       "members": [
-        "adk-python/contributing/samples/a2a/a2a_root/remote_a2a/hello_world/agent.py:24-31",
-        "adk-python/contributing/samples/config/core_callback_config/tools.py:21-28",
-        "adk-python/contributing/samples/context_management/history_management/agent.py:24-31",
-        "adk-python/contributing/samples/context_management/migrate_session_db/agent.py:22-29",
-        "adk-python/contributing/samples/core/hello_world/agent.py:23-30",
-        "adk-python/contributing/samples/live/live_bidi_streaming_single_agent/agent.py:23-30",
-        "adk-python/contributing/samples/models/hello_world_anthropic/agent.py:23-30",
-        "adk-python/contributing/samples/models/hello_world_apigeellm/agent.py:23-30",
-        "adk-python/contributing/samples/models/hello_world_gemma/agent.py:24-31",
-        "adk-python/contributing/samples/models/hello_world_gemma3_ollama/agent.py:26-33",
-        "adk-python/contributing/samples/models/hello_world_litellm/agent.py:23-30",
-        "adk-python/contributing/samples/models/hello_world_litellm_add_function_to_prompt/agent.py:27-34",
-        "adk-python/contributing/samples/models/hello_world_ollama/agent.py:22-29",
-        "adk-python/contributing/samples/models/litellm_with_fallback_models/agent.py:24-33",
-        "adk-python/contributing/samples/patterns/fields_planner/agent.py:25-32",
-        "adk-python/contributing/samples/plugin/plugin_reflect_tool_retry/hallucinating_func_name/agent.py:31-38",
-        "adk-python/contributing/samples/tools/agent_tool_with_grounding_metadata/agent.py:32-39",
-        "adk-python/contributing/samples/tools/built_in_multi_tools/agent.py:32-39",
-        "adk-python/contributing/samples/tools/tool_functions_config/tools.py:21-28",
-        "adk-python/tests/integration/fixture/hello_world_agent/agent.py:23-30",
-        "adk-python/tests/integration/fixture/hello_world_agent_async/agent.py:27-34"
-      ],
-      "classification": "FP",
-      "reason": "Twenty-one `roll_die` tool functions in self-contained samples and test fixtures. After Args and Returns go, the overlap is the stock summary `Roll a die and return the rolled result.`",
-      "proposed_fix": "",
-      "shape": "templated summary line, identical across unrelated callables (the 1.000 shape of annotations.md \u00a71.5)",
-      "attributes": {
-        "boundary": false,
-        "labelled_at_extension": "2026-12-08"
-      }
-    },
-    {
-      "repo": "django",
-      "path": "django/django/conf/global_settings.py",
-      "line": 439,
-      "population": "exact",
-      "weakest_similarity": 1.0,
-      "members": [
-        "django/django/conf/global_settings.py:439-440",
-        "django/django/conf/locale/en/formats.py:63-64"
+        "crewAI/lib/crewai/src/crewai/agents/agent_adapters/base_agent_adapter.py:42-46",
+        "crewAI/lib/crewai/src/crewai/agents/agent_adapters/openai_agents/openai_adapter.py:244-248"
       ],
       "classification": "TP",
-      "reason": "Same shape as the `FIRST_DAY_OF_WEEK` record: `locale/en/formats.py` overrides `NUMBER_GROUPING` and repeats the base's explanation of the value (0 no grouping, 3 thousands), which the other locale files leave to `global_settings.py`. Boundary: a settings module, not a callable.",
-      "proposed_fix": "Keep the explanation on `global_settings.NUMBER_GROUPING`; `locale/en/formats.py` sets the value only.",
+      "reason": "`OpenAIAgentAdapter(BaseAgentAdapter).configure_structured_output` repeats the abstract base's docstring byte for byte. Same structure as record 6, and the same verified mechanism: `inspect.getdoc` inherits along the MRO, so the override's copy can go without `help()` losing anything.",
+      "proposed_fix": "Delete the override's docstring; `BaseAgentAdapter.configure_structured_output` owns it.",
+      "shape": "",
+      "attributes": {
+        "boundary": false
+      }
+    },
+    {
+      "repo": "langgraph",
+      "path": "langgraph/libs/checkpoint-postgres/langgraph/checkpoint/postgres/__init__.py",
+      "line": 406,
+      "population": "exact",
+      "weakest_similarity": 1.0,
+      "members": [
+        "langgraph/libs/checkpoint-postgres/langgraph/checkpoint/postgres/__init__.py:406-412",
+        "langgraph/libs/checkpoint-postgres/langgraph/checkpoint/postgres/aio.py:367-373",
+        "langgraph/libs/checkpoint-postgres/langgraph/checkpoint/postgres/shallow.py:488-494",
+        "langgraph/libs/checkpoint-postgres/langgraph/checkpoint/postgres/shallow.py:827-833",
+        "langgraph/libs/checkpoint-postgres/langgraph/store/postgres/aio.py:547-553",
+        "langgraph/libs/checkpoint-postgres/langgraph/store/postgres/base.py:939-945",
+        "langgraph/libs/checkpoint-sqlite/langgraph/store/sqlite/base.py:958-962"
+      ],
+      "classification": "TP",
+      "reason": "`_cursor` across seven saver/store classes \u2014 the cluster annotations.md \u00a71.4 judged as its #15. The summary is byte-identical rather than a per-callable template and a shared owner is nameable, which is why \u00a71.4 kept it; recorded here with the same boundary flag it carries there.",
+      "proposed_fix": "A shared mixin or base carries `_cursor` and its description once; the seven classes inherit it.",
       "shape": "",
       "attributes": {
         "boundary": true,
-        "labelled_at_extension": "2026-12-08"
+        "same_cluster_as": "annotations.md \u00a71.4 #15"
       }
     },
     {
-      "repo": "scikit-learn",
-      "path": "scikit-learn/benchmarks/bench_isolation_forest.py",
-      "line": 34,
+      "repo": "openai-agents-python",
+      "path": "openai-agents-python/src/agents/agent.py",
+      "line": 1006,
       "population": "exact",
       "weakest_similarity": 1.0,
       "members": [
-        "scikit-learn/benchmarks/bench_isolation_forest.py:34-37",
-        "scikit-learn/benchmarks/bench_online_ocsvm.py:41-44"
+        "openai-agents-python/src/agents/agent.py:1006-1008",
+        "openai-agents-python/src/agents/realtime/agent.py:124-126"
       ],
       "classification": "TP",
-      "reason": "`print_outlier_ratio` is copied whole into `bench_online_ocsvm.py`, docstring included, and the copy still says the datasets are those of `bench_isolation_forest.py`: the duplicate already went stale.",
-      "proposed_fix": "Move `print_outlier_ratio` into one benchmarks helper that both scripts import; its docstring stops naming one caller.",
+      "reason": "Both agents' `get_system_prompt` resolve callable instructions with the same call-then-await code and the same comment on why `iscoroutinefunction` would skip the await.",
+      "proposed_fix": "Extract the call-then-await into one `AgentBase` helper that both `get_system_prompt` implementations use, and keep the comment there.",
       "shape": "",
       "attributes": {
         "boundary": false,
-        "labelled_at_extension": "2026-12-08"
+        "labelled_at_repin": "v0.6.0"
+      }
+    },
+    {
+      "repo": "pydantic",
+      "path": "pydantic/pydantic-core/tests/serializers/test_simple.py",
+      "line": 67,
+      "population": "exact",
+      "weakest_similarity": 1.0,
+      "members": [
+        "pydantic/pydantic-core/tests/serializers/test_simple.py:67-69",
+        "pydantic/pydantic-core/tests/serializers/test_simple.py:92-94"
+      ],
+      "classification": "FP",
+      "reason": "Two adjacent serializer tests whose entire docstring is `See https://github.com/pydantic/pydantic-core/pull/866`. There is no explanation to own \u2014 it is a provenance pointer, and each test needs its own. Removing either copy takes that test's provenance with it and leaves nothing behind.",
+      "proposed_fix": "",
+      "shape": "bare external cross-reference (issue/PR URL) used as a docstring, legitimately repeated per callable",
+      "attributes": {
+        "boundary": false,
+        "new_shape": true
+      }
+    },
+    {
+      "repo": "requests",
+      "path": "requests/tests/test_testserver.py",
+      "line": 153,
+      "population": "exact",
+      "weakest_similarity": 1.0,
+      "members": [
+        "requests/tests/test_testserver.py:153-154",
+        "requests/tests/test_testserver.py:164-165"
+      ],
+      "classification": "TP",
+      "reason": "Two adjacent test methods in one class end with the same two-line rationale for why the assertion above them matters \u2014 that a server thread which fails to finish hangs the suite until the CI timeout kills it. Pure narrative comment, no scaffolding to discard, and the surviving overlap is one explanation stated twice rather than a summary line.",
+      "proposed_fix": "State it once on the enclosing test class (or once above the first test, with the second citing it); both methods are adjacent members of the same class, so nothing is left unexplained.",
+      "shape": "",
+      "attributes": {
+        "boundary": false,
+        "replaced": "the 1.000 operator-collision cluster the fix moved to 0.750"
+      }
+    },
+    {
+      "repo": "OpenHands",
+      "path": "OpenHands/enterprise/server/services/email_service.py",
+      "line": 52,
+      "population": "exact",
+      "weakest_similarity": 1.0,
+      "members": [
+        "OpenHands/enterprise/server/services/email_service.py:52-56",
+        "OpenHands/enterprise/server/services/smtp_email_service.py:117-121"
+      ],
+      "classification": "TP",
+      "reason": "`build_invitation_url` is the same static method, body and docstring, in `EmailService` and `SMTPEmailService`. The WEB_HOST rationale is one deployment fact that has to stay true in both.",
+      "proposed_fix": "Have `SMTPEmailService.build_invitation_url` delegate to `EmailService.build_invitation_url` and keep the docstring once.",
+      "shape": "",
+      "attributes": {
+        "boundary": false,
+        "labelled_at_repin": "v0.6.0"
+      }
+    },
+    {
+      "repo": "crewAI",
+      "path": "crewAI/lib/crewai/src/crewai/agents/agent_adapters/langgraph/langgraph_tool_adapter.py",
+      "line": 23,
+      "population": "exact",
+      "weakest_similarity": 1.0,
+      "members": [
+        "crewAI/lib/crewai/src/crewai/agents/agent_adapters/langgraph/langgraph_tool_adapter.py:23-27",
+        "crewAI/lib/crewai/src/crewai/agents/agent_adapters/openai_agents/openai_agent_tool_adapter.py:42-46"
+      ],
+      "classification": "TP",
+      "reason": "`LangGraphToolAdapter.__init__` and `OpenAIAgentToolAdapter.__init__` are siblings under `BaseToolAdapter`, and both re-implement what `BaseToolAdapter.__init__` already does while repeating one docstring. Unlike annotations.md \u00a71.4 #16 (sync/async siblings with no shared parent) a real owner exists here, which is the distinction that decides it.",
+      "proposed_fix": "Give `BaseToolAdapter.__init__` the docstring and delete both overrides' copies; `inspect.getdoc` inherits it for either subclass.",
+      "shape": "",
+      "attributes": {
+        "boundary": true
       }
     },
     {
@@ -580,83 +532,87 @@
       }
     },
     {
-      "repo": "AutoGPT",
-      "path": "AutoGPT/autogpt_platform/backend/backend/api/external/rate_limit.py",
-      "line": 55,
+      "repo": "OpenHands",
+      "path": "OpenHands/enterprise/server/routes/org_profiles.py",
+      "line": 255,
       "population": "near",
-      "weakest_similarity": 0.8235294117647058,
+      "weakest_similarity": 0.8,
       "members": [
-        "AutoGPT/autogpt_platform/backend/backend/api/external/rate_limit.py:55-59",
-        "AutoGPT/autogpt_platform/backend/backend/api/features/billing/credits_rate_limit.py:52-56"
+        "OpenHands/enterprise/server/routes/org_profiles.py:255-256",
+        "OpenHands/openhands/app_server/settings/settings_router.py:583-584"
       ],
       "classification": "TP",
-      "reason": "Two modules of one backend package define the same Lua `_INCR_OPEN_WINDOW` script, byte for byte, with the same rationale for the fixed window and the TTL set on the opening INCR. The two comments have already drifted in wording.",
-      "proposed_fix": "Hoist `_INCR_OPEN_WINDOW` and its rationale into one backend module that both rate limiters import.",
+      "reason": "annotations.md \u00a71.4 #7, unchanged: the second copied rationale between the same two files as near record 1.",
+      "proposed_fix": "One copy states it and the other cites it.",
       "shape": "",
       "attributes": {
         "boundary": false,
-        "labelled_at_extension": "2026-12-08"
+        "same_cluster_as": "annotations.md \u00a71.4 #7"
       }
     },
     {
-      "repo": "adk-python",
-      "path": "adk-python/src/google/adk/artifacts/in_memory_artifact_service.py",
-      "line": 50,
+      "repo": "crewAI",
+      "path": "crewAI/lib/crewai/src/crewai/agent/core.py",
+      "line": 766,
       "population": "near",
-      "weakest_similarity": 0.76,
+      "weakest_similarity": 0.8,
       "members": [
-        "adk-python/src/google/adk/artifacts/in_memory_artifact_service.py:50-54",
-        "adk-python/src/google/adk/sessions/in_memory_session_service.py:62-66"
+        "crewAI/lib/crewai/src/crewai/agent/core.py:766-780",
+        "crewAI/lib/crewai/src/crewai/agent/core.py:902-916"
       ],
       "classification": "FP",
-      "reason": "`InMemoryArtifactService` and `InMemorySessionService` implement different bases (`BaseArtifactService`, `BaseSessionService`). The summary is a per-class template; what remains is the caveat that each is not for multi-threaded production use, which each class must carry for its own users. No shared base can hold it.",
+      "reason": "annotations.md \u00a71.4 #20 and \u00a71.5's named residual, unchanged: `execute_task` sync/async, where the strip leaves only `...with the agent{ asynchronously}`. Counted in the numerator per EPIC.md Decisions #17 \u2014 it is a finding that would be rejected with the prose left in place.",
       "proposed_fix": "",
-      "shape": "caveat two unrelated public classes each must carry; no shared base can hold it",
+      "shape": "templated summary line whose copies differ by one token (the 0.800 shape of annotations.md \u00a71.5)",
       "attributes": {
         "boundary": false,
-        "labelled_at_extension": "2026-12-08",
-        "new_shape": true
+        "same_cluster_as": "annotations.md \u00a71.4 #20",
+        "known_residual": true
       }
     },
     {
-      "repo": "django",
-      "path": "django/django/conf/global_settings.py",
-      "line": 353,
+      "repo": "langgraph",
+      "path": "langgraph/libs/checkpoint-postgres/langgraph/checkpoint/postgres/__init__.py",
+      "line": 193,
       "population": "near",
-      "weakest_similarity": 0.8571428571428571,
+      "weakest_similarity": 0.7719298245614035,
       "members": [
-        "django/django/conf/global_settings.py:353-354",
-        "django/django/conf/global_settings.py:375-376"
+        "langgraph/libs/checkpoint-postgres/langgraph/checkpoint/postgres/__init__.py:193-226",
+        "langgraph/libs/checkpoint-postgres/langgraph/checkpoint/postgres/aio.py:182-194",
+        "langgraph/libs/checkpoint-postgres/langgraph/checkpoint/postgres/aio.py:583-595",
+        "langgraph/libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py:192-225",
+        "langgraph/libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/aio.py:148-160",
+        "langgraph/libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/aio.py:347-359"
       ],
-      "classification": "FP",
-      "reason": "`DATE_FORMAT` and `SHORT_DATE_FORMAT` comments differ in the token naming their own setting (`short`), and the rest is the format-reference URL each format setting carries. A pointer to the docs, not a claim, so there is nothing for an owner to hold.",
-      "proposed_fix": "",
-      "shape": "templated summary/lead paragraph whose copies differ in the token that names the callable's own behaviour, plus a bare docs URL",
+      "classification": "TP",
+      "reason": "annotations.md \u00a71.4 #3, unchanged: `get_tuple` across six checkpoint backends, with the checkpoint_id-versus-latest behaviour paragraph surviving the strip.",
+      "proposed_fix": "`BaseCheckpointSaver.get_tuple` owns the contract; the backends inherit it.",
+      "shape": "",
       "attributes": {
-        "boundary": true,
-        "labelled_at_extension": "2026-12-08"
+        "boundary": false,
+        "same_cluster_as": "annotations.md \u00a71.4 #3"
       }
     },
     {
-      "repo": "scikit-learn",
-      "path": "scikit-learn/build_tools/get_comment.py",
-      "line": 27,
+      "repo": "openai-agents-python",
+      "path": "openai-agents-python/src/agents/extensions/memory/async_sqlite_session.py",
+      "line": 22,
       "population": "near",
-      "weakest_similarity": 0.8285714285714286,
+      "weakest_similarity": 0.9714285714285714,
       "members": [
-        "scikit-learn/build_tools/get_comment.py:27-29",
-        "scikit-learn/build_tools/get_comment.py:87-89"
+        "openai-agents-python/src/agents/extensions/memory/async_sqlite_session.py:22-27",
+        "openai-agents-python/src/agents/memory/sqlite_session.py:18-23"
       ],
-      "classification": "FP",
-      "reason": "Two `except FileNotFoundError` branches in one script, for the versions file and the log file, each explain their own fallback (`{}` and `\"\"`). The rationale is shared, the code is not.",
-      "proposed_fix": "",
-      "shape": "per-site comment on a branch that two parallel handlers repeat; without merged code no owner can hold it",
+      "classification": "TP",
+      "reason": "annotations.md \u00a71.4 #10, unchanged: `SQLiteSession` / `AsyncSQLiteSession` class docstrings share three identical substantive sentences and carry no Args at all.",
+      "proposed_fix": "The async class cites the sync one for the shared storage description.",
+      "shape": "",
       "attributes": {
-        "boundary": true,
-        "labelled_at_extension": "2026-12-08"
+        "boundary": false,
+        "same_cluster_as": "annotations.md \u00a71.4 #10"
       }
     }
   ],
   "measured_at_commit": "80862636e8e079ddb2262a041a805a8c03b2b8fb",
-  "measured_at_note": "re-pinned at v0.6.0; binary_sha256 is the PyPI macosx_11_0_arm64 wheel executable. #100 removed six drawn clusters; the six drawn in their place were labelled at this re-pin and the other 24 carry forward (corpus/annotations.md section 13). Extended to ten runs on 2026-12-08 (annotations.md \u00a714): the four new runs, also from the v0.6.0 wheel, moved twelve drawn clusters; the twelve drawn in their place carry labelled_at_extension."
+  "measured_at_note": "re-pinned at v0.6.0; binary_sha256 is the PyPI macosx_11_0_arm64 wheel executable. #100 removed six drawn clusters; the six drawn in their place were labelled at this re-pin and the other 24 carry forward (corpus/annotations.md section 13)."
 }

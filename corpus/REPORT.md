@@ -75,18 +75,8 @@ generated ones (`skip_gen`, pydantic 1) are reported in the main table, never dr
 
 | Repo | Role |
 |---|---|
-| `openai-agents-python`, `crewAI`, `langgraph`, `OpenHands` | OSS agent frameworks — the target population, prose largely written by agents |
-| `pydantic`, `requests` | mature human-written OSS — control group |
-| `AutoGPT`, `adk-python` | agent frameworks added 2026-12-08 for regression coverage |
-| `django`, `scikit-learn` | human-written OSS added 2026-12-08 for regression coverage |
-
-The four added on 2026-12-08 calibrated nothing: every constant comes from the first six. Turning
-off `skip-self-contained-trees` adds 1, 15, 19 and 15 `TPX003` clusters to `AutoGPT`, `adk-python`,
-`django` and `scikit-learn`, so each run guards that skip. `django` adds a second unparseable file;
-`scikit-learn` brings 146 `TPX001` and 678 `TPX002` findings, against 10 and 165 over the first six
-(`crewAI` at its narrowed root). None of them can enter a future
-holdout pool: `AutoGPT` has no SPDX licence (filter 4), `adk-python` is `PREREGISTRATION.md` §3.0.1
-entry 26, and `django` and `scikit-learn` fall outside the `topic:ai-agents` query.
+| `openai-agents-python`, `crewAI`, `langgraph`, `OpenHands`, `AutoGPT`, `adk-python` | OSS agent frameworks — the target population, prose largely written by agents |
+| `pydantic`, `requests`, `django`, `scikit-learn` | mature human-written OSS — control group |
 
 **The figures below and in "The four decisions" predate the current pin** and are not recomputed:
 no constant is re-derived from them, and section 7 measures the shipped tool on the current pin. The

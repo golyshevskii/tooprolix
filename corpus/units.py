@@ -46,7 +46,7 @@ MAX_ALERT_DRIFT: int = 1
 ENCODING: str = "cl100k_base"
 
 #: `crewAI-full` is the `crewAI` checkout at an unmeasurable root. The other four joined the corpus
-#: on 2026-12-08, after AC1b and the AC3 benchmark were measured.
+#: after AC1b and the AC3 benchmark were measured.
 EXCLUDED_RUNS: frozenset[str] = frozenset({"crewAI-full", "AutoGPT", "adk-python", "django", "scikit-learn"})
 
 

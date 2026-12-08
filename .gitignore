@@ -32,6 +32,13 @@ skills-lock.json
 # they are hundreds of MB.
 corpus/checkouts/
 
+# Runs of the corpus repositories that only `corpus/run_all.sh` grades, by counts; their JSON is not
+# committed.
+corpus/runs/AutoGPT.*
+corpus/runs/adk-python.*
+corpus/runs/django.*
+corpus/runs/scikit-learn.*
+
 # Python bytecode. `.venv/`, `.ruff_cache/` and `.pytest_cache/` need no entry —
 # uv and pytest each write their own `.gitignore` containing `*` inside them.
 __pycache__/
