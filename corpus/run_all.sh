@@ -48,7 +48,7 @@ for tool in jq git rg; do
 	fi
 done
 
-# One row per walk root over the six checkouts `corpus/corpus.lock` pins. `crewAI-full` and `crewAI`
+# One row per walk root over the ten checkouts `corpus/corpus.lock` pins. `crewAI-full` and `crewAI`
 # are one checkout at two roots: the full row pins that its five unparsable Jinja `.py` templates are
 # the only files lost; `crewAI/lib/crewai` is the owner's narrowed root (REPORT.md §7.2). They do not
 # add up because `TPX003` is cross-file.
@@ -66,21 +66,26 @@ readonly EXPECTED=(
 	"crewAI|crewAI/lib/crewai|crewAI|1|754|0|0|16|94|51|43"
 	"langgraph|langgraph|langgraph|1|445|0|2|74|261|47|214"
 	"openai-agents-python|openai-agents-python|openai-agents-python|1|834|0|2|14|54|12|42"
+	"AutoGPT|AutoGPT|AutoGPT|1|4509|0|59|284|205|52|153"
+	"adk-python|adk-python|adk-python|1|1696|0|4|59|170|36|134"
 	"pydantic|pydantic|pydantic|1|404|0|1|46|124|29|95"
 	"requests|requests|requests|1|37|0|2|3|6|3|3"
+	"django|django|django|1|2942|1|7|16|431|126|305"
+	"scikit-learn|scikit-learn|scikit-learn|1|1038|0|146|678|439|105|334"
 )
 
-# The five files `crewAI` ships as `.py` and the parser rejects — Jinja templates. Asserted by name
-# rather than by count, and now against the JSON `skipped[]` rather than against stderr: a count
-# alone is also what five *different* unreadable files would produce, and the owner approved
-# **these** five. They are the reason `crewAI-full` is the one row in this corpus with
-# `complete: false`.
-readonly CREWAI_UNPARSEABLE=(
-	"crewAI/lib/cli/src/crewai_cli/templates/crew/crew.py"
-	"crewAI/lib/cli/src/crewai_cli/templates/crew/main.py"
-	"crewAI/lib/cli/src/crewai_cli/templates/flow/main.py"
-	"crewAI/lib/cli/src/crewai_cli/templates/tool/src/{{folder_name}}/__init__.py"
-	"crewAI/lib/cli/src/crewai_cli/templates/tool/src/{{folder_name}}/tool.py"
+# `run|path` of every file a run must skip as unparseable: `crewAI`'s five Jinja templates named
+# `.py` and `django`'s deliberate syntax-error test fixture. Asserted by name rather than by count,
+# against the JSON `skipped[]` rather than stderr: a count alone is also what *different* unreadable
+# files would produce, and the owner approved **these**. They are why `crewAI-full` and `django`
+# are the rows with `complete: false`.
+readonly UNPARSEABLE=(
+	"crewAI-full|crewAI/lib/cli/src/crewai_cli/templates/crew/crew.py"
+	"crewAI-full|crewAI/lib/cli/src/crewai_cli/templates/crew/main.py"
+	"crewAI-full|crewAI/lib/cli/src/crewai_cli/templates/flow/main.py"
+	"crewAI-full|crewAI/lib/cli/src/crewai_cli/templates/tool/src/{{folder_name}}/__init__.py"
+	"crewAI-full|crewAI/lib/cli/src/crewai_cli/templates/tool/src/{{folder_name}}/tool.py"
+	"django|django/tests/test_runner_apps/tagged/tests_syntax_error.py"
 )
 
 mkdir -p "$RUNS_DIR"
@@ -208,18 +213,18 @@ for row in "${EXPECTED[@]}"; do
 		failures=$((failures + 1))
 	fi
 
-	# The approved five, by name. Only `crewAI-full` has any, and this is what pins them to being
-	# the SAME five rather than merely five of something.
-	if [[ "$name" == "crewAI-full" ]]; then
-		for template in "${CREWAI_UNPARSEABLE[@]}"; do
-			if ! jq -e --arg p "$template" 'any(.skipped[]; .path == $p)' \
-				"$RUNS_DIR/$name.json" >/dev/null; then
-				echo "FAIL $name: $template is not in the document's skipped list, so the five" \
-					"unreadable files are not the approved Jinja templates" >&2
-				failures=$((failures + 1))
-			fi
-		done
-	fi
+	# The approved files, by name: with the `skipped` count above this pins them to being the SAME
+	# files rather than merely as many of something.
+	for entry in "${UNPARSEABLE[@]}"; do
+		[[ "${entry%%|*}" == "$name" ]] || continue
+		unparseable="${entry#*|}"
+		if ! jq -e --arg p "$unparseable" 'any(.skipped[]; .path == $p)' \
+			"$RUNS_DIR/$name.json" >/dev/null; then
+			echo "FAIL $name: $unparseable is not in the document's skipped list, so the" \
+				"unreadable files are not the approved ones" >&2
+			failures=$((failures + 1))
+		fi
+	done
 done
 
 if ((failures > 0)); then

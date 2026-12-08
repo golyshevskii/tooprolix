@@ -69,7 +69,7 @@ compared case-folded after resolving symlinks, each real file counts once, and h
 anchored rather than bare substrings. Unparseable files (`skip_bad`, crewAI's 5 Jinja templates) and
 generated ones (`skip_gen`, pydantic 1) are reported in the main table, never dropped silently.
 
-## Corpus — 6 pins
+## Corpus — 10 pins
 
 `corpus/corpus.lock`, format `<url> <sha>`; every SHA resolved with `git ls-remote`.
 
@@ -77,6 +77,14 @@ generated ones (`skip_gen`, pydantic 1) are reported in the main table, never dr
 |---|---|
 | `openai-agents-python`, `crewAI`, `langgraph`, `OpenHands` | OSS agent frameworks — the target population, prose largely written by agents |
 | `pydantic`, `requests` | mature human-written OSS — control group |
+| `AutoGPT`, `adk-python` | agent frameworks added 2026-12-08 for regression coverage |
+| `django`, `scikit-learn` | human-written OSS added 2026-12-08 for regression coverage |
+
+The four added on 2026-12-08 calibrated nothing: every constant comes from the first six. They cover
+paths the six do not reach: linguist-generated files (`AutoGPT`), migrations and an unparseable file
+(`django`), example trees and long-docstring volume (`scikit-learn`). None of them can enter a future
+holdout pool: `AutoGPT` has no SPDX licence (filter 4), `adk-python` is `PREREGISTRATION.md` §3.0.1
+entry 26, and `django` and `scikit-learn` fall outside the `topic:ai-agents` query.
 
 **The figures below and in "The four decisions" predate the current pin** and are not recomputed:
 no constant is re-derived from them, and section 7 measures the shipped tool on the current pin. The

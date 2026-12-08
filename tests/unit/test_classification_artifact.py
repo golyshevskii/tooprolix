@@ -326,12 +326,12 @@ class TestTheIntervalGateJudgesTheUpperBound:
         return classification.load_preregistration(path).profile("probe")
 
     def test_the_upper_bound_is_red_where_the_point_estimate_passes(self, tmp_path: Path) -> None:
-        """The dry run is 7/30 = 0.233 with a Wilson upper bound of 0.409."""
+        """The dry run is 11/30 = 0.367 with a Wilson upper bound of 0.545."""
         artifact = classification.load(ARTIFACT)
 
-        point, _ = classification.gate(artifact, self._probe(tmp_path, threshold=0.30))
+        point, _ = classification.gate(artifact, self._probe(tmp_path, threshold=0.40))
         upper, explanation = classification.gate(
-            artifact, self._probe(tmp_path, threshold=0.30, criterion="wilson_upper")
+            artifact, self._probe(tmp_path, threshold=0.40, criterion="wilson_upper")
         )
 
         assert point
@@ -398,12 +398,12 @@ class TestTheScanSizeIsFixedBeforeTheData:
     def test_covering_fewer_repositories_than_pre_registered_is_fatal(self, tmp_path: Path) -> None:
         payload = json.loads(PREREGISTRATION.read_text(encoding="utf-8"))
         probe = json.loads(json.dumps(payload["profiles"]["dry_run"]))
-        probe["repositories"] = 10  # the artifact covers six
+        probe["repositories"] = 11  # the artifact covers ten
         payload["profiles"]["probe"] = probe
         path = tmp_path / "preregistration.json"
         path.write_text(json.dumps(payload), encoding="utf-8")
 
-        with pytest.raises(classification.ClassificationError, match="fixes 10 repositories"):
+        with pytest.raises(classification.ClassificationError, match="fixes 11 repositories"):
             classification.verify(
                 classification.load(ARTIFACT), RUNS, classification.load_preregistration(path).profile("probe")
             )

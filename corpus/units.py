@@ -45,8 +45,9 @@ MAX_ALERT_DRIFT: int = 1
 #: Pinned because results move with the BPE (cl100k: 2.14 tokens/word on Cyrillic, 1.01 on English).
 ENCODING: str = "cl100k_base"
 
-#: `crewAI-full` is the `crewAI` checkout at an unmeasurable root.
-EXCLUDED_RUNS: frozenset[str] = frozenset({"crewAI-full"})
+#: `crewAI-full` is the `crewAI` checkout at an unmeasurable root. The other four joined the corpus
+#: on 2026-12-08, after AC1b and the AC3 benchmark were measured.
+EXCLUDED_RUNS: frozenset[str] = frozenset({"crewAI-full", "AutoGPT", "adk-python", "django", "scikit-learn"})
 
 
 @dataclass(frozen=True)

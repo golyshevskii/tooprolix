@@ -220,7 +220,7 @@ Ceiling, findings on a hand-audited repository:
 | 250 | 3 | 200 | 1 |
 | 300 | 2 | 250 | 1 |
 
-Floor, findings per corpus repository at the defaults:
+Floor, findings per calibration repository (`corpus/REPORT.md`) at the defaults:
 
 | repository | docstring blocks | `TPX002` | comment blocks | `TPX001` |
 |---|---|---|---|---|

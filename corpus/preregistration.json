@@ -2,7 +2,7 @@
   "_comment": "Machine-readable half of corpus/PREREGISTRATION.md. Read by corpus/classification.py; a classification artifact is graded AGAINST this and can never define it.",
   "profiles": {
     "dry_run": {
-      "purpose": "calibration-data rehearsal on the six corpus repos; NOT held-out evidence",
+      "purpose": "calibration-data rehearsal on the ten corpus repos; NOT held-out evidence",
       "threshold": null,
       "draws": [
         {
@@ -19,6 +19,13 @@
         }
       ],
       "runs": {
+        "AutoGPT": {
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 4509
+        },
         "OpenHands": {
           "schema_version": "2",
           "complete": true,
@@ -26,12 +33,26 @@
           "excluded": 0,
           "files_walked": 914
         },
+        "adk-python": {
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1696
+        },
         "crewAI": {
           "schema_version": "2",
           "complete": true,
           "skipped": 0,
           "excluded": 0,
           "files_walked": 754
+        },
+        "django": {
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 1,
+          "excluded": 0,
+          "files_walked": 2942
         },
         "langgraph": {
           "schema_version": "2",
@@ -60,6 +81,13 @@
           "skipped": 0,
           "excluded": 0,
           "files_walked": 37
+        },
+        "scikit-learn": {
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1038
         }
       },
       "is_gate": false
