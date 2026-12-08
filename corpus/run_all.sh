@@ -70,7 +70,7 @@ readonly EXPECTED=(
 	"adk-python|adk-python|adk-python|1|1696|0|4|59|170|36|134"
 	"pydantic|pydantic|pydantic|1|404|0|1|46|124|29|95"
 	"requests|requests|requests|1|37|0|2|3|6|3|3"
-	"django|django|django|1|2942|1|7|16|431|126|305"
+	"django|django|django|1|2941|1|7|16|431|126|305"
 	"scikit-learn|scikit-learn|scikit-learn|1|1038|0|146|678|439|105|334"
 )
 
@@ -142,9 +142,10 @@ for row in "${EXPECTED[@]}"; do
 	fi
 
 	# Relative path from CORPUS_ROOT keeps the JSON's paths repo-relative. `rg --no-require-git` walks
-	# with the same `ignore` settings as the CLI, so a truncated walk becomes visible; `|| true` because
-	# rg exits 1 when a root holds no Python.
-	got_files="$(cd "$CORPUS_ROOT" && { rg --no-require-git --files --glob '*.py' "$subpath" 2>/dev/null || true; } | wc -l | tr -d ' ')"
+	# with the same `ignore` settings as the CLI, so a truncated walk becomes visible. The extension is
+	# matched afterwards, case-folded like the CLI: `--glob '*.py'` would whitelist a hidden `.util.py`
+	# the CLI skips (`django`). `|| true` because rg and `grep -c` exit 1 on a root with no Python.
+	got_files="$(cd "$CORPUS_ROOT" && { rg --no-require-git --files "$subpath" 2>/dev/null || true; } | { grep -ci '\.py$' || true; })"
 
 	got_exit=0
 	(cd "$CORPUS_ROOT" && "$BINARY" check "$subpath" --format json) \
