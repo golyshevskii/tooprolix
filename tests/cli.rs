@@ -2191,6 +2191,37 @@ fn deep_nesting_is_parsed_rather_than_a_crash() {
     );
 }
 
+/// Valid Python, yet the commented-out-code test parses the comment as code; 40 000 levels
+/// overflowed the worker stack of a release build.
+#[test]
+fn a_deeply_nested_comment_is_measured_rather_than_a_crash() {
+    let scratch = Scratch::new("deep-comment");
+    let depth = 50_000;
+    scratch.write(
+        "deep.py",
+        &format!(
+            "import os\n# x = {}1{}\n",
+            "(".repeat(depth),
+            ")".repeat(depth)
+        ),
+    );
+    scratch.write("notes.py", &long_comment("deep comment fixture"));
+
+    let output = scratch.check(&["--format", "json"]);
+
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report: serde_json::Value =
+        serde_json::from_str(stdout_of(&output)).expect("the run wrote its JSON document");
+    assert_eq!(
+        report["complete"], true,
+        "deep.py was not read whole: {report}"
+    );
+    assert!(
+        stdout_of(&output).contains("notes.py:1-20: TPX001"),
+        "the run did not finish with its findings: {report}"
+    );
+}
+
 /// An excluded file is neither checked nor a reason to fail. The "before" run proves the fixture
 /// fails; the "after" run proves `exclude` did not swallow the whole tree.
 #[test]

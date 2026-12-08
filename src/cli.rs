@@ -1086,9 +1086,8 @@ impl Drop for Held<'_> {
 
 /// The stack of each [`in_parallel`] thread.
 ///
-/// The parser recurses once per nesting level and an overflow aborts the process. A spawned
-/// thread's default 2 MiB would overflow four times sooner than the 8 MiB main thread; this
-/// tolerates eight times its nesting. Untouched pages are never committed.
+/// Dropping a syntax tree recurses once per nesting level and an overflow aborts the process; the
+/// parser grows its own stack. 64 MiB holds 300 000 nested calls; untouched pages stay virtual.
 const WORKER_STACK: usize = 64 << 20;
 
 /// `work` applied to every item on all available cores, the results in input order.
