@@ -103,37 +103,80 @@ pub struct Report<'a> {
     pub candidates: usize,
 }
 
-/// One shingle: [`SHINGLE_K`] consecutive normalised words.
-type Shingle<'a> = [&'a str; SHINGLE_K];
+/// One shingle of [`SHINGLE_K`] words, as its rank among the distinct shingles of every text
+/// compared: ranks order as the words do.
+type Shingle = usize;
 
-/// Word shingles of `normalized`, sorted and without duplicates, as `jaccard`'s merge requires.
+/// Word shingles of each text, sorted and without duplicates, as `jaccard`'s merge requires.
 ///
 /// A sorted `Vec` rather than a `HashSet`: scoring needs a full intersection `C(n, 2)` times, and a
-/// sorted merge does it in one linear pass (measured in `tests/adversarial_bench.rs`). Grams are
-/// compared as words, not hashes, so the result stays exact.
+/// sorted merge does it in one linear pass (measured in `tests/adversarial_bench.rs`). Shingles are
+/// ranks, not hashes, so the result stays exact. The maps keep `RandomState`: the checked
+/// repository chooses their keys.
 ///
 /// A text of fewer than [`SHINGLE_K`] words yields an empty set, unlike `corpus/measure.py`. That
 /// is reachable: a docstring that is only a parameter table has an empty narrative.
-fn shingles(normalized: &str) -> Vec<Shingle<'_>> {
-    let words: Vec<&str> = normalized.split_whitespace().collect();
-    let mut grams: Vec<Shingle<'_>> = words
-        .windows(SHINGLE_K)
-        // `from_fn` so the arity is spelled only by `SHINGLE_K`.
-        .map(|window| std::array::from_fn(|index| window[index]))
+fn shingle_sets<'a>(texts: impl IntoIterator<Item = &'a str>) -> Vec<Vec<Shingle>> {
+    let mut words: HashMap<&str, usize> = HashMap::new();
+    let texts: Vec<Vec<usize>> = texts
+        .into_iter()
+        .map(|text| {
+            text.split_whitespace()
+                .map(|word| {
+                    let next = words.len();
+                    *words.entry(word).or_insert(next)
+                })
+                .collect()
+        })
         .collect();
-    // Equal grams are indistinguishable, so unstable is free; `jaccard` relies on the sort.
-    grams.sort_unstable();
-    grams.dedup();
-    grams
+    let word_rank = ranks(words);
+
+    let mut grams: HashMap<[usize; SHINGLE_K], usize> = HashMap::new();
+    let sets: Vec<Vec<usize>> = texts
+        .iter()
+        .map(|text| {
+            text.windows(SHINGLE_K)
+                .map(|window| {
+                    // `from_fn` so the arity is spelled only by `SHINGLE_K`.
+                    let gram = std::array::from_fn(|index| word_rank[window[index]]);
+                    let next = grams.len();
+                    *grams.entry(gram).or_insert(next)
+                })
+                .collect()
+        })
+        .collect();
+    let gram_rank = ranks(grams);
+
+    sets.into_iter()
+        .map(|set| {
+            let mut set: Vec<Shingle> = set.into_iter().map(|id| gram_rank[id]).collect();
+            // Equal grams are indistinguishable, so unstable is free; `jaccard` relies on the sort.
+            set.sort_unstable();
+            set.dedup();
+            set
+        })
+        .collect()
+}
+
+/// Each key's rank in sorted order, indexed by its id: unlike first-appearance ids, ranks do not
+/// depend on the texts' order.
+fn ranks<K: Ord>(ids: HashMap<K, usize>) -> Vec<usize> {
+    let mut keys: Vec<(K, usize)> = ids.into_iter().collect();
+    keys.sort_unstable();
+    let mut rank = vec![0; keys.len()];
+    for (position, (_, id)) in keys.into_iter().enumerate() {
+        rank[id] = position;
+    }
+    rank
 }
 
 /// `|A n B| / |A u B|`, and `0.0` if either side is empty. Both sides must be sorted and
-/// duplicate-free, as [`shingles`] returns them.
+/// duplicate-free, as [`shingle_sets`] returns them.
 #[allow(
     clippy::cast_precision_loss,
     reason = "shingle counts are far below 2^53, where f64 stops being exact on integers"
 )]
-fn jaccard(left: &[Shingle<'_>], right: &[Shingle<'_>]) -> f64 {
+fn jaccard(left: &[Shingle], right: &[Shingle]) -> f64 {
     if left.is_empty() || right.is_empty() {
         return 0.0;
     }
@@ -358,10 +401,7 @@ pub fn duplicates(blocks: &[ProseBlock]) -> Report<'_> {
             .cmp(&end_of(right))
             .then_with(|| left.raw.cmp(&right.raw))
     });
-    let sets: Vec<Vec<Shingle<'_>>> = blocks
-        .iter()
-        .map(|block| shingles(&block.narrative))
-        .collect();
+    let sets = shingle_sets(blocks.iter().map(|block| block.narrative.as_str()));
 
     let mut components = Components::new(blocks.len());
     let group_of = exact_groups(&blocks, &mut components);
@@ -460,34 +500,33 @@ fn prefix_len(len: usize) -> usize {
 /// every pair sharing a common phrase, which grew quadratically on real input. Pairs are
 /// streamed, not collected: a `HashSet` of pairs is quadratic memory.
 fn for_each_candidate_pair(
-    sets: &[Vec<Shingle<'_>>],
+    sets: &[Vec<Shingle>],
     group_of: &[Option<usize>],
     mut visit: impl FnMut(usize, usize),
 ) {
-    let mut frequency: HashMap<Shingle<'_>, usize> = HashMap::new();
+    let mut frequency = vec![0; sets.iter().flatten().max().map_or(0, |&gram| gram + 1)];
     for &gram in sets.iter().flatten() {
-        *frequency.entry(gram).or_default() += 1;
+        frequency[gram] += 1;
     }
     // The gram breaks frequency ties, so the order is total and input-independent.
-    let prefixes: Vec<Vec<Shingle<'_>>> = sets
+    let prefixes: Vec<Vec<Shingle>> = sets
         .iter()
         .map(|set| {
-            // One lookup per gram, not one per sort comparison; collected from a slice so the
-            // prefix does not keep the full set's capacity.
-            let mut ranked: Vec<(usize, Shingle<'_>)> =
-                set.iter().map(|&gram| (frequency[&gram], gram)).collect();
+            // Collected from a slice so the prefix does not keep the full set's capacity.
+            let mut ranked: Vec<(usize, Shingle)> =
+                set.iter().map(|&gram| (frequency[gram], gram)).collect();
             ranked.sort_unstable();
             ranked.truncate(prefix_len(set.len()));
             ranked.iter().map(|&(_, gram)| gram).collect()
         })
         .collect();
+
+    let mut index: Vec<Vec<usize>> = vec![Vec::new(); frequency.len()];
     // Vocabulary-sized: free it before the index grows.
     drop(frequency);
-
-    let mut index: HashMap<Shingle<'_>, Vec<usize>> = HashMap::new();
     for (position, prefix) in prefixes.iter().enumerate() {
         for &gram in prefix {
-            index.entry(gram).or_default().push(position);
+            index[gram].push(position);
         }
     }
 
@@ -497,8 +536,8 @@ fn for_each_candidate_pair(
     let mut partners: Vec<usize> = Vec::new();
     for left in 0..sets.len() {
         partners.clear();
-        for gram in &prefixes[left] {
-            // The key is one of `left`'s own grams, so the bucket exists and contains `left`.
+        for &gram in &prefixes[left] {
+            // One of `left`'s own grams, so its bucket contains `left`.
             let bucket = &index[gram];
             // Buckets are filled in ascending position order, so the tail after `left` holds
             // each pair once.
@@ -532,7 +571,7 @@ mod tests {
 
     use super::{
         Components, Report, SIMILARITY_THRESHOLD, Shingle, duplicates, exact_groups,
-        for_each_candidate_pair, jaccard, shingles,
+        for_each_candidate_pair, jaccard, shingle_sets,
     };
     use crate::extract::{ProseBlock, ProseKind, extract, narrative, normalize};
 
@@ -1500,8 +1539,8 @@ preserve_existing_api_key: bool = False
         let words: Vec<String> = (0..16).map(|index| format!("word{index}")).collect();
         let long = normalize(&words.join(" "));
         let short = normalize(&words[..12].join(" "));
-        let long_set = shingles(&long);
-        let short_set = shingles(&short);
+        let sets = shingle_sets([long.as_str(), short.as_str()]);
+        let (long_set, short_set) = (&sets[0], &sets[1]);
         assert_eq!(
             (long_set.len(), short_set.len()),
             (14, 10),
@@ -1516,7 +1555,7 @@ preserve_existing_api_key: bool = False
             "the prefix's shingles are a subset"
         );
 
-        let score = jaccard(&long_set, &short_set);
+        let score = jaccard(long_set, short_set);
 
         // Assert — 10/14, and therefore BELOW the threshold: a false 1.0 would be a false finding.
         assert!((score - 10.0 / 14.0).abs() < 1e-12, "got {score}");
@@ -1530,14 +1569,14 @@ preserve_existing_api_key: bool = False
     fn shingles_are_sorted_and_duplicate_free() {
         // Arrange — grams emitted out of sorted order, and one repeated phrase for the dedup.
         let text = normalize("zebra yak xray whale zebra yak xray");
-        let grams = shingles(&text);
+        let grams = &shingle_sets([text.as_str()])[0];
 
         assert!(
             grams.windows(2).all(|pair| pair[0] < pair[1]),
             "shingles must come back strictly ascending — sorted AND deduplicated; got {grams:?}"
         );
         // Pins the count: the repeat existed and dedup removed it.
-        let distinct: std::collections::HashSet<Shingle<'_>> = grams.iter().copied().collect();
+        let distinct: std::collections::HashSet<Shingle> = grams.iter().copied().collect();
         assert_eq!(
             grams.len(),
             distinct.len(),
@@ -1550,14 +1589,24 @@ preserve_existing_api_key: bool = False
         );
     }
 
+    /// Shingles are numbered by rank, not by first appearance, and across all texts at once: the
+    /// prefix filter breaks frequency ties by shingle order, which decides the edges scored.
+    #[test]
+    fn shingles_sort_as_their_words_do() {
+        // In word order: "apple zebra yak" 0, "yak xray whale" 1, "zebra yak xray" 2.
+        let sets = shingle_sets(["zebra yak xray whale", "apple zebra yak xray"]);
+
+        assert_eq!(sets, vec![vec![1, 2], vec![0, 2]]);
+    }
+
     /// Tested directly: the candidate index never emits a pair with an empty side, yet empty sets
     /// are reachable (empty narrative). Returning 1.0 would make them duplicates of everything.
     #[test]
     fn jaccard_is_zero_when_either_side_has_no_shingles() {
         // Arrange — under SHINGLE_K = 3 a two-word text has no shingle at all.
-        let empty = shingles("two words");
         let text = normalize("the retry budget here is deliberately small");
-        let full = shingles(&text);
+        let sets = shingle_sets(["two words", text.as_str()]);
+        let (empty, full) = (&sets[0], &sets[1]);
         assert!(
             empty.is_empty(),
             "a text shorter than SHINGLE_K has no shingles"
@@ -1565,9 +1614,9 @@ preserve_existing_api_key: bool = False
         assert!(!full.is_empty());
 
         // Act & Assert — all three directions, including empty against empty.
-        assert!(jaccard(&empty, &full).abs() < f64::EPSILON);
-        assert!(jaccard(&full, &empty).abs() < f64::EPSILON);
-        assert!(jaccard(&empty, &empty).abs() < f64::EPSILON);
+        assert!(jaccard(empty, full).abs() < f64::EPSILON);
+        assert!(jaccard(full, empty).abs() < f64::EPSILON);
+        assert!(jaccard(empty, empty).abs() < f64::EPSILON);
     }
 
     /// Each ordering fixture varies one coordinate component, with texts sorting the opposite way,
@@ -1803,10 +1852,7 @@ preserve_existing_api_key: bool = False
                 .iter()
                 .filter(|block| block.is_large_enough())
                 .collect();
-            let sets: Vec<Vec<Shingle<'_>>> = eligible
-                .iter()
-                .map(|block| shingles(&block.narrative))
-                .collect();
+            let sets = shingle_sets(eligible.iter().map(|block| block.narrative.as_str()));
             let group_of = exact_groups(&eligible, &mut Components::new(eligible.len()));
             let mut visited = HashSet::new();
             for_each_candidate_pair(&sets, &group_of, |left, right| {
@@ -1838,10 +1884,7 @@ preserve_existing_api_key: bool = False
             .iter()
             .filter(|block| block.is_large_enough())
             .collect();
-        let sets: Vec<Vec<Shingle<'_>>> = candidates
-            .iter()
-            .map(|block| shingles(&block.narrative))
-            .collect();
+        let sets = shingle_sets(candidates.iter().map(|block| block.narrative.as_str()));
         let mut components = Components::new(candidates.len());
         let group_of = exact_groups(&candidates, &mut components);
         for left in 0..sets.len() {

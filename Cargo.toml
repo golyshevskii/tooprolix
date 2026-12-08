@@ -26,7 +26,8 @@ thiserror = "2.0.0"
 # Exact pins: ruff's internal 0.0.x crates have no semver contract. 0.0.23 = ruff tag 0.17.6.
 # `ruff_python_ast` is direct because the parser uses its types without re-exporting them.
 ruff_python_ast = "=0.0.23"
-ruff_python_parser = "=0.0.23"
+# `stacker`, as in ruff and ty: deep nesting grows the parser's stack instead of aborting the run.
+ruff_python_parser = { version = "=0.0.23", features = ["stacker"] }
 # Already in Cargo.lock under the parser, so naming them adds no compiled code:
 #   * `ruff_source_file` — byte offset to 1-based line number.
 #   * `ruff_text_size` — the `Ranged` trait (`token.range()`), not re-exported by the AST crate.
