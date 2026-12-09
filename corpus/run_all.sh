@@ -66,7 +66,7 @@ readonly EXPECTED=(
 	"langgraph|langgraph|langgraph|1|445|0|2|74|261|47|214"
 	"openai-agents-python|openai-agents-python|openai-agents-python|1|834|0|2|14|54|12|42"
 	"AutoGPT|AutoGPT|AutoGPT|1|4509|0|59|284|205|52|153"
-	"adk-python|adk-python|adk-python|1|1696|0|4|59|170|36|134"
+	"llama_index|llama_index|llama_index|1|3758|0|10|88|502|156|346"
 	"pydantic|pydantic|pydantic|1|404|0|1|46|124|29|95"
 	"requests|requests|requests|1|37|0|2|3|6|3|3"
 	"django|django|django|1|2941|1|7|16|431|126|305"

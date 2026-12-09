@@ -75,7 +75,7 @@ generated ones (`skip_gen`, pydantic 1) are reported in the main table, never dr
 
 | Repo | Role |
 |---|---|
-| `openai-agents-python`, `crewAI`, `langgraph`, `OpenHands`, `AutoGPT`, `adk-python` | OSS agent frameworks — the target population, prose largely written by agents |
+| `openai-agents-python`, `crewAI`, `langgraph`, `OpenHands`, `AutoGPT`, `llama_index` | OSS agent frameworks — the target population, prose largely written by agents |
 | `pydantic`, `requests`, `django`, `scikit-learn` | mature human-written OSS — control group |
 
 **The figures below and in "The four decisions" predate the current pin** and are not recomputed:

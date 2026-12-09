@@ -22,10 +22,10 @@ use tooprolix::extract::{ProseKind, extract, is_python_source};
 const PINNED_CHECKOUTS: [&str; 10] = [
     "AutoGPT",
     "OpenHands",
-    "adk-python",
     "crewAI",
     "django",
     "langgraph",
+    "llama_index",
     "openai-agents-python",
     "pydantic",
     "requests",
