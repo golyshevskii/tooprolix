@@ -18,7 +18,7 @@ use std::hint::black_box;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use tooprolix::detect::duplicate::duplicates;
+use tooprolix::detect::duplicate::{SIMILARITY_THRESHOLD, duplicates};
 use tooprolix::extract::{ProseBlock, extract};
 
 /// One point cannot tell linear growth from quadratic; 10 000 is where the quadratic broke the budget.
@@ -187,7 +187,7 @@ fn the_generated_headers_are_adversarial_by_construction() {
     let manifest = generate(&directory, FILES, adversarial_source);
 
     let blocks = read_blocks(&directory);
-    let report = duplicates(&blocks);
+    let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
     assert_eq!(manifest.files, FILES);
     assert_eq!(
@@ -375,7 +375,7 @@ fn measure(directory: &Path) -> Pass {
     let extracting = extract_started.elapsed();
 
     let detect_started = Instant::now();
-    let report = duplicates(black_box(&blocks));
+    let report = duplicates(black_box(&blocks), SIMILARITY_THRESHOLD);
     let detecting = detect_started.elapsed();
 
     let pass = Pass {

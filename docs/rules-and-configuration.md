@@ -189,6 +189,7 @@ ignore = ["TPX003"]
 exclude = ["tests/fixtures", "vendor", "*_pb2.py"]
 comment-max-volume = 100
 docstring-max-volume = 200
+duplicate-min-similarity = 0.75
 skip-self-contained-trees = false
 
 [tool.tooprolix.per-file-comment-max-volume]
@@ -209,6 +210,12 @@ like any other finding.
 
 `skip-self-contained-trees` defaults to `true`; `false` makes `TPX003` compare migrations, examples
 and bundles like any other code (see *What `TPX003` compares*).
+
+`duplicate-min-similarity` is the Jaccard score at or above which `TPX003` joins two blocks:
+default `0.75`, from `0.5` to `1.0`; `weakest.similarity` in the JSON output shows where each
+cluster sits. Precision, the dry run and the holdout rounds alike, was measured only at `0.75`.
+`1.0` keeps only exact copies, and between 0.6 and 0.9 each 0.05 step removes a similar share of
+near clusters, with no knee (`corpus/REPORT.md` §2).
 
 The docstring default was chosen by the price of false positives. The comment default fell from
 150 to 100 after a blind review of 60 comments of 101–150 words drawn evenly across the ten: two

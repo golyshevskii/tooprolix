@@ -2057,6 +2057,36 @@ fn the_project_configuration_changes_what_is_reported() {
 }
 
 /// A broken configuration is exit 2, naming the file and the mistake, never a silent default.
+/// A 6/8 pair is one finding at the default and none at 0.8; exact copies stay at 1.0.
+#[test]
+fn duplicate_min_similarity_moves_the_tpx003_edge() {
+    let scratch = Scratch::new("min-similarity");
+    scratch.write(
+        "left.py",
+        "import os\n# the retry budget here is small\n# because upstream throttles\n",
+    );
+    scratch.write(
+        "right.py",
+        "import os\n# the retry budget here is small\n# because upstream waits\n",
+    );
+    for (table, code) in [
+        ("[project]\nname = \"x\"\n", 1),
+        ("[tool.tooprolix]\nduplicate-min-similarity = 0.75\n", 1),
+        ("[tool.tooprolix]\nduplicate-min-similarity = 0.8\n", 0),
+        ("[tool.tooprolix]\nduplicate-min-similarity = 1\n", 0),
+    ] {
+        scratch.write("pyproject.toml", table);
+
+        let output = scratch.check(&[]);
+
+        assert_eq!(
+            output.status.code(),
+            Some(code),
+            "{table:?} gave {output:?}"
+        );
+    }
+}
+
 #[test]
 fn a_broken_configuration_is_a_tool_error_and_not_a_default() {
     let scratch = Scratch::new("badconfig");
@@ -2072,6 +2102,10 @@ fn a_broken_configuration_is_a_tool_error_and_not_a_default() {
         ),
         ("[tool.tooprolix]\ncomment-max-volume = -3\n", "-3"),
         ("[tool.tooprolix]\ncomment-max-volume = \"150\"\n", "string"),
+        (
+            "[tool.tooprolix]\nduplicate-min-similarity = 0.4\n",
+            "duplicate-min-similarity",
+        ),
         // Not `"parse"`, which our own format string contains; the line number comes from the parser.
         ("[tool.tooprolix]\n\nthis is not toml\n", "line 3"),
     ] {
