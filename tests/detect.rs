@@ -28,7 +28,7 @@ fn the_duplicate_api_is_reachable_from_another_crate() {
     blocks.extend(extract(Path::new("server.py"), right).expect("the source is valid Python"));
     blocks.extend(extract(Path::new("worker.py"), reworded).expect("the source is valid Python"));
 
-    let report = duplicates(&blocks);
+    let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
     assert_eq!(SHINGLE_K, 3);
     assert!((SIMILARITY_THRESHOLD - 0.75).abs() < f64::EPSILON);

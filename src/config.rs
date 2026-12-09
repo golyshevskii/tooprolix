@@ -1,4 +1,4 @@
-//! `[tool.tooprolix]` in `pyproject.toml`: seven keys, and every way of getting them wrong.
+//! `[tool.tooprolix]` in `pyproject.toml`: eight keys, and every way of getting them wrong.
 //!
 //! Keys: `docs/rules-and-configuration.md`. No file, or no `[tool.tooprolix]`, means
 //! [`Limits::default`]. The file is the nearest `pyproject.toml` at or above the canonicalised
@@ -10,6 +10,7 @@
 //! | `tool` or `tool.tooprolix` not a table, unknown key, unknown `ignore` code | exit 2 |
 //! | `exclude` entry empty, `!`-prefixed, with `\`, `..` or a leading `/`, or not a glob | exit 2 |
 //! | limit or `per-file-*-max-volume` entry malformed | exit 2 |
+//! | `duplicate-min-similarity` not a number in `[0.5, 1.0]` | exit 2 |
 //! | limit `0` | every block of that kind is a finding |
 //! | several per-file globs match one file | the smallest limit applies |
 //! | `ignore` names every code | accepted; [`crate::cli`] warns |
@@ -23,6 +24,7 @@ use ignore::gitignore::{Gitignore, GitignoreBuilder};
 use ignore::overrides::{Override, OverrideBuilder};
 use thiserror::Error as ThisError;
 
+use crate::detect::duplicate::SIMILARITY_THRESHOLD;
 use crate::detect::volume::Limits;
 use crate::extract::ProseKind;
 use crate::rules::{Rule, shipping_codes};
@@ -41,7 +43,7 @@ pub const CONFIG_FILE: &str = "pyproject.toml";
 const TABLE_PATH: [&str; 2] = ["tool", "tooprolix"];
 
 /// Every key `[tool.tooprolix]` understands; it gates the `match` in [`from_document`].
-const KNOWN_KEYS: [&str; 7] = [
+const KNOWN_KEYS: [&str; 8] = [
     "ignore",
     "exclude",
     "comment-max-volume",
@@ -49,10 +51,11 @@ const KNOWN_KEYS: [&str; 7] = [
     "per-file-comment-max-volume",
     "per-file-docstring-max-volume",
     "skip-self-contained-trees",
+    "duplicate-min-similarity",
 ];
 
 /// Everything `[tool.tooprolix]` can say.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct Config {
     /// The word limits handed to [`crate::detect::volume::volume`].
@@ -69,6 +72,8 @@ pub struct Config {
     /// Whether `TPX003` leaves migrations, and copies that only examples or separate bundles
     /// hold, alone (`crate::trees`).
     pub skip_self_contained_trees: bool,
+    /// The Jaccard similarity at or above which `TPX003` joins two blocks, in `[0.5, 1.0]`.
+    pub duplicate_min_similarity: f64,
 }
 
 /// One `"glob" = words` entry of a `per-file-*-max-volume` table.
@@ -94,6 +99,7 @@ impl Default for Config {
             source: None,
             per_file_limits: Vec::new(),
             skip_self_contained_trees: true,
+            duplicate_min_similarity: SIMILARITY_THRESHOLD,
         }
     }
 }
@@ -404,6 +410,9 @@ fn from_document(document: &toml::Table, path: PathBuf) -> Result<Prepared, Erro
                         problem: format!("expected true or false, found {}", value.type_str()),
                     })?;
             }
+            "duplicate-min-similarity" => {
+                config.duplicate_min_similarity = read_similarity(value, key, &path)?;
+            }
             _ => {
                 return Err(Error::UnknownKey {
                     path,
@@ -709,6 +718,38 @@ fn read_limit(value: &toml::Value, key: &str, path: &Path) -> Result<usize, Erro
     })
 }
 
+/// Reads `duplicate-min-similarity`: a float or a whole `1`, in `[0.5, 1.0]`.
+///
+/// Below 0.5 the candidate prefixes keep growing and speed is unmeasured; NaN fails the range.
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "only a whole 1 passes the range check"
+)]
+fn read_similarity(value: &toml::Value, key: &str, path: &Path) -> Result<f64, Error> {
+    let bad = |problem: String| Error::BadValue {
+        path: path.to_path_buf(),
+        key: key.to_owned(),
+        problem,
+    };
+    let number = match value {
+        toml::Value::Float(number) => *number,
+        toml::Value::Integer(number) => *number as f64,
+        other => {
+            return Err(bad(format!(
+                "expected a number from 0.5 to 1.0, found {}",
+                other.type_str()
+            )));
+        }
+    };
+    if (0.5..=1.0).contains(&number) {
+        Ok(number)
+    } else {
+        Err(bad(format!(
+            "expected a number from 0.5 to 1.0, found {number}"
+        )))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -776,6 +817,7 @@ mod tests {
             );
             assert!(config.ignore.is_empty());
             assert!(config.skip_self_contained_trees);
+            assert!((config.duplicate_min_similarity - SIMILARITY_THRESHOLD).abs() < f64::EPSILON);
             assert_eq!(config.source, None, "no table means no configuration file");
         }
     }
@@ -815,11 +857,13 @@ mod tests {
              ignore = [\"TPX003\"]\n\
              comment-max-volume = 40\n\
              docstring-max-volume = 90\n\
+             duplicate-min-similarity = 0.9\n\
              skip-self-contained-trees = false\n",
         )
         .expect("the fixture is a valid configuration");
 
         assert!(!config.skip_self_contained_trees);
+        assert!((config.duplicate_min_similarity - 0.9).abs() < f64::EPSILON);
 
         assert_eq!(config.limits.comment_max_volume, 40);
         assert_eq!(config.limits.docstring_max_volume, 90);
@@ -851,6 +895,47 @@ mod tests {
         );
     }
 
+    /// Both ends of the measured range are legal, and so is a whole `1`.
+    #[test]
+    fn a_similarity_inside_the_range_is_accepted_including_a_whole_one() {
+        for (value, expected) in [("0.5", 0.5), ("1.0", 1.0), ("1", 1.0), ("0.8", 0.8)] {
+            let config = parse(&format!(
+                "[tool.tooprolix]\nduplicate-min-similarity = {value}\n"
+            ))
+            .unwrap_or_else(|error| panic!("{value} was rejected: {error}"));
+
+            assert!(
+                (config.duplicate_min_similarity - expected).abs() < f64::EPSILON,
+                "{value} read as {}",
+                config.duplicate_min_similarity
+            );
+        }
+    }
+
+    /// Below 0.5 is unmeasured for speed; above 1.0 and NaN can never match.
+    #[test]
+    fn a_similarity_outside_the_range_is_an_error_that_names_the_key() {
+        for value in [
+            "0.49", "1.01", "0", "2", "-0.75", "nan", "inf", "\"0.8\"", "true",
+        ] {
+            let error = parse(&format!(
+                "[tool.tooprolix]\nduplicate-min-similarity = {value}\n"
+            ))
+            .expect_err(&format!("{value} was accepted"));
+            let rendered = error.to_string();
+
+            assert!(
+                matches!(&error, Error::BadValue { key, .. } if key == "duplicate-min-similarity"),
+                "{value}: {rendered}"
+            );
+            assert!(
+                rendered.contains("duplicate-min-similarity")
+                    && rendered.contains("pyproject.toml"),
+                "{value}: the message names neither the key nor the file: {rendered}"
+            );
+        }
+    }
+
     /// Every key in [`KNOWN_KEYS`] is accepted by the `match` in [`from_document`].
     #[test]
     fn every_advertised_key_is_actually_accepted() {
@@ -863,6 +948,7 @@ mod tests {
                     "{ \"vendor\" = 0 }"
                 }
                 "skip-self-contained-trees" => "false",
+                "duplicate-min-similarity" => "0.9",
                 _ => "10",
             };
 

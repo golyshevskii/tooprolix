@@ -327,7 +327,7 @@ impl Report {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::detect::duplicate::duplicates;
+    use crate::detect::duplicate::{SIMILARITY_THRESHOLD, duplicates};
     use crate::detect::volume::{Limits, volume};
     use crate::extract::extract;
     use std::path::Path;
@@ -367,7 +367,7 @@ mod tests {
                          # the upstream service rate limits us on every fourth call.\n";
         let mut members = blocks_of("client.py", paragraph);
         members.extend(blocks_of("worker.py", paragraph));
-        let clusters = duplicates(&members);
+        let clusters = duplicates(&members, SIMILARITY_THRESHOLD);
         let cluster = &clusters.clusters[0];
 
         let overrun_address = Location::of(overrun.block).to_string();
@@ -447,7 +447,7 @@ mod tests {
         let mut blocks = blocks_of("client.py", left);
         blocks.extend(blocks_of("worker.py", reworded));
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
         let finding = Finding::from_cluster(&report.clusters[0]);
 
         assert_eq!(
@@ -469,7 +469,7 @@ mod tests {
         blocks.extend(blocks_of("b.py", original));
         blocks.extend(blocks_of("c.py", reworded));
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
         let finding = Finding::from_cluster(&report.clusters[0]);
         let rendered = finding.to_string();
 
@@ -493,7 +493,7 @@ mod tests {
             blocks.extend(blocks_of(&format!("pkg/m{index:03}.py"), paragraph));
         }
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
         let finding = Finding::from_cluster(&report.clusters[0]);
 
         assert!(
@@ -528,7 +528,7 @@ mod tests {
                     # the upstream service rate limits us on every fourth call.\n";
         let mut blocks = blocks_of("client.py", left);
         blocks.extend(blocks_of("worker.py", left));
-        let clusters = duplicates(&blocks);
+        let clusters = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         let report = Report::new(
             vec![

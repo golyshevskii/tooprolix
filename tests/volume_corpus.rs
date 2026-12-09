@@ -15,7 +15,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use tooprolix::detect::duplicate::duplicates;
+use tooprolix::detect::duplicate::{SIMILARITY_THRESHOLD, duplicates};
 use tooprolix::detect::volume::{Limits, volume};
 use tooprolix::extract::{ProseKind, extract, is_python_source};
 
@@ -104,7 +104,7 @@ fn scan(repo: &Path, limits: Limits) -> Scan {
         }
         prose.extend(blocks);
     }
-    let duplicate_report = duplicates(&prose);
+    let duplicate_report = duplicates(&prose, SIMILARITY_THRESHOLD);
     scan.duplicates = duplicate_report.clusters.len();
     scan.comparisons = duplicate_report.comparisons;
     scan

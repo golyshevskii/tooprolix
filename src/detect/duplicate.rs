@@ -1,7 +1,7 @@
 //! Duplicate prose detection: the same rationale written in several places.
 //!
 //! A finding is a **cluster**: a connected component of the similarity graph, whose edges are
-//! "identical narrative" and "Jaccard `>=` [`SIMILARITY_THRESHOLD`]". A licence header in 2 000
+//! "identical narrative" and "Jaccard `>=` a minimum similarity". A licence header in 2 000
 //! files is one finding, not 1 999 000 pairs.
 //!
 //! Pairs are never stored: edges go straight into one union-find. Identical narratives are joined
@@ -24,7 +24,8 @@ use crate::extract::{Coordinates, ProseBlock, write_address};
 /// both together.
 pub const SHINGLE_K: usize = 3;
 
-/// Jaccard similarity at or above which a candidate pair is an edge of the similarity graph.
+/// Jaccard similarity at or above which a candidate pair is an edge of the similarity graph:
+/// the default of `duplicate-min-similarity`, and the only value precision was measured at.
 ///
 /// From the hand-audited repository's knee at 0.6 -> 0.75 under [`SHINGLE_K`] and
 /// [`crate::extract::normalize`], measured over whole blocks (`corpus/REPORT.md` §2). On the ten
@@ -48,7 +49,7 @@ pub struct Cluster<'a> {
     /// [`Self::members`]. Ties are broken by that order, never by scoring order.
     pub weakest: (&'a ProseBlock, &'a ProseBlock),
     /// The minimum Jaccard similarity over the edges that joined the component, in
-    /// `[SIMILARITY_THRESHOLD, 1.0]`.
+    /// `[min_similarity, 1.0]` of [`duplicates`].
     ///
     /// A spanning forest scored in coordinate order: a pair already in one component is not scored,
     /// which keeps a dense cluster linear but can overstate the minimum over every pair. `1.0` does
@@ -366,14 +367,18 @@ impl Components {
 
 /// Every group of blocks that says the same thing, sorted.
 ///
-/// Blocks failing [`crate::extract::ProseBlock::is_large_enough`] are dropped first.
+/// Blocks failing [`crate::extract::ProseBlock::is_large_enough`] are dropped first. Two blocks
+/// join when their narratives are identical or their Jaccard similarity is at least
+/// `min_similarity`; the CLI passes `duplicate-min-similarity`, [`SIMILARITY_THRESHOLD`] by default.
+/// Any value is accepted here: above 1.0 or NaN only exact copies join, and below 0.5 the run is
+/// slower than measured.
 ///
 /// # Examples
 ///
 /// ```
 /// use std::path::Path;
 ///
-/// use tooprolix::detect::duplicate::duplicates;
+/// use tooprolix::detect::duplicate::{SIMILARITY_THRESHOLD, duplicates};
 /// use tooprolix::extract::extract;
 ///
 /// // One line per Python source: rustdoc would hide a line starting with `# `.
@@ -383,7 +388,7 @@ impl Components {
 /// let mut blocks = extract(Path::new("client.py"), left)?;
 /// blocks.extend(extract(Path::new("server.py"), right)?);
 ///
-/// let report = duplicates(&blocks);
+/// let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 /// assert_eq!(report.clusters.len(), 1);
 /// let members = &report.clusters[0].members;
 /// assert_eq!(members.len(), 2);
@@ -391,7 +396,7 @@ impl Components {
 /// # Ok::<(), tooprolix::Error>(())
 /// ```
 #[must_use]
-pub fn duplicates(blocks: &[ProseBlock]) -> Report<'_> {
+pub fn duplicates(blocks: &[ProseBlock], min_similarity: f64) -> Report<'_> {
     let mut blocks: Vec<&ProseBlock> = blocks
         .iter()
         .filter(|block| block.is_large_enough())
@@ -408,7 +413,7 @@ pub fn duplicates(blocks: &[ProseBlock]) -> Report<'_> {
     let group_of = exact_groups(&blocks, &mut components);
 
     let (mut comparisons, mut candidates) = (0, 0);
-    for_each_candidate_pair(&sets, &group_of, |left, right| {
+    for_each_candidate_pair(&sets, &group_of, min_similarity, |left, right| {
         candidates += 1;
         // A joined pair cannot change membership; scoring it made a dense cluster quadratic.
         if components.find(left) == components.find(right) {
@@ -416,7 +421,7 @@ pub fn duplicates(blocks: &[ProseBlock]) -> Report<'_> {
         }
         comparisons += 1;
         let score = jaccard(&sets[left], &sets[right]);
-        if score >= SIMILARITY_THRESHOLD {
+        if score >= min_similarity {
             components.connect(left, right, score, &blocks);
         }
     });
@@ -479,8 +484,8 @@ fn exact_groups(blocks: &[&ProseBlock], components: &mut Components) -> Vec<Opti
     group_of
 }
 
-/// How many of a set's rarest shingles to index so that no pair at or above
-/// [`SIMILARITY_THRESHOLD`] is missed.
+/// How many of a set's rarest shingles to index so that no pair at or above `min_similarity` is
+/// missed.
 ///
 /// `J >= t` implies an overlap of at least `ceil(t * len)` on each side, and two sets with that
 /// overlap share a shingle within these prefixes when both are ordered the same way (the prefix
@@ -489,13 +494,20 @@ fn exact_groups(blocks: &[&ProseBlock], components: &mut Components) -> Vec<Opti
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    reason = "set sizes are far below 2^53, and the product with 0.75 is exact"
+    reason = "set sizes are far below 2^53, and t * len is at most len"
 )]
-fn prefix_len(len: usize) -> usize {
-    len + 1 - (SIMILARITY_THRESHOLD * len as f64).ceil() as usize
+fn prefix_len(len: usize, min_similarity: f64) -> usize {
+    let mut overlap = (min_similarity * len as f64).ceil() as usize;
+    // The product can round up past a whole number (0.55 * 100); `jaccard` divides, so step back
+    // while the overlap below still scores `t` on its own.
+    while overlap > 0 && (overlap - 1) as f64 / len as f64 >= min_similarity {
+        overlap -= 1;
+    }
+    // Above 1.0 no pair qualifies, so an empty prefix is exact.
+    (len + 1).saturating_sub(overlap)
 }
 
-/// Calls `visit` once per pair of blocks that could reach [`SIMILARITY_THRESHOLD`].
+/// Calls `visit` once per pair of blocks that could reach `min_similarity`.
 ///
 /// Exact: the pairs skipped provably score below the threshold. Indexing every shingle visited
 /// every pair sharing a common phrase, which grew quadratically on real input. Pairs are
@@ -503,6 +515,7 @@ fn prefix_len(len: usize) -> usize {
 fn for_each_candidate_pair(
     sets: &[Vec<Shingle>],
     group_of: &[Option<usize>],
+    min_similarity: f64,
     mut visit: impl FnMut(usize, usize),
 ) {
     let mut frequency = vec![0; sets.iter().flatten().max().map_or(0, |&gram| gram + 1)];
@@ -517,7 +530,7 @@ fn for_each_candidate_pair(
             let mut ranked: Vec<(usize, Shingle)> =
                 set.iter().map(|&gram| (frequency[gram], gram)).collect();
             ranked.sort_unstable();
-            ranked.truncate(prefix_len(set.len()));
+            ranked.truncate(prefix_len(set.len(), min_similarity));
             ranked.iter().map(|&(_, gram)| gram).collect()
         })
         .collect();
@@ -604,7 +617,7 @@ mod tests {
             block("right.py", 1, 1, ProseKind::Comment, text),
         ];
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert!(report.clusters.is_empty(), "got {:?}", report.clusters);
         assert_eq!(report.comparisons, 0, "exact twins are grouped, not scored");
@@ -630,7 +643,7 @@ mod tests {
             ),
         ];
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert!(report.clusters.is_empty(), "got {:?}", report.clusters);
         assert_eq!(report.comparisons, 0, "one-line blocks allocated shingles");
@@ -822,7 +835,7 @@ preserve_existing_api_key: bool = False
         let blocks = corpus(&[("client.py", CLIENT_PY), ("retry.py", RETRY_PY)]);
         assert_eq!(blocks.len(), 2, "the fixture must yield one block each");
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(report.clusters.len(), 1, "got {:?}", report.clusters);
         let cluster = &report.clusters[0];
@@ -853,7 +866,7 @@ preserve_existing_api_key: bool = False
         assert_eq!(blocks.len(), 2, "got {blocks:?}");
         assert_ne!(blocks[0].raw, blocks[1].raw, "the raw texts must differ");
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(report.clusters.len(), 1, "got {:?}", report.clusters);
         assert_eq!(report.clusters[0].members.len(), 2);
@@ -876,7 +889,7 @@ preserve_existing_api_key: bool = False
                      # the upstream service rate limits us on every fourth call.\n";
         let blocks = corpus(&[("left.py", left), ("right.py", right)]);
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(
             report.clusters.len(),
@@ -904,7 +917,7 @@ preserve_existing_api_key: bool = False
         let blocks = corpus(&[("left.py", left), ("right.py", right)]);
         assert_eq!(blocks.len(), 2, "got {blocks:?}");
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert!(
             report.clusters.is_empty(),
@@ -927,7 +940,7 @@ preserve_existing_api_key: bool = False
         let blocks = corpus(&[("api.py", REQUESTS_API_PY)]);
         assert_eq!(blocks.len(), 3, "the fixture must yield one block each");
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert!(
             report.clusters.is_empty(),
@@ -946,7 +959,7 @@ preserve_existing_api_key: bool = False
         ]);
         assert_eq!(blocks.len(), 2, "the fixture must yield one block each");
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(report.clusters.len(), 1, "got {:?}", report.clusters);
         assert_eq!(report.clusters[0].members.len(), 2);
@@ -971,7 +984,7 @@ preserve_existing_api_key: bool = False
             "two docstrings and two comment runs: {blocks:?}"
         );
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(
             report.clusters.len(),
@@ -1005,7 +1018,7 @@ preserve_existing_api_key: bool = False
         let blocks = corpus(&[("send.py", source)]);
         assert_eq!(blocks.len(), 2, "the fixture must yield one block each");
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert!(
             report.clusters.is_empty(),
@@ -1039,7 +1052,7 @@ preserve_existing_api_key: bool = False
             "the counting form must be untouched by this fix — the volume limits were measured in it"
         );
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         for cluster in &report.clusters {
             assert!(
@@ -1073,7 +1086,7 @@ preserve_existing_api_key: bool = False
             "all five must normalise to one text: {blocks:?}"
         );
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(report.clusters.len(), 1, "got {:?}", report.clusters);
         assert_eq!(
@@ -1107,8 +1120,8 @@ preserve_existing_api_key: bool = False
         ]);
         assert_eq!((alone.len(), with_a_real_twin.len()), (3, 4));
 
-        let alone_report = duplicates(&alone);
-        let twinned_report = duplicates(&with_a_real_twin);
+        let alone_report = duplicates(&alone, SIMILARITY_THRESHOLD);
+        let twinned_report = duplicates(&with_a_real_twin, SIMILARITY_THRESHOLD);
 
         assert!(
             alone_report.clusters.is_empty(),
@@ -1134,7 +1147,7 @@ preserve_existing_api_key: bool = False
                       # the upstream service rate limits us on every fourth call.\n";
         let blocks = corpus(&[("a.py", source), ("a.py", source), ("b.py", source)]);
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(
             render(&report),
@@ -1158,8 +1171,8 @@ preserve_existing_api_key: bool = False
         assert_eq!(forward[0].normalized, forward[1].normalized);
         assert_ne!(forward[0].raw, forward[1].raw);
 
-        let forward_report = duplicates(&forward);
-        let reversed_report = duplicates(&reversed);
+        let forward_report = duplicates(&forward, SIMILARITY_THRESHOLD);
+        let reversed_report = duplicates(&reversed, SIMILARITY_THRESHOLD);
 
         for report in [&forward_report, &reversed_report] {
             let cluster = &report.clusters[0];
@@ -1201,8 +1214,8 @@ preserve_existing_api_key: bool = False
         ];
         let reversed: Vec<ProseBlock> = forward.iter().rev().cloned().collect();
 
-        let forward_report = duplicates(&forward);
-        let reversed_report = duplicates(&reversed);
+        let forward_report = duplicates(&forward, SIMILARITY_THRESHOLD);
+        let reversed_report = duplicates(&reversed, SIMILARITY_THRESHOLD);
 
         for report in [&forward_report, &reversed_report] {
             assert_eq!(report.clusters.len(), 1, "got {:?}", report.clusters);
@@ -1235,7 +1248,7 @@ preserve_existing_api_key: bool = False
             ));
         }
 
-        let rendered = render(&duplicates(&blocks));
+        let rendered = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
 
         let partners: Vec<&str> = rendered
             .lines()
@@ -1257,7 +1270,7 @@ preserve_existing_api_key: bool = False
                       # the upstream service rate limits us on every fourth call.\n";
         let blocks = corpus(&[("c.py", source), ("b.py", source), ("a.py", source)]);
 
-        let rendered = render(&duplicates(&blocks));
+        let rendered = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
 
         assert_eq!(
             rendered,
@@ -1271,8 +1284,8 @@ preserve_existing_api_key: bool = False
     fn two_runs_over_the_same_corpus_give_byte_identical_output() {
         let blocks = synthetic_corpus(12, 40);
 
-        let first = render(&duplicates(&blocks));
-        let second = render(&duplicates(&blocks));
+        let first = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
+        let second = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
 
         assert_eq!(
             first.lines().count(),
@@ -1289,8 +1302,8 @@ preserve_existing_api_key: bool = False
         let blocks = synthetic_corpus(12, 40);
         let reversed: Vec<ProseBlock> = blocks.iter().rev().cloned().collect();
 
-        let forward = render(&duplicates(&blocks));
-        let backward = render(&duplicates(&reversed));
+        let forward = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
+        let backward = render(&duplicates(&reversed, SIMILARITY_THRESHOLD));
 
         assert!(
             forward.lines().count() >= 10,
@@ -1314,8 +1327,8 @@ preserve_existing_api_key: bool = False
         ]);
         let reversed: Vec<ProseBlock> = forward_blocks.iter().rev().cloned().collect();
 
-        let forward = render(&duplicates(&forward_blocks));
-        let backward = render(&duplicates(&reversed));
+        let forward = render(&duplicates(&forward_blocks, SIMILARITY_THRESHOLD));
+        let backward = render(&duplicates(&reversed, SIMILARITY_THRESHOLD));
 
         assert_eq!(
             forward.lines().count(),
@@ -1335,10 +1348,10 @@ preserve_existing_api_key: bool = False
         assert_eq!((small.len(), large.len()), (5_000, 10_000));
 
         let small_started = std::time::Instant::now();
-        let small_report = duplicates(&small);
+        let small_report = duplicates(&small, SIMILARITY_THRESHOLD);
         let small_elapsed = small_started.elapsed();
         let large_started = std::time::Instant::now();
-        let large_report = duplicates(&large);
+        let large_report = duplicates(&large, SIMILARITY_THRESHOLD);
         let large_elapsed = large_started.elapsed();
 
         for (n, report, elapsed) in [
@@ -1407,7 +1420,7 @@ preserve_existing_api_key: bool = False
         let blocks = corpus(&[("left.py", left), ("right.py", right)]);
         assert_eq!(blocks.len(), 2, "got {blocks:?}");
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         // Assert — the score first, so a fixture drifting off the boundary fails loudly.
         assert_eq!(report.comparisons, 1, "the pair must have been scored");
@@ -1417,6 +1430,72 @@ preserve_existing_api_key: bool = False
             (score - 0.75).abs() < 1e-12,
             "the fixture must sit exactly on the threshold, not near it; got {score}"
         );
+    }
+
+    /// `min_similarity` is the edge test: 6/8 joins at 0.75 and not at 0.8, and exact copies
+    /// join at any minimum.
+    #[test]
+    fn a_higher_minimum_drops_the_near_edge_but_keeps_exact_copies() {
+        let left = "import os\n# the retry budget here is small\n# because upstream throttles\n";
+        let right = "import os\n# the retry budget here is small\n# because upstream waits\n";
+        let blocks = corpus(&[("copy.py", left), ("left.py", left), ("right.py", right)]);
+
+        let sizes = |minimum: f64| -> Vec<usize> {
+            duplicates(&blocks, minimum)
+                .clusters
+                .iter()
+                .map(|cluster| cluster.members.len())
+                .collect()
+        };
+
+        assert_eq!(sizes(0.75), [3]);
+        assert_eq!(sizes(0.8), [2]);
+        assert_eq!(sizes(1.0), [2]);
+    }
+
+    /// `0.55 * 100` is `55.00000000000001`, so a bare `ceil` asks for 56 shared shingles and
+    /// cuts the long block's prefix to the 45 shingles the short block lacks.
+    #[test]
+    fn a_pair_on_a_minimum_that_rounds_up_in_floating_point_is_still_found() {
+        let words: Vec<String> = (0..102).map(|index| format!("word{index}")).collect();
+        let long = format!(
+            "import os\n# {}\n# {}\n",
+            words[..51].join(" "),
+            words[51..].join(" ")
+        );
+        let short = format!(
+            "import os\n# {}\n# {}\n",
+            words[..28].join(" "),
+            words[28..57].join(" ")
+        );
+        let blocks = corpus(&[("long.py", &long), ("short.py", &short)]);
+
+        let report = duplicates(&blocks, 0.55);
+
+        assert_eq!(report.clusters.len(), 1, "got {:?}", report.clusters);
+        let score = report.clusters[0].weakest_score;
+        assert!(
+            (score - 0.55).abs() < 1e-12,
+            "the fixture must score 55/100, got {score}"
+        );
+    }
+
+    /// The library takes any `f64`: above 1.0 or NaN no near pair qualifies, and nothing overflows.
+    #[test]
+    fn a_minimum_above_one_or_nan_finds_no_near_pair_and_does_not_panic() {
+        let left = "import os\n# the retry budget here is small\n# because upstream throttles\n";
+        let right = "import os\n# the retry budget here is small\n# because upstream waits\n";
+        let blocks = corpus(&[("left.py", left), ("right.py", right)]);
+
+        for minimum in [2.0, f64::NAN] {
+            let report = duplicates(&blocks, minimum);
+
+            assert!(
+                report.clusters.is_empty(),
+                "{minimum}: got {:?}",
+                report.clusters
+            );
+        }
     }
 
     /// Member identity is coordinate and text; keying on coordinate alone drops a real address.
@@ -1438,9 +1517,9 @@ preserve_existing_api_key: bool = False
         assert_ne!(blocks[0].normalized, blocks[1].normalized);
 
         // Act — twice: equal keys are where hash order leaks.
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
         let first = render(&report);
-        let second = render(&duplicates(&blocks));
+        let second = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
 
         assert_eq!(report.clusters.len(), 1, "got {:?}", report.clusters);
         assert_eq!(
@@ -1475,7 +1554,7 @@ preserve_existing_api_key: bool = False
         );
         assert_ne!(blocks[0].normalized, blocks[2].normalized);
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(
             report.clusters.len(),
@@ -1523,7 +1602,7 @@ preserve_existing_api_key: bool = False
             .collect();
         let blocks = corpus(&borrowed);
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(report.clusters.len(), 1, "got {:?}", report.clusters);
         assert_eq!(report.clusters[0].members.len(), 6);
@@ -1635,7 +1714,7 @@ preserve_existing_api_key: bool = False
             block("b.py", 1, 2, ProseKind::Comment, early),
         ];
 
-        let rendered = render(&duplicates(&blocks));
+        let rendered = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
 
         // Assert — a.py:1 before a.py:5, whatever the texts sort like.
         assert_eq!(
@@ -1658,7 +1737,7 @@ preserve_existing_api_key: bool = False
             block("b.py", 1, 2, ProseKind::Comment, shorter_span),
         ];
 
-        let rendered = render(&duplicates(&blocks));
+        let rendered = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
 
         // Assert — the block ending on line 2 comes first.
         assert_eq!(
@@ -1681,7 +1760,7 @@ preserve_existing_api_key: bool = False
             block("b.py", 1, 2, ProseKind::Comment, comment_text),
         ];
 
-        let rendered = render(&duplicates(&blocks));
+        let rendered = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
 
         // Assert — `Docstring` precedes `Comment` in the enum, so its cluster comes first.
         assert_eq!(
@@ -1699,7 +1778,7 @@ preserve_existing_api_key: bool = False
         let families = 25;
         let blocks = family_corpus(families);
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(
             report.clusters.len(),
@@ -1739,7 +1818,7 @@ preserve_existing_api_key: bool = False
         let files = 1_000;
         let blocks = near_header_corpus(files);
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         // Exactly one, stronger than the AC's `<= 2`.
         assert_eq!(
@@ -1790,7 +1869,7 @@ preserve_existing_api_key: bool = False
             }
         }
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(report.clusters.len(), years, "one finding per year");
         assert!(
@@ -1815,7 +1894,7 @@ preserve_existing_api_key: bool = False
         for seed in 1..=8_u64 {
             let blocks = near_threshold_corpus(seed, 300);
 
-            let filtered = duplicates(&blocks).clusters;
+            let filtered = duplicates(&blocks, SIMILARITY_THRESHOLD).clusters;
 
             let reference = every_pair(&blocks);
             assert!(
@@ -1847,35 +1926,39 @@ preserve_existing_api_key: bool = False
     /// leaves the cluster whole.
     #[test]
     fn the_candidate_filter_keeps_every_pair_at_or_above_the_threshold() {
-        for seed in 1..=8_u64 {
-            let blocks = near_threshold_corpus(seed, 300);
-            let eligible: Vec<&ProseBlock> = blocks
-                .iter()
-                .filter(|block| block.is_large_enough())
-                .collect();
-            let sets = shingle_sets(eligible.iter().map(|block| block.narrative.as_str()));
-            let group_of = exact_groups(&eligible, &mut Components::new(eligible.len()));
-            let mut visited = HashSet::new();
-            for_each_candidate_pair(&sets, &group_of, |left, right| {
-                visited.insert((left, right));
-            });
-
+        // Every configurable step: 0.55 * 20 rounds above 11 in floating point.
+        for minimum in [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0] {
             let mut edges = 0;
-            for left in 0..sets.len() {
-                for right in left + 1..sets.len() {
-                    let twins = group_of[left].is_some() && group_of[left] == group_of[right];
-                    if !twins && jaccard(&sets[left], &sets[right]) >= SIMILARITY_THRESHOLD {
-                        edges += 1;
-                        assert!(
-                            visited.contains(&(left, right)),
-                            "seed {seed}: the filter dropped edge ({left}, {right})"
-                        );
+            for seed in 1..=8_u64 {
+                let blocks = near_threshold_corpus(seed, 300);
+                let eligible: Vec<&ProseBlock> = blocks
+                    .iter()
+                    .filter(|block| block.is_large_enough())
+                    .collect();
+                let sets = shingle_sets(eligible.iter().map(|block| block.narrative.as_str()));
+                let group_of = exact_groups(&eligible, &mut Components::new(eligible.len()));
+                let mut visited = HashSet::new();
+                for_each_candidate_pair(&sets, &group_of, minimum, |left, right| {
+                    visited.insert((left, right));
+                });
+
+                for left in 0..sets.len() {
+                    for right in left + 1..sets.len() {
+                        let twins = group_of[left].is_some() && group_of[left] == group_of[right];
+                        if !twins && jaccard(&sets[left], &sets[right]) >= minimum {
+                            edges += 1;
+                            assert!(
+                                visited.contains(&(left, right)),
+                                "{minimum} seed {seed}: the filter dropped edge ({left}, {right})"
+                            );
+                        }
                     }
                 }
             }
+            // No two distinct narratives in this corpus share a whole shingle set.
             assert!(
-                edges >= 20,
-                "seed {seed}: too few edges to prove anything: {edges}"
+                minimum >= 1.0 || edges >= 20,
+                "{minimum}: too few edges to prove anything: {edges}"
             );
         }
     }
@@ -1956,7 +2039,7 @@ preserve_existing_api_key: bool = False
         let files = 2_000;
         let blocks = exact_header_corpus(files);
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(report.clusters.len(), 1, "got {}", report.clusters.len());
         assert_eq!(report.clusters[0].members.len(), files);
@@ -2092,7 +2175,7 @@ preserve_existing_api_key: bool = False
             block("c.py", 1, 2, ProseKind::Comment, &right.join(" ")),
         ];
 
-        let report = duplicates(&blocks);
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert_eq!(report.clusters.len(), 1, "got {:?}", report.clusters);
         let cluster = &report.clusters[0];
@@ -2168,7 +2251,9 @@ preserve_existing_api_key: bool = False
             ),
         ]);
         assert!(
-            duplicates(&headers).clusters.is_empty(),
+            duplicates(&headers, SIMILARITY_THRESHOLD)
+                .clusters
+                .is_empty(),
             "a header before the first statement or after only the module docstring, or in a file \
              with none, is not compared"
         );
@@ -2178,7 +2263,7 @@ preserve_existing_api_key: bool = False
             ("b.py", &format!("\"\"\"Module.\"\"\"\nx = 1\n{header}")),
         ]);
         assert_eq!(
-            duplicates(&after_code).clusters.len(),
+            duplicates(&after_code, SIMILARITY_THRESHOLD).clusters.len(),
             1,
             "after an import or a statement the same text is an explanation"
         );
@@ -2212,9 +2297,11 @@ preserve_existing_api_key: bool = False
             ("d.py", &format!("import sys\n{indented}")),
         ]);
         assert!(
-            duplicates(&disabled).clusters.is_empty(),
+            duplicates(&disabled, SIMILARITY_THRESHOLD)
+                .clusters
+                .is_empty(),
             "commented-out code is not compared: {:?}",
-            duplicates(&disabled).clusters
+            duplicates(&disabled, SIMILARITY_THRESHOLD).clusters
         );
         assert_eq!(disabled.len(), 4, "every disabled run is still extracted");
         assert!(
@@ -2236,7 +2323,7 @@ preserve_existing_api_key: bool = False
             ("d.py", &format!("import sys\n{terms}")),
         ]);
         assert_eq!(
-            duplicates(&explained).clusters.len(),
+            duplicates(&explained, SIMILARITY_THRESHOLD).clusters.len(),
             2,
             "prose naming a call, and a list of names, are compared"
         );
@@ -2258,9 +2345,11 @@ preserve_existing_api_key: bool = False
 
         assert_eq!(disabled.len(), 4, "every disabled run is extracted whole");
         assert!(
-            duplicates(&disabled).clusters.is_empty(),
+            duplicates(&disabled, SIMILARITY_THRESHOLD)
+                .clusters
+                .is_empty(),
             "commented-out code is not compared: {:?}",
-            duplicates(&disabled).clusters
+            duplicates(&disabled, SIMILARITY_THRESHOLD).clusters
         );
     }
 
@@ -2279,7 +2368,7 @@ preserve_existing_api_key: bool = False
         ]);
 
         assert_eq!(
-            duplicates(&explained).clusters.len(),
+            duplicates(&explained, SIMILARITY_THRESHOLD).clusters.len(),
             2,
             "both prose runs are compared"
         );

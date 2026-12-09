@@ -160,6 +160,7 @@ Opt out of a rule for the whole project, in pyproject.toml:
   exclude = [\"tests/fixtures\", \"vendor\"]
   comment-max-volume = 100
   docstring-max-volume = 200
+  duplicate-min-similarity = 0.75
   skip-self-contained-trees = false
 
   [tool.tooprolix.per-file-comment-max-volume]
@@ -168,6 +169,11 @@ Opt out of a rule for the whole project, in pyproject.toml:
   `per-file-comment-max-volume` and `per-file-docstring-max-volume` set the limit
   for the files a glob matches; globs read like `exclude` below. When globs
   overlap, the smallest limit wins. A limit of 0 bans that kind of prose.
+
+  `duplicate-min-similarity` is the Jaccard score, 0.5 to 1.0, at or above which
+  TPX003 joins two blocks; `similarity` in each finding shows where it sits. Precision
+  was measured only at the default 0.75; 1.0 keeps only identical three-word shingle
+  sets, which is exact copies plus text that differs only by a repeated phrase.
 
   Inside a git repository TPX003 skips files below `migrations` or `alembic`, and
   clusters held only by example directories or by two or more `skills/<name>` or
@@ -1261,7 +1267,7 @@ pub fn findings(sources: Vec<Source>, config: &Config) -> Vec<Finding> {
             .map(|source| source.block)
             .collect();
         findings.extend(
-            duplicates(&duplicate_blocks)
+            duplicates(&duplicate_blocks, config.duplicate_min_similarity)
                 .clusters
                 .iter()
                 .map(Finding::from_cluster),
