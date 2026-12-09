@@ -473,4 +473,4 @@ cluster counting as gated.
 here on it also excludes `Significant-Gravitas/AutoGPT`, `run-llama/llama_index`, `django/django`,
 `scikit-learn/scikit-learn` and every repository of their owners (`Significant-Gravitas`,
 `run-llama`, `django`, `scikit-learn`). None appears in a pool drawn so far, so no earlier round
-changes. The four calibrated no constant (`corpus/REPORT.md` §2).
+changes. They supplied 34 of the 60 comments that lowered the `TPX001` default, so they are calibration data.
