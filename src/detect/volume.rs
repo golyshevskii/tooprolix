@@ -6,9 +6,9 @@
 //! `path/to/file.py:42` is five words. A block of exactly the limit is silent: `max` is the
 //! largest allowed size, as in ruff's `max-complexity`.
 //!
-//! The defaults (200 for docstrings, 150 for comments) were chosen by the price of false positives
-//! on the corpus (tables in `docs/rules-and-configuration.md`); comments are shorter, so
-//! their limit is lower.
+//! The docstring default (200) was chosen by the price of false positives, the comment default (100)
+//! by blind labels (`docs/rules-and-configuration.md`, `corpus/annotations.md` §14); comments are
+//! shorter, so their limit is lower.
 //!
 //! Renderers must name the opt-out marker as the remedy, or splitting a docstring becomes the
 //! cheap way to go green; a block that is also in a `TPX003` cluster yields both findings.
@@ -21,7 +21,7 @@ use crate::extract::{ProseBlock, ProseKind, write_address};
 pub const DEFAULT_DOCSTRING_MAX_VOLUME: usize = 200;
 
 /// Default for [`Limits::comment_max_volume`], in normalised words (`TPX001`).
-pub const DEFAULT_COMMENT_MAX_VOLUME: usize = 150;
+pub const DEFAULT_COMMENT_MAX_VOLUME: usize = 100;
 
 /// The largest prose block, in normalised words, each kind may carry without a finding.
 ///
@@ -200,7 +200,7 @@ mod tests {
         let limits = Limits::default();
 
         assert_eq!(limits.docstring_max_volume, 200);
-        assert_eq!(limits.comment_max_volume, 150);
+        assert_eq!(limits.comment_max_volume, 100);
         assert_eq!(limits.docstring_max_volume, DEFAULT_DOCSTRING_MAX_VOLUME);
         assert_eq!(limits.comment_max_volume, DEFAULT_COMMENT_MAX_VOLUME);
     }
@@ -235,29 +235,29 @@ mod tests {
 
     #[test]
     fn a_comment_of_exactly_the_limit_is_silent() {
-        let blocks = blocks_of("api.py", &comment_of(150));
-        assert_eq!(blocks[0].size_words(), 150, "the fixture must be exact");
+        let blocks = blocks_of("api.py", &comment_of(100));
+        assert_eq!(blocks[0].size_words(), 100, "the fixture must be exact");
 
         let report = volume(&blocks, Limits::default());
 
         assert!(
             report.overruns.is_empty(),
-            "150 words is the maximum ALLOWED for a comment run: {:?}",
+            "100 words is the maximum ALLOWED for a comment run: {:?}",
             report.overruns
         );
     }
 
     #[test]
     fn a_comment_one_word_over_the_limit_is_a_finding() {
-        let blocks = blocks_of("api.py", &comment_of(151));
-        assert_eq!(blocks[0].size_words(), 151, "the fixture must be exact");
+        let blocks = blocks_of("api.py", &comment_of(101));
+        assert_eq!(blocks[0].size_words(), 101, "the fixture must be exact");
 
         let report = volume(&blocks, Limits::default());
 
         assert_eq!(report.overruns.len(), 1);
         assert_eq!(report.overruns[0].block.kind, ProseKind::Comment);
-        assert_eq!(report.overruns[0].words, 151);
-        assert_eq!(report.overruns[0].max_volume, 150);
+        assert_eq!(report.overruns[0].words, 101);
+        assert_eq!(report.overruns[0].max_volume, 100);
     }
 
     /// 175 words sits between the two limits, so swapping them inverts the result.
@@ -348,9 +348,9 @@ mod tests {
         assert_eq!(
             forwards,
             "a.py:1-2: docstring prose volume (300 words > max 200, 2 lines)\n\
-             b.py:1-2: comment prose volume (160 words > max 150, 2 lines)\n\
+             b.py:1-2: comment prose volume (160 words > max 100, 2 lines)\n\
              c.py:1-2: docstring prose volume (220 words > max 200, 2 lines)\n\
-             c.py:1-2: comment prose volume (160 words > max 150, 2 lines)\n\
+             c.py:1-2: comment prose volume (160 words > max 100, 2 lines)\n\
              dup.py:1-2: docstring prose volume (210 words > max 200, 2 lines)\n\
              dup.py:1-2: docstring prose volume (230 words > max 200, 2 lines)",
             "the output must be ordered by coordinate and then by normalised text, and must carry \

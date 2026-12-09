@@ -184,7 +184,7 @@ fn one_line_volume_matches_wrapped_prose_in_text_and_json() {
     let scratch = Scratch::new("one-line-volume");
     let cases = [
         ("docstring", 201, "TPX002", 200),
-        ("comment", 151, "TPX001", 150),
+        ("comment", 101, "TPX001", 100),
     ];
 
     for (kind, words, code, limit) in cases {
@@ -257,7 +257,7 @@ fn one_line_volume_matches_wrapped_prose_in_text_and_json() {
 #[test]
 fn one_line_volume_boundaries_are_silent_in_text_and_json() {
     let scratch = Scratch::new("one-line-volume-boundaries");
-    for (kind, words) in [("comment", 150), ("docstring", 200)] {
+    for (kind, words) in [("comment", 100), ("docstring", 200)] {
         let body = (1..=words)
             .map(|index| format!("w{index}"))
             .collect::<Vec<_>>()
@@ -312,7 +312,7 @@ fn new_tool_directive_prefixes_do_not_hide_comment_volume() {
         assert_eq!(stderr_of(&output), "", "{name}: {output:?}");
         assert!(
             stdout_of(&output).contains(&format!(
-                ":1-17: TPX001 comment is {expected_words} words long, over the 150-word limit"
+                ":1-17: TPX001 comment is {expected_words} words long, over the 100-word limit"
             )),
             "{name}: {}",
             stdout_of(&output)
@@ -853,7 +853,7 @@ fn the_findings_are_ordered_and_the_run_is_reproducible() {
              the 200-word limit \u{2014} shorten it, or mark it with `# !TPX002` on the line \
              above it",
             "tests/fixtures/dup-corpus/legacy.py:2-20: TPX001 comment is 238 words long, over \
-             the 150-word limit \u{2014} shorten it, or mark it with `# !TPX001` on the line \
+             the 100-word limit \u{2014} shorten it, or mark it with `# !TPX001` on the line \
              above it",
             "Found 3 findings (TPX001: 1, TPX002: 1, TPX003: 1).",
         ]
@@ -1741,14 +1741,14 @@ fn a_comment_that_was_aiming_at_a_marker_is_reported_without_changing_the_outcom
          # nine ten eleven twelve thirteen fourteen fifteen sixteen\n",
     );
 
-    // The 0.1.0 blanket marker carries no code; dead, its two words turn a 149-word run into 151.
+    // The 0.1.0 blanket marker carries no code; dead, its two words turn a 99-word run into 101.
     let legacy = Scratch::new("near-miss-legacy");
     legacy.write(
         "blanket.py",
-        &format!("x = 1\n# tooprolix: noqa\n# {}\n", "word ".repeat(149)),
+        &format!("x = 1\n# tooprolix: noqa\n# {}\n", "word ".repeat(99)),
     );
     let legacy_control = Scratch::new("near-miss-legacy-control");
-    legacy_control.write("blanket.py", &format!("x = 1\n# {}\n", "word ".repeat(149)));
+    legacy_control.write("blanket.py", &format!("x = 1\n# {}\n", "word ".repeat(99)));
 
     let loud_output = loud.check(&[]);
     let quiet_output = quiet.check(&[]);
@@ -2164,7 +2164,7 @@ fn a_clean_run_says_so_in_text_and_is_only_a_document_in_json() {
 // fixtures). Distinct from a file the run could not read, which must stay visible.
 // ---------------------------------------------------------------------------------------------
 
-/// Over the default 150-word limit, so a single file can carry `TPX001`.
+/// Over the default 100-word limit, so a single file can carry `TPX001`.
 fn long_comment(subject: &str) -> String {
     format!("# The {subject} is described here at length and entirely on purpose.\n").repeat(20)
 }

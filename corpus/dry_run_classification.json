@@ -1,14 +1,14 @@
 {
-  "detector_tag": "v0.6.0",
-  "detector_dirty": false,
-  "binary_sha256": "f3f48d83ee38b10de9462924a51a640852ef6d3ff8146f1322c9cac770b80772",
-  "detector_commit": "80862636e8e079ddb2262a041a805a8c03b2b8fb",
+  "detector_tag": "unreleased",
+  "detector_dirty": true,
+  "binary_sha256": "83e78c07d1ca0e60959f3da4037341ef2f768c0251280398adf1840ca09a2237",
+  "detector_commit": "4e374998fbca6685287d45f34dbba96cae3c1423",
   "protocol": "EPIC.md Decisions #16, restated in corpus/annotations.md 1.4, applied in sections 4 and 5",
   "blind": false,
   "runs": [
     {
       "name": "OpenHands",
-      "sha256": "990ac98f959768083029290d8ab8e2b77159c3c0fd33ff0629370fff163fb9ef"
+      "sha256": "9b3dd0d8a2b127fb2c46029148198bafc20296f20b70897a106270366fff19a1"
     },
     {
       "name": "crewAI",
@@ -16,19 +16,19 @@
     },
     {
       "name": "langgraph",
-      "sha256": "682506b73a8709b3a27038661c700180825cacda459469535f84eff7d97f8fca"
+      "sha256": "4222ebf90aac2ad93ea0f74de13bc90d2ae9b61c4018920cb4f3388de08e5ffe"
     },
     {
       "name": "openai-agents-python",
-      "sha256": "5ae81d434b47dc85d93827d7c2bb7ef0c40b7fd30897cdd7f5d5005ee268354d"
+      "sha256": "9d0316d18b3711c402df04ba45fb269cc2d38cd9cc473460e9d8969581ab6686"
     },
     {
       "name": "pydantic",
-      "sha256": "0dab8fe3f6c0e78244e0e5aa527757acc9480c57825b792cdb4059b923a177ff"
+      "sha256": "c697417beb96ffde0b17a3eb29fceff8bbce418433fa1ab99582060854b04eec"
     },
     {
       "name": "requests",
-      "sha256": "cc413a239f600c626900bdce7a2b0d2cb4dc2cb00769dc16040bc0df4e797aa4"
+      "sha256": "4ad720cb151cc853dac92d8ff6737e04986808380e87b6ad126bb4d0094ebe57"
     }
   ],
   "records": [
@@ -613,6 +613,6 @@
       }
     }
   ],
-  "measured_at_commit": "80862636e8e079ddb2262a041a805a8c03b2b8fb",
-  "measured_at_note": "re-pinned at v0.6.0; binary_sha256 is the PyPI macosx_11_0_arm64 wheel executable. #100 removed six drawn clusters; the six drawn in their place were labelled at this re-pin and the other 24 carry forward (corpus/annotations.md section 13)."
+  "measured_at_commit": "4e374998fbca6685287d45f34dbba96cae3c1423",
+  "measured_at_note": "re-pinned when comment-max-volume fell from 150 to 100, measured on this commit plus that change; binary_sha256 is the local release build. Only TPX001 findings moved; TPX003 output is byte-identical to v0.6.0, so the 30 records and their verdicts carry forward (corpus/annotations.md section 14)."
 }

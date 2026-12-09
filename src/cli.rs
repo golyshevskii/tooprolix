@@ -158,7 +158,7 @@ Opt out of a rule for the whole project, in pyproject.toml:
   [tool.tooprolix]
   ignore = [\"TPX003\"]
   exclude = [\"tests/fixtures\", \"vendor\"]
-  comment-max-volume = 150
+  comment-max-volume = 100
   docstring-max-volume = 200
   skip-self-contained-trees = false
 
@@ -1344,7 +1344,7 @@ mod tests {
         }
     }
 
-    /// A long comment run, as a `(path, source)` pair, sized to fire `TPX001` at the default 150.
+    /// A long comment run, as a `(path, source)` pair, sized to fire `TPX001` at the default 100.
     fn long_comment(path: &str, subject: &str) -> (String, String) {
         let line = format!("# {subject} is described here at length and on purpose.\n");
         (path.to_owned(), format!("import os\n{}", line.repeat(20)))

@@ -84,7 +84,7 @@ fn the_volume_api_is_reachable_and_configurable_from_another_crate() {
     );
 
     assert_eq!(DEFAULT_DOCSTRING_MAX_VOLUME, 200);
-    assert_eq!(DEFAULT_COMMENT_MAX_VOLUME, 150);
+    assert_eq!(DEFAULT_COMMENT_MAX_VOLUME, 100);
     assert_eq!(report.overruns.len(), 1, "got {:?}", report.overruns);
 
     let overrun: &Overrun<'_> = &report.overruns[0];

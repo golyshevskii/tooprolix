@@ -12,6 +12,7 @@ each was written before any finding it governs was judged TP or FP.
 | amendment 3 | per-run health pins (§5.0.2) | `297661f` |
 | amendment 4 | round 2 and a pooled interval gate (§8) | `a93d79b` |
 | amendment 5 | round 4 on a fresh pool (§9) | `d3382cd` |
+| amendment 6 | the four repositories added to `corpus.lock` excluded like the six (§10) | `cd70024` |
 
 Amendments 1–3 are in `refs/pull/30/head`, amendment 4 in `refs/pull/93/head`. This file was
 condensed on 2026-12-06 without changing a rule; the full text before that is at `eb8651e`.

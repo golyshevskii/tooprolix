@@ -1,17 +1,12 @@
 #!/usr/bin/env bash
 #
-# Run the shipped CLI over every checkout `corpus/corpus.lock` pins and assert what it found.
-# Raw JSON and stderr land in the gitignored `corpus/runs/<name>.{json,err}`; `corpus/runs.sha256`
-# pins the JSON bytes.
+# Run the shipped CLI over every checkout `corpus/corpus.lock` pins and assert what it found: a
+# silently lost repository looks like a clean run. JSON and stderr land in the gitignored
+# `corpus/runs/`; `corpus/runs.sha256` pins the JSON bytes. Each row pins the exit code, skipped
+# files (cross-checked against `complete`) and counts per rule.
 #
-# It asserts instead of recording because a silently lost repository looks like a clean run. Each
-# row pins the exit code, skipped files (an unreadable file no longer moves the exit code; the JSON's
-# `complete` flag is cross-checked against it) and counts per rule. `tests/volume_corpus.rs`
-# reproduces the `TPX001`/`TPX002` columns through `std::fs` (REPORT.md §7.4).
-#
-# CORPUS_ROOT must have no ancestor `.gitignore`: the walk reads ancestors' ignore files even
-# outside git (`require_git(false)`), and a stock Python template's `lib/` line hid 1264 of crewAI's
-# 1269 files. Copy the checkouts out.
+# CORPUS_ROOT must have no ancestor `.gitignore`: the walk reads them even outside git
+# (`require_git(false)`), and a stock `lib/` line hid 1264 of crewAI's 1269 files.
 #
 # Usage:
 #   CORPUS_ROOT=/somewhere/outside ./corpus/run_all.sh
@@ -50,27 +45,25 @@ for tool in jq git rg shasum; do
 	fi
 done
 
-# One row per walk root over the ten checkouts `corpus/corpus.lock` pins. `crewAI-full` and `crewAI`
-# are one checkout at two roots: the full row pins that its five unparsable Jinja `.py` templates are
-# the only files lost; `crewAI/lib/crewai` is the owner's narrowed root (REPORT.md §7.2). They do not
-# add up because `TPX003` is cross-file.
+# One row per walk root. `crewAI-full` and `crewAI` are one checkout at two roots: the full row pins
+# that its five unparsable Jinja `.py` templates are the only files lost; `crewAI/lib/crewai` is the
+# owner's narrowed root (REPORT.md §7.2). They do not add up because `TPX003` is cross-file.
 #
 # Near and exact are pinned separately: a cluster moving between them leaves the total unchanged.
-# `TPX001`/`TPX002` must not move when only `TPX003` changes; they once did when an operator rule
-# leaked into the counting form. History of each row change is in git log.
+# `TPX001`/`TPX002` must not move when only `TPX003` changes.
 # name | walk root | checkout | exit | .py walked | skipped | TPX001 | TPX002 | TPX003 | near | exact
 readonly EXPECTED=(
-	"OpenHands|OpenHands|OpenHands|1|914|0|3|12|54|19|35"
+	"OpenHands|OpenHands|OpenHands|1|914|0|15|12|54|19|35"
 	"crewAI-full|crewAI|crewAI|1|1269|5|0|21|128|74|54"
 	"crewAI|crewAI/lib/crewai|crewAI|1|754|0|0|16|94|51|43"
-	"langgraph|langgraph|langgraph|1|445|0|2|74|261|47|214"
-	"openai-agents-python|openai-agents-python|openai-agents-python|1|834|0|2|14|54|12|42"
-	"AutoGPT|AutoGPT|AutoGPT|1|4509|0|59|284|205|52|153"
-	"llama_index|llama_index|llama_index|1|3758|0|10|88|502|156|346"
-	"pydantic|pydantic|pydantic|1|404|0|1|46|124|29|95"
-	"requests|requests|requests|1|37|0|2|3|6|3|3"
-	"django|django|django|1|2941|1|7|16|431|126|305"
-	"scikit-learn|scikit-learn|scikit-learn|1|1038|0|146|678|439|105|334"
+	"langgraph|langgraph|langgraph|1|445|0|6|74|261|47|214"
+	"openai-agents-python|openai-agents-python|openai-agents-python|1|834|0|3|14|54|12|42"
+	"AutoGPT|AutoGPT|AutoGPT|1|4509|0|165|284|205|52|153"
+	"llama_index|llama_index|llama_index|1|3758|0|16|88|502|156|346"
+	"pydantic|pydantic|pydantic|1|404|0|10|46|124|29|95"
+	"requests|requests|requests|1|37|0|4|3|6|3|3"
+	"django|django|django|1|2941|1|28|16|431|126|305"
+	"scikit-learn|scikit-learn|scikit-learn|1|1038|0|297|678|439|105|334"
 )
 
 # `run|path` of every file a run must skip as unparseable: `crewAI`'s five Jinja templates named

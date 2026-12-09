@@ -1,20 +1,13 @@
 #!/usr/bin/env bash
-# Install-smoke for the `tooprolix` command against a real installed distribution: the only guard
-# against publishing a wheel that ships no executable, since `make test` and `cargo test` never build
-# or install one. `build-artifacts.yml` runs it on the sdist, the wheel built from it, and every
-# matrix wheel.
+# Install-smoke for the `tooprolix` command: the only guard against publishing a wheel with no
+# executable, since `make test` and `cargo test` never install one. `build-artifacts.yml` runs it
+# on the sdist, the wheel built from it, and every matrix wheel.
 #
 # Usage: scripts/install-smoke.sh <install-source> <expected-date>
-#   <install-source> is anything `uv add` accepts (local wheel/sdist, or git+https://...@vX.Y.Z).
 #
-# Asserts:
-#   1. `.venv/bin/tooprolix` exists on the filesystem.
-#   2. `tooprolix --help` exits 0.
-#   3. `tooprolix --version` prints the METADATA version and the caller's expected date; a build
-#      without `SOURCE_DATE_EPOCH` prints `(unknown)`.
-#   4. `import tooprolix` raises ModuleNotFoundError: an executable, no importable module.
-#   5. A file with a known finding exits 1 and names TPX002.
-#   6. A clean fixture exits 0, so 5 is not passing because everything fails.
+# Asserts: `.venv/bin/tooprolix` exists; `--help` exits 0; `--version` prints the METADATA version
+# and the expected date (`(unknown)` without `SOURCE_DATE_EPOCH`); `import tooprolix` fails, as
+# there is no importable module; a known finding exits 1 naming TPX002, a clean fixture exits 0.
 set -euo pipefail
 
 if [ $# -ne 2 ]; then

@@ -37,11 +37,11 @@ ruff_python_trivia = "=0.0.23"
 ruff_source_file = "=0.0.23"
 ruff_text_size = "=0.0.23"
 # CLI dependencies:
-#   * `ignore` — the directory walk and gitignore handling, as in ruff. Its default of not following
-#     symlinks is load-bearing: pydantic's `tests/pydantic_core` links back into the tree (343 -> 559
+#   * `ignore` — the directory walk and gitignore handling. Its default of not following symlinks
+#     is load-bearing: pydantic's `tests/pydantic_core` links back into the tree (343 -> 559
 #     findings). Do not call `follow_links(true)`.
-#   * `toml` — read-only, hence no `display`; `serde` is required for `toml::Table`. The table is read
-#     key by key so an unknown key is an error that names the key.
+#   * `toml` — read-only, hence no `display`; `serde` is required for `toml::Table`. Read key by key
+#     so an unknown key is an error naming it.
 #   * `serde` + `serde_json` — the JSON schema is the `#[derive(Serialize)]` types in `src/finding.rs`.
 # No `clap`: the grammar is small enough for the loop in `cli::parse`, with one source of help text.
 ignore = "0.4.31"

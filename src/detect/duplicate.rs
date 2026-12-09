@@ -26,9 +26,10 @@ pub const SHINGLE_K: usize = 3;
 
 /// Jaccard similarity at or above which a candidate pair is an edge of the similarity graph.
 ///
-/// Measured, not chosen (`corpus/REPORT.md`): the knee is at 0.6 -> 0.75 under [`SHINGLE_K`] and
-/// [`crate::extract::normalize`]. It was measured over whole blocks and is applied to narratives;
-/// it has not been re-measured on narratives.
+/// From the hand-audited repository's knee at 0.6 -> 0.75 under [`SHINGLE_K`] and
+/// [`crate::extract::normalize`], measured over whole blocks (`corpus/REPORT.md` §2). On the ten
+/// corpus repositories narrative clusters fall smoothly from 0.5 to 1.0 with no knee, so volume
+/// cannot move it; precision by score band is unmeasured.
 pub const SIMILARITY_THRESHOLD: f64 = 0.75;
 
 /// One finding: a connected component of two or more blocks in the similarity graph.
@@ -1035,7 +1036,7 @@ preserve_existing_api_key: bool = False
         );
         assert_eq!(
             blocks[0].normalized, blocks[1].normalized,
-            "the counting form must be untouched by this fix — 150/200 were measured in it"
+            "the counting form must be untouched by this fix — the volume limits were measured in it"
         );
 
         let report = duplicates(&blocks);
@@ -1397,7 +1398,7 @@ preserve_existing_api_key: bool = False
         assert!((SIMILARITY_THRESHOLD - 0.75).abs() < f64::EPSILON);
     }
 
-    /// Pins `>=`: 8.3% of corpus near-findings sit exactly on 3/4. Seven shingles each, six
+    /// Pins `>=`: 14.2% of corpus near-findings sit exactly on 3/4. Seven shingles each, six
     /// shared, eight in the union, so 6/8 is exact in floating point.
     #[test]
     fn a_pair_exactly_on_the_threshold_is_a_cluster() {

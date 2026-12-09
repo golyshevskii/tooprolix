@@ -116,17 +116,16 @@ rust.build: ## Build the binary and prove it links no libpython (it must run wit
 
 # -----------------------------------------------------------------------------------------------
 # Coverage: two numbers, never one — the Rust crate and the Python tooling have unrelated
-# denominators. No badge and no `--fail-under`. The value is `scripts/coverage_report.py` refusing a
-# report that measured less than it claims (a shrinking denominator raises the number).
+# denominators. No badge, no `--fail-under`; `scripts/coverage_report.py` refuses a report that
+# measured less than it claims.
 #
-# Not covered, so the number is not "everything":
-#   - `build.rs` is not instrumented by `cargo llvm-cov`.
-#   - Stale objects in the target dir merge into the report by filename; `coverage_report.py` rejects
-#     one under a function-less file, not under a function-bearing one. `cargo llvm-cov clean
-#     --workspace` does not remove them.
+# Not covered:
+#   - `build.rs`, which `cargo llvm-cov` does not instrument.
+#   - Stale target-dir objects merge in by filename; `coverage_report.py` rejects one only under a
+#     function-less file, and `cargo llvm-cov clean --workspace` does not remove them.
 #   - `#[ignore]`d tests (`volume_corpus.rs`, the timed half of `adversarial_bench.rs`) and doctests
-#     (`--doctests` needs nightly) do not run here.
-#   - Rust is line coverage (branches need nightly), not comparable to Python's.
+#     (nightly only).
+#   - Rust branches: line coverage only.
 
 rust.cov: ## Measure Rust line coverage and print it
 	@mkdir -p $(COV_DIR)
