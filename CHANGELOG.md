@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0](https://github.com/golyshevskii/tooprolix/compare/v0.6.1...v0.7.0) - 2026-12-09
+
+### Added
+
+- *(duplicate)* [**breaking**] make the TPX003 similarity threshold configurable ([#109](https://github.com/golyshevskii/tooprolix/pull/109))
+- *(volume)* [**breaking**] lower the default comment limit to 100 words ([#108](https://github.com/golyshevskii/tooprolix/pull/108))
+
+### Other
+
+- *(corpus)* extend the golden set to ten and pin runs by hash ([#107](https://github.com/golyshevskii/tooprolix/pull/107))
+- *(duplicate)* compare shingle ranks, not word triples, in TPX003 ([#105](https://github.com/golyshevskii/tooprolix/pull/105))
+
 ## [0.6.1](https://github.com/golyshevskii/tooprolix/compare/v0.6.0...v0.6.1) - 2026-12-06
 
 ### Other
