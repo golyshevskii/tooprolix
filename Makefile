@@ -33,7 +33,7 @@ CHECK_NO_PROFRAW = @found=$$(find . -name '*.profraw' -not -path './target/*' -n
 		exit 1; \
 	fi
 
-.PHONY: help lint.fix lint.check type test corpus.measure \
+.PHONY: help lint.fix lint.check type test corpus.verify corpus.measure \
 	rust.fmt rust.fmt.check rust.lint rust.test rust.doc rust.build \
 	rust.cov py.cov cov
 
@@ -57,6 +57,10 @@ type: ## Check types with ty (TY_PATHS)
 
 test: ## Run the Python tests (pytest, tests/unit)
 	@$(UV) run --only-group test pytest
+
+corpus.verify: ## Regenerate the corpus runs (CORPUS_ROOT) and verify the dry-run labels against them
+	@./corpus/run_all.sh
+	@$(UV) run --no-project python3 corpus/classification.py --profile dry_run
 
 corpus.measure: ## Measure the pinned prose corpus and print the distributions
 	@uv run python3 corpus/measure.py --lock $(LOCK)

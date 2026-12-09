@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Run the shipped CLI over every checkout `corpus/corpus.lock` pins and assert what it found.
-# Raw JSON and stderr land in `corpus/runs/<name>.{json,err}`, the sole source of REPORT.md §7.
+# Raw JSON and stderr land in the gitignored `corpus/runs/<name>.{json,err}`; `corpus/runs.sha256`
+# pins the JSON bytes.
 #
 # It asserts instead of recording because a silently lost repository looks like a clean run. Each
 # row pins the exit code, skipped files (an unreadable file no longer moves the exit code; the JSON's
@@ -41,14 +42,15 @@ if [[ ! -x "$BINARY" ]]; then
 	echo "       PYO3_PYTHON=\"\$(uv python find)\" cargo build --release --locked" >&2
 	exit 2
 fi
-for tool in jq git rg; do
+for tool in jq git rg shasum; do
 	if ! command -v "$tool" >/dev/null; then
-		echo "error: $tool is required (jq counts findings, git checks the pins, rg counts the walk)." >&2
+		echo "error: $tool is required (jq counts findings, git checks the pins, rg counts the walk," \
+			"shasum checks the bytes)." >&2
 		exit 2
 	fi
 done
 
-# One row per walk root over the six checkouts `corpus/corpus.lock` pins. `crewAI-full` and `crewAI`
+# One row per walk root over the ten checkouts `corpus/corpus.lock` pins. `crewAI-full` and `crewAI`
 # are one checkout at two roots: the full row pins that its five unparsable Jinja `.py` templates are
 # the only files lost; `crewAI/lib/crewai` is the owner's narrowed root (REPORT.md §7.2). They do not
 # add up because `TPX003` is cross-file.
@@ -56,9 +58,6 @@ done
 # Near and exact are pinned separately: a cluster moving between them leaves the total unchanged.
 # `TPX001`/`TPX002` must not move when only `TPX003` changes; they once did when an operator rule
 # leaked into the counting form. History of each row change is in git log.
-#
-# `corpus/runs/*.json` are hash-pinned by `corpus/dry_run_classification.json`. Before committing
-# regenerated runs, re-draw the sample: a moved record needs a fresh verdict (annotations.md §9).
 # name | walk root | checkout | exit | .py walked | skipped | TPX001 | TPX002 | TPX003 | near | exact
 readonly EXPECTED=(
 	"OpenHands|OpenHands|OpenHands|1|914|0|3|12|54|19|35"
@@ -66,21 +65,26 @@ readonly EXPECTED=(
 	"crewAI|crewAI/lib/crewai|crewAI|1|754|0|0|16|94|51|43"
 	"langgraph|langgraph|langgraph|1|445|0|2|74|261|47|214"
 	"openai-agents-python|openai-agents-python|openai-agents-python|1|834|0|2|14|54|12|42"
+	"AutoGPT|AutoGPT|AutoGPT|1|4509|0|59|284|205|52|153"
+	"llama_index|llama_index|llama_index|1|3758|0|10|88|502|156|346"
 	"pydantic|pydantic|pydantic|1|404|0|1|46|124|29|95"
 	"requests|requests|requests|1|37|0|2|3|6|3|3"
+	"django|django|django|1|2941|1|7|16|431|126|305"
+	"scikit-learn|scikit-learn|scikit-learn|1|1038|0|146|678|439|105|334"
 )
 
-# The five files `crewAI` ships as `.py` and the parser rejects — Jinja templates. Asserted by name
-# rather than by count, and now against the JSON `skipped[]` rather than against stderr: a count
-# alone is also what five *different* unreadable files would produce, and the owner approved
-# **these** five. They are the reason `crewAI-full` is the one row in this corpus with
-# `complete: false`.
-readonly CREWAI_UNPARSEABLE=(
-	"crewAI/lib/cli/src/crewai_cli/templates/crew/crew.py"
-	"crewAI/lib/cli/src/crewai_cli/templates/crew/main.py"
-	"crewAI/lib/cli/src/crewai_cli/templates/flow/main.py"
-	"crewAI/lib/cli/src/crewai_cli/templates/tool/src/{{folder_name}}/__init__.py"
-	"crewAI/lib/cli/src/crewai_cli/templates/tool/src/{{folder_name}}/tool.py"
+# `run|path` of every file a run must skip as unparseable: `crewAI`'s five Jinja templates named
+# `.py` and `django`'s deliberate syntax-error test fixture. Asserted by name rather than by count,
+# against the JSON `skipped[]` rather than stderr: a count alone is also what *different* unreadable
+# files would produce, and the owner approved **these**. They are why `crewAI-full` and `django`
+# are the rows with `complete: false`.
+readonly UNPARSEABLE=(
+	"crewAI-full|crewAI/lib/cli/src/crewai_cli/templates/crew/crew.py"
+	"crewAI-full|crewAI/lib/cli/src/crewai_cli/templates/crew/main.py"
+	"crewAI-full|crewAI/lib/cli/src/crewai_cli/templates/flow/main.py"
+	"crewAI-full|crewAI/lib/cli/src/crewai_cli/templates/tool/src/{{folder_name}}/__init__.py"
+	"crewAI-full|crewAI/lib/cli/src/crewai_cli/templates/tool/src/{{folder_name}}/tool.py"
+	"django|django/tests/test_runner_apps/tagged/tests_syntax_error.py"
 )
 
 mkdir -p "$RUNS_DIR"
@@ -137,9 +141,10 @@ for row in "${EXPECTED[@]}"; do
 	fi
 
 	# Relative path from CORPUS_ROOT keeps the JSON's paths repo-relative. `rg --no-require-git` walks
-	# with the same `ignore` settings as the CLI, so a truncated walk becomes visible; `|| true` because
-	# rg exits 1 when a root holds no Python.
-	got_files="$(cd "$CORPUS_ROOT" && { rg --no-require-git --files --glob '*.py' "$subpath" 2>/dev/null || true; } | wc -l | tr -d ' ')"
+	# with the same `ignore` settings as the CLI, so a truncated walk becomes visible. The extension is
+	# matched afterwards, case-folded like the CLI: `--glob '*.py'` would whitelist a hidden `.util.py`
+	# the CLI skips (`django`). `|| true` because rg and `grep -c` exit 1 on a root with no Python.
+	got_files="$(cd "$CORPUS_ROOT" && { rg --no-require-git --files "$subpath" 2>/dev/null || true; } | { grep -ci '\.py$' || true; })"
 
 	got_exit=0
 	(cd "$CORPUS_ROOT" && "$BINARY" check "$subpath" --format json) \
@@ -208,19 +213,27 @@ for row in "${EXPECTED[@]}"; do
 		failures=$((failures + 1))
 	fi
 
-	# The approved five, by name. Only `crewAI-full` has any, and this is what pins them to being
-	# the SAME five rather than merely five of something.
-	if [[ "$name" == "crewAI-full" ]]; then
-		for template in "${CREWAI_UNPARSEABLE[@]}"; do
-			if ! jq -e --arg p "$template" 'any(.skipped[]; .path == $p)' \
-				"$RUNS_DIR/$name.json" >/dev/null; then
-				echo "FAIL $name: $template is not in the document's skipped list, so the five" \
-					"unreadable files are not the approved Jinja templates" >&2
-				failures=$((failures + 1))
-			fi
-		done
-	fi
+	# The approved files, by name: with the `skipped` count above this pins them to being the SAME
+	# files rather than merely as many of something.
+	for entry in "${UNPARSEABLE[@]}"; do
+		[[ "${entry%%|*}" == "$name" ]] || continue
+		unparseable="${entry#*|}"
+		if ! jq -e --arg p "$unparseable" 'any(.skipped[]; .path == $p)' \
+			"$RUNS_DIR/$name.json" >/dev/null; then
+			echo "FAIL $name: $unparseable is not in the document's skipped list, so the" \
+				"unreadable files are not the approved ones" >&2
+			failures=$((failures + 1))
+		fi
+	done
 done
+
+# Equal counts can hide a moved location or similarity (crewAI 0.806 -> 0.833). Before re-pinning,
+# re-draw the dry-run sample: a moved record needs a fresh verdict (annotations.md §9).
+if ! (cd "$RUNS_DIR" && shasum -a 256 -c --quiet "$REPO_ROOT/corpus/runs.sha256"); then
+	echo "FAIL the bytes above differ from corpus/runs.sha256; diff them against the previous binary's" \
+		"runs, then re-pin with: (cd corpus/runs && shasum -a 256 *.json > ../runs.sha256)" >&2
+	failures=$((failures + 1))
+fi
 
 if ((failures > 0)); then
 	echo >&2

@@ -19,18 +19,23 @@ use tooprolix::detect::volume::{Limits, volume};
 use tooprolix::extract::{ProseKind, extract, is_python_source};
 
 /// The checkouts `corpus/corpus.lock` pins. A set, not a count, so a missing clone is named.
-const PINNED_CHECKOUTS: [&str; 6] = [
+const PINNED_CHECKOUTS: [&str; 10] = [
+    "AutoGPT",
     "OpenHands",
     "crewAI",
+    "django",
     "langgraph",
+    "llama_index",
     "openai-agents-python",
     "pydantic",
     "requests",
+    "scikit-learn",
 ];
 
-/// Files the parser rejects at the pinned SHAs (`crewAI` ships Jinja templates named `.py`).
-/// A re-pin may move it; re-record it from what the corpus test prints.
-const EXPECTED_UNPARSEABLE: usize = 5;
+/// Files the parser rejects at the pinned SHAs: `crewAI` ships five Jinja templates named `.py`,
+/// `django` one deliberate syntax error. A re-pin may move it; re-record it from what the corpus
+/// test prints.
+const EXPECTED_UNPARSEABLE: usize = 6;
 
 /// Every Python file under `root`, skipping symlinks so a linked tree is not counted twice.
 ///

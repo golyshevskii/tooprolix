@@ -4,7 +4,7 @@
 > numbers; not re-measured on release. Current state:
 >
 > * expected per-repository findings of the shipped CLI — `EXPECTED` in `corpus/run_all.sh`, asserted
->   against `corpus/runs/*.json`;
+>   against regenerated runs whose bytes `corpus/runs.sha256` pins;
 > * labelled precision and the held-out false-positive gate (RED since amendment 4: 29/80, upper
 >   bound 0.472 against 0.40) — `corpus/annotations.md` §10, pre-registered in `corpus/PREREGISTRATION.md`;
 > * the current extraction and rule semantics — `docs/rules-and-configuration.md`.
@@ -69,14 +69,14 @@ compared case-folded after resolving symlinks, each real file counts once, and h
 anchored rather than bare substrings. Unparseable files (`skip_bad`, crewAI's 5 Jinja templates) and
 generated ones (`skip_gen`, pydantic 1) are reported in the main table, never dropped silently.
 
-## Corpus — 6 pins
+## Corpus — 10 pins
 
 `corpus/corpus.lock`, format `<url> <sha>`; every SHA resolved with `git ls-remote`.
 
 | Repo | Role |
 |---|---|
-| `openai-agents-python`, `crewAI`, `langgraph`, `OpenHands` | OSS agent frameworks — the target population, prose largely written by agents |
-| `pydantic`, `requests` | mature human-written OSS — control group |
+| `openai-agents-python`, `crewAI`, `langgraph`, `OpenHands`, `AutoGPT`, `llama_index` | OSS agent frameworks — the target population, prose largely written by agents |
+| `pydantic`, `requests`, `django`, `scikit-learn` | mature human-written OSS — control group |
 
 **The figures below and in "The four decisions" predate the current pin** and are not recomputed:
 no constant is re-derived from them, and section 7 measures the shipped tool on the current pin. The
@@ -363,7 +363,7 @@ CORPUS_ROOT=<outside> uv run python3 corpus/bench.py
 
 The harness aborts on an unexpected exit code or empty findings (`time_run`), its entry point returns
 non-zero with no timing row when a run fails (`TestTheBenchmarkStopsWhenARunFails`), and
-`verify_subject` compares findings against `corpus/runs/<name>.json` before timing, so it cannot time
+`verify_subject` compares the output's hash with `corpus/runs.sha256` before timing, so it cannot time
 a failing binary or a substituted `CORPUS_ROOT`.
 
 | repo | lines | median | min | max |

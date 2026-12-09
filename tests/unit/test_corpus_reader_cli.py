@@ -18,10 +18,12 @@ ROOT_VALUES = {"root-null": None, "root-array": [], "root-string": "run", "root-
 
 @pytest.mark.parametrize("command", ["sample_clusters", "classification"])
 @pytest.mark.parametrize("mutation", ["none", "nan", "range", "empty", "address", "skipped", "excluded", *ROOT_VALUES])
-def test_corpus_commands_validate_before_printing_results(tmp_path: Path, command: str, mutation: str) -> None:
+def test_corpus_commands_validate_before_printing_results(
+    tmp_path: Path, holdout_runs: Path, command: str, mutation: str
+) -> None:
     runs = tmp_path / "runs"
-    shutil.copytree(CORPUS / "runs", runs)
-    run = runs / "pydantic.json"
+    shutil.copytree(holdout_runs, runs)
+    run = runs / "07-klavis.json"
     document = json.loads(run.read_text())
     cluster = next(item for item in document["findings"] if item["code"] == "TPX003")
     if mutation == "nan":
@@ -45,7 +47,15 @@ def test_corpus_commands_validate_before_printing_results(tmp_path: Path, comman
             source.write_text("# fixture prose\n" * member["end_line"])
         arguments = ["--runs", str(runs), "--population", "all", "--limit", "1"]
     else:
-        arguments = ["--runs", str(runs), "--profile", "dry_run", "--artifact", str(tmp_path / "artifact.json")]
+        preregistration = json.loads((CORPUS / "preregistration.json").read_text())
+        probe = preregistration["profiles"]["holdout"]
+        for pin in probe["runs"].values():
+            del pin["sha256"]  # the artifact becomes the hash authority, and it is re-pinned below
+        (tmp_path / "preregistration.json").write_text(json.dumps(preregistration))
+        arguments = [
+            *("--runs", str(runs), "--profile", "holdout", "--artifact", str(tmp_path / "artifact.json")),
+            *("--preregistration", str(tmp_path / "preregistration.json")),
+        ]
         source_root = tmp_path
 
     if mutation in ("skipped", "excluded"):
@@ -54,10 +64,10 @@ def test_corpus_commands_validate_before_printing_results(tmp_path: Path, comman
         document = ROOT_VALUES[mutation]
     run.write_text(json.dumps(document))
     if command == "classification":
-        artifact = json.loads((CORPUS / "dry_run_classification.json").read_text())
+        artifact = json.loads((CORPUS / "holdout_classification.json").read_text())
         # Keep the fixture hash honest so semantic validation, not provenance, rejects the input.
         for entry in artifact["runs"]:
-            if entry["name"] == "pydantic":
+            if entry["name"] == "07-klavis":
                 entry["sha256"] = hashlib.sha256(run.read_bytes()).hexdigest()
         (tmp_path / "artifact.json").write_text(json.dumps(artifact))
 
@@ -76,9 +86,9 @@ def test_corpus_commands_validate_before_printing_results(tmp_path: Path, comman
         assert result.returncode == 1
         assert result.stdout == ""
         if mutation in ("skipped", "excluded"):
-            assert result.stderr == f"error: pydantic: `{mutation}` is NoneType, expected list\n"
+            assert result.stderr == f"error: 07-klavis: `{mutation}` is NoneType, expected list\n"
         elif mutation in ROOT_VALUES:
-            assert result.stderr == f"error: pydantic: run document is {type(document).__name__}, expected object\n"
+            assert result.stderr == f"error: 07-klavis: run document is {type(document).__name__}, expected object\n"
         else:
-            assert result.stderr.startswith("error: pydantic: TPX003 finding at ")
+            assert result.stderr.startswith("error: 07-klavis: TPX003 finding at ")
         assert "Traceback" not in result.stderr
