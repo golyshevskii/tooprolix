@@ -20,7 +20,7 @@ fi
 readonly BINARY
 readonly LOCKFILE="$REPO_ROOT/Cargo.lock"
 
-# The subject of the double run. `pydantic` is mature human-written OSS with 167 findings across
+# The subject of the double run. `pydantic` is mature human-written OSS with 180 findings across
 # all three rule codes, so the comparison is over a large, mixed, non-empty output.
 readonly SUBJECT="${DETERMINISM_SUBJECT:-pydantic}"
 readonly MIN_FINDINGS=10

@@ -16,8 +16,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LIMIT = {"comment": 100, "docstring": 200}
 COMMENT = {
-    "rustdoc": re.compile(r"^\s*//[/!](.*)"),
-    ".rs": re.compile(r"^\s*//(?![/!])(.*)"),
+    "rustdoc": re.compile(r"^\s*//(?:/(?!/)|!)(.*)"),
+    ".rs": re.compile(r"^\s*//(?!/(?!/)|!)(.*)"),
     "#": re.compile(r"^\s*@?#(?!!)(.*)"),
 }
 # shortcut: line prefixes only; `/* */` and `#!` comments are missed and `//` inside a raw string
@@ -65,6 +65,6 @@ def test_own_comments_stay_within_the_limit() -> None:
 
 
 def test_rustdoc_and_plain_comments_are_separate_runs() -> None:
-    lines = ["/// one two", "// three four five", "/// six"]
-    assert comment_runs(lines, COMMENT["rustdoc"]) == [(1, 2), (3, 1)]
-    assert comment_runs(lines, COMMENT[".rs"]) == [(2, 3)]
+    lines = ["/// one two", "// three four five", "//// six seven", "/// eight"]
+    assert comment_runs(lines, COMMENT["rustdoc"]) == [(1, 2), (4, 1)]
+    assert comment_runs(lines, COMMENT[".rs"]) == [(2, 5)]

@@ -614,5 +614,5 @@
     }
   ],
   "measured_at_commit": "4e374998fbca6685287d45f34dbba96cae3c1423",
-  "measured_at_note": "re-pinned when comment-max-volume fell from 150 to 100, measured on this commit plus that change; binary_sha256 is the local release build. Only TPX001 findings moved; TPX003 output is byte-identical to v0.6.0, so the 30 records and their verdicts carry forward (corpus/annotations.md section 14)."
+  "measured_at_note": "re-pinned when comment-max-volume fell from 150 to 100, measured on this commit plus that change; binary_sha256 is the local release build. Only TPX001 findings moved; TPX003 output is byte-identical to v0.6.0, so the 30 records and their verdicts carry forward."
 }

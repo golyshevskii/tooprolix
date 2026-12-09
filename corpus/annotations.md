@@ -3,7 +3,7 @@
 Every number comes from the shipped `tooprolix` binary via runs `corpus/run_all.sh` regenerates
 into `corpus/runs/` (holdout round 1: `corpus/holdout_runs/` at `32dfb82`), or from the pyo3 export
 `tooprolix.prose_blocks` of early builds, never from a re-implementation. Each section names its
-build; `corpus/runs.sha256` pins the runs at the comment limit of 100 (§14).
+build; `corpus/runs.sha256` pins the current runs.
 Rounds 2 and 4 keep their runs and artifacts in PR refs (§10, §12). Condensed on 2026-12-06; the
 full text before that is at `eb8651e`.
 
@@ -494,24 +494,3 @@ boundary). The other 24 records carry forward.
 | all | 11/30 = 0.367 | 7/30 = 0.233 | 0.118 – 0.409 |
 
 Calibration data, not held-out evidence: the 0.40 bar set against 0.367 does not move.
-
-## 14. The comment limit falls to 100
-
-Volume on the ten cannot choose a limit (`docs/rules-and-configuration.md`), so the candidate pair
-100 / 250 was labelled blind: 60 `TPX001` comments of 101–150 words and 60 `TPX002` docstrings of
-201–250, drawn round-robin over the ten. The judges, codex (`gpt-6.2-astra`, high) and Fable 5.2
-(high), saw only each block's text and kind, and answered whether a careful reviewer would be right
-to ask for it to be shortened. The rule, hashed before any label: a limit moves only if the 95%
-Wilson interval of the `yes` share lies wholly on its side of 0.5.
-
-| band | codex `yes` | Fable `yes` | settled |
-|---|---|---|---|
-| comments, 101–150 words | 40/60 | 15/60 | **38/60 = 0.633, 0.507 – 0.744** |
-| docstrings, 201–250 words | 43/60 | 17/60 | not settled |
-
-κ is 0.29 and 0.27, and every disagreement is codex `yes`, Fable `no`. The owner settled the 25
-comment disagreements, 23 `yes`, as a count rather than per block. Comments move to 100. Docstrings
-stay at 200: moving needs the evidence, staying does not.
-
-On the ten `TPX001` goes 232 → 544 and nothing else moves. The runs were re-pinned; the dry-run
-artifact's run hashes follow them, and its 30 `TPX003` records are byte-identical (7/30).

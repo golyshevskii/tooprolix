@@ -14,7 +14,8 @@ https://github.com/All-Hands-AI/OpenHands.git 652503005093d18d1b2f48816c91d62e93
 https://github.com/pydantic/pydantic.git a2a6577d4c329dd574a45dbb01a8feaa16b1ad3d
 https://github.com/psf/requests.git 69f84847045bef7a849cc994a26fe7ba8a169e95
 #
-# Added after every constant was calibrated: regression coverage only. None was ever a holdout.
+# Added after the first calibration; they supplied part of the sample that lowered the comment
+# limit. None was ever a holdout.
 https://github.com/Significant-Gravitas/AutoGPT.git 835eab3dfedacd392c73bd48cbdee6ef4187d926
 https://github.com/run-llama/llama_index.git abf5e30743f8c2c46fce69c9a935091e10423fb9
 https://github.com/django/django.git aee0a97dfd60d0d241d028cfb89d00355d726d9d

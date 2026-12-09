@@ -211,8 +211,8 @@ like any other finding.
 and bundles like any other code (see *What `TPX003` compares*).
 
 The docstring default was chosen by the price of false positives. The comment default fell from
-150 to 100 when two blind judges and the owner found 38 of 60 comments of 101–150 words worth
-shortening (`corpus/annotations.md` §14). Ceiling, findings on a hand-audited repository:
+150 to 100 after a blind review of 60 comments of 101–150 words drawn evenly across the ten: two
+judges disagreed on 25, the owner settled them, and 38 were worth shortening. Ceiling, findings on a hand-audited repository:
 
 | `docstring-max-volume` | `TPX002` | `comment-max-volume` | `TPX001` |
 |---|---|---|---|
@@ -221,13 +221,12 @@ shortening (`corpus/annotations.md` §14). Ceiling, findings on a hand-audited r
 | 250 | 3 | 200 | 1 |
 | 300 | 2 | 250 | 1 |
 
-Floor, findings per corpus repository at the defaults, over every block the shipped extractor
-yields:
+Floor, findings per corpus repository at the defaults, over every block of at least one word:
 
 | repository | docstring blocks | `TPX002` | comment blocks | `TPX001` |
 |---|---|---|---|---|
 | `openai-agents-python` | 3969 | 14 | 5193 | 3 |
-| `crewAI` (`lib/crewai`) | 6962 | 16 | 1425 | 0 |
+| `crewAI` | 9114 | 21 | 2236 | 0 |
 | `langgraph` | 3175 | 74 | 5529 | 6 |
 | `OpenHands` | 7203 | 12 | 10871 | 15 |
 | `pydantic` | 1473 | 46 | 3669 | 10 |
@@ -237,8 +236,8 @@ yields:
 | `django` | 9100 | 16 | 17903 | 28 |
 | `scikit-learn` | 5834 | 678 | 18383 | 297 |
 
-Comments get a lower limit because the population is shorter: the 99th percentile is 76 words for
-comments and 264 for docstrings across the ten, and comments are shorter in every one of them.
+Comments get a lower limit because the population is shorter: the 99th percentile is 75 words for
+comments and 260 for docstrings across the ten, and comments are shorter in every one of them.
 
 A rule listed in `ignore` **cannot** be switched back on by a marker — configuration wins over an
 in-file annotation, so disabling a rule centrally really disables it.

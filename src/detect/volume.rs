@@ -7,8 +7,8 @@
 //! largest allowed size, as in ruff's `max-complexity`.
 //!
 //! The docstring default (200) was chosen by the price of false positives, the comment default (100)
-//! by blind labels (`docs/rules-and-configuration.md`, `corpus/annotations.md` §14); comments are
-//! shorter, so their limit is lower.
+//! by blind labels (`docs/rules-and-configuration.md`); comments are shorter, so their limit is
+//! lower.
 //!
 //! Renderers must name the opt-out marker as the remedy, or splitting a docstring becomes the
 //! cheap way to go green; a block that is also in a `TPX003` cluster yields both findings.
