@@ -78,9 +78,9 @@ Several codes, blanket suppression, and repository-wide config live in
 
 Every threshold is read off six pinned real repositories rather than chosen by taste, and ten guard
 every rule against regressions. The rules are then measured in rounds on held-out repositories that
-took no part in calibration. Each round takes a fresh set, pinned by commit SHA and never reused. Every run is pinned by hash and checked for
-completeness, and sampled `TPX003` clusters are labelled blind against a pre-registered protocol
-([`corpus/annotations.md`](corpus/annotations.md),
+took no part in calibration. Each round takes a fresh set, pinned by commit SHA and never reused.
+Every run is pinned by hash and checked for completeness, and sampled `TPX003` clusters are labelled
+blind against a pre-registered protocol ([`corpus/annotations.md`](corpus/annotations.md),
 [`corpus/PREREGISTRATION.md`](corpus/PREREGISTRATION.md)). Critical guards are mutation-proved: a
 test that stays green when its guarantee is broken is deleted.
 
