@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Any
 
 #: The shipped defaults, from `src/detect/volume.rs`. The limit is the last size still allowed.
-SHIPPED_LIMITS: dict[str, int] = {"docstring": 200, "comment": 150}
+SHIPPED_LIMITS: dict[str, int] = {"docstring": 200, "comment": 100}
 
 #: How far a calibrated alert count may drift when ties make an exact match impossible.
 MAX_ALERT_DRIFT: int = 1

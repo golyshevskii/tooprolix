@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 #
-# AC2: the tool is deterministic and never asks a model anything. Each claim is proved able to fail:
-#   1. Byte-identical output: five runs (two let a per-run coin flip pass half the time) on a repository
-#      with many findings, in both formats; an empty run fails rather than agreeing trivially.
-#   2. No network at run time: runs under `sandbox-exec (deny network*)`, after a `curl` control proves
-#      the sandbox actually denies.
-#   3. No network or ML crate in `Cargo.lock`: a deny-list grep, first proved against a synthetic lock.
+# AC2: the tool is deterministic and never asks a model anything. Each claim can fail:
+#   1. Byte-identical output: five runs (two would pass a per-run coin flip half the time) on a
+#      busy repository, both formats; an empty run fails.
+#   2. No network at run time: runs under `sandbox-exec (deny network*)`, after a `curl` control.
+#   3. No network or ML crate in `Cargo.lock`: a deny-list grep, proved against a synthetic lock.
 #
 # Usage: CORPUS_ROOT=/somewhere/outside ./corpus/determinism_check.sh
 # CORPUS_ROOT must be outside any `.gitignore` listing `lib/`; see corpus/run_all.sh.
@@ -21,7 +20,7 @@ fi
 readonly BINARY
 readonly LOCKFILE="$REPO_ROOT/Cargo.lock"
 
-# The subject of the double run. `pydantic` is mature human-written OSS with 167 findings across
+# The subject of the double run. `pydantic` is mature human-written OSS with 180 findings across
 # all three rule codes, so the comparison is over a large, mixed, non-empty output.
 readonly SUBJECT="${DETERMINISM_SUBJECT:-pydantic}"
 readonly MIN_FINDINGS=10

@@ -1,5 +1,6 @@
 """
-Holds the repository's own non-Python comments to the `TPX001` default of 150 words.
+Holds the repository's own non-Python comments to the `TPX001` default of 100 words, and rustdoc
+(`///`, `//!`), the Rust docstring, to the `TPX002` default of 200.
 
 tooprolix parses only Python, so its Rust, TOML, YAML, shell and Makefile comments are checked here.
 
@@ -13,8 +14,12 @@ import subprocess
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-LIMIT = 150
-COMMENT = {".rs": re.compile(r"^\s*//[/!]?(.*)"), "#": re.compile(r"^\s*@?#(?!!)(.*)")}
+LIMIT = {"comment": 100, "docstring": 200}
+COMMENT = {
+    "rustdoc": re.compile(r"^\s*//(?:/(?!/)|!)(.*)"),
+    ".rs": re.compile(r"^\s*//(?!/(?!/)|!)(.*)"),
+    "#": re.compile(r"^\s*@?#(?!!)(.*)"),
+}
 # shortcut: line prefixes only; `/* */` and `#!` comments are missed and `//` inside a raw string
 # counts. None exist in the repository today; parse per language if one appears.
 SOURCES = re.compile(r"(\.rs|\.toml|\.ya?ml|\.sh|(^|/)Makefile)$")
@@ -48,7 +53,18 @@ def test_own_comments_stay_within_the_limit() -> None:
     ).stdout.split("\0")
     over = []
     for name in filter(SOURCES.search, tracked):
-        comment = COMMENT[".rs" if name.endswith(".rs") else "#"]
+        kinds = [("docstring", "rustdoc"), ("comment", ".rs")] if name.endswith(".rs") else [("comment", "#")]
         lines = (REPO_ROOT / name).read_text(encoding="utf-8").splitlines()
-        over += [f"{name}:{line} {words} words" for line, words in comment_runs(lines, comment) if words > LIMIT]
-    assert not over, f"{len(over)} comment runs over {LIMIT} words:\n" + "\n".join(over)
+        for kind, syntax in kinds:
+            over += [
+                f"{name}:{line} {kind} {words} words > {LIMIT[kind]}"
+                for line, words in comment_runs(lines, COMMENT[syntax])
+                if words > LIMIT[kind]
+            ]
+    assert not over, f"{len(over)} runs over the limit:\n" + "\n".join(over)
+
+
+def test_rustdoc_and_plain_comments_are_separate_runs() -> None:
+    lines = ["/// one two", "// three four five", "//// six seven", "/// eight"]
+    assert comment_runs(lines, COMMENT["rustdoc"]) == [(1, 2), (4, 1)]
+    assert comment_runs(lines, COMMENT[".rs"]) == [(2, 5)]

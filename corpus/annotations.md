@@ -3,7 +3,7 @@
 Every number comes from the shipped `tooprolix` binary via runs `corpus/run_all.sh` regenerates
 into `corpus/runs/` (holdout round 1: `corpus/holdout_runs/` at `32dfb82`), or from the pyo3 export
 `tooprolix.prose_blocks` of early builds, never from a re-implementation. Each section names its
-build; `corpus/runs.sha256` pins the runs at `v0.6.0` (§13).
+build; `corpus/runs.sha256` pins the current runs.
 Rounds 2 and 4 keep their runs and artifacts in PR refs (§10, §12). Condensed on 2026-12-06; the
 full text before that is at `eb8651e`.
 

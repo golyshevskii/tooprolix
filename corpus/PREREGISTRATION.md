@@ -12,6 +12,7 @@ each was written before any finding it governs was judged TP or FP.
 | amendment 3 | per-run health pins (§5.0.2) | `297661f` |
 | amendment 4 | round 2 and a pooled interval gate (§8) | `a93d79b` |
 | amendment 5 | round 4 on a fresh pool (§9) | `d3382cd` |
+| amendment 6 | the four repositories added to `corpus.lock` excluded like the six (§10) | `a7162bc` |
 
 Amendments 1–3 are in `refs/pull/30/head`, amendment 4 in `refs/pull/93/head`. This file was
 condensed on 2026-12-06 without changing a rule; the full text before that is at `eb8651e`.
@@ -465,3 +466,11 @@ neither annotator knows a record's set. Reported: the FP share of the 40 with it
 clusters removed and changed; and the baseline's estimated FP share
 `(N_gated × FP_gate / 120 + N_removed × FP_removed / 40) / (N_gated + N_removed)`, a changed
 cluster counting as gated.
+
+## 10. Amendment 6 — the corpus grew to ten
+
+`corpus.lock` now pins ten repositories. Filter 1 of §2 compares against §1, which names six; from
+here on it also excludes `Significant-Gravitas/AutoGPT`, `run-llama/llama_index`, `django/django`,
+`scikit-learn/scikit-learn` and every repository of their owners (`Significant-Gravitas`,
+`run-llama`, `django`, `scikit-learn`). None appears in a pool drawn so far, so no earlier round
+changes. They supplied 34 of the 60 comments that lowered the `TPX001` default, so they are calibration data.

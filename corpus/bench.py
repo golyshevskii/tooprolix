@@ -24,8 +24,8 @@ import time
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-#: `(run name, walk root)`, ordered by size. `crewAI` is narrowed: the whole repository exits 2
-#: (unparsable Jinja templates). `corpus/run_all.sh` owns these pairs;
+#: `(run name, walk root)`, ordered by size. `crewAI` is narrowed: the whole repository skips five
+#: unparsable Jinja templates. `corpus/run_all.sh` owns these pairs;
 #: `tests/unit/test_units.py::TestOneOwnerForTheRunTable` fails if this copy drifts.
 ROOTS: tuple[tuple[str, str], ...] = (
     ("requests", "requests"),

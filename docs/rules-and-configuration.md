@@ -187,7 +187,7 @@ each selected path is resolved before any source is read:
 [tool.tooprolix]
 ignore = ["TPX003"]
 exclude = ["tests/fixtures", "vendor", "*_pb2.py"]
-comment-max-volume = 150
+comment-max-volume = 100
 docstring-max-volume = 200
 skip-self-contained-trees = false
 
@@ -210,29 +210,34 @@ like any other finding.
 `skip-self-contained-trees` defaults to `true`; `false` makes `TPX003` compare migrations, examples
 and bundles like any other code (see *What `TPX003` compares*).
 
-The defaults were chosen by the price of false positives; true positives were never labelled.
-Ceiling, findings on a hand-audited repository:
+The docstring default was chosen by the price of false positives. The comment default fell from
+150 to 100 after a blind review of 60 comments of 101–150 words drawn evenly across the ten: two
+judges disagreed on 25, the owner settled them, and 38 were worth shortening. Ceiling, findings on a hand-audited repository:
 
 | `docstring-max-volume` | `TPX002` | `comment-max-volume` | `TPX001` |
 |---|---|---|---|
-| 150 | 15 | 100 | 6 |
-| **200** | **8** | **150** | **2** |
+| 150 | 15 | **100** | **6** |
+| **200** | **8** | 150 | 2 |
 | 250 | 3 | 200 | 1 |
 | 300 | 2 | 250 | 1 |
 
-Floor, findings per calibration repository (`corpus/REPORT.md`) at the defaults:
+Floor, findings per corpus repository at the defaults, over every block of at least one word:
 
 | repository | docstring blocks | `TPX002` | comment blocks | `TPX001` |
 |---|---|---|---|---|
-| `openai-agents-python` | 867 | 14 | 647 | 2 |
-| `crewAI` | 2996 | 21 | 385 | 0 |
-| `langgraph` | 1336 | 74 | 792 | 2 |
-| `OpenHands` | 2307 | 12 | 1007 | 3 |
-| `pydantic` | 919 | 46 | 752 | 1 |
-| `requests` | 173 | 3 | 170 | 0 |
+| `openai-agents-python` | 3969 | 14 | 5193 | 3 |
+| `crewAI` | 9114 | 21 | 2236 | 0 |
+| `langgraph` | 3175 | 74 | 5529 | 6 |
+| `OpenHands` | 7203 | 12 | 10871 | 15 |
+| `pydantic` | 1473 | 46 | 3669 | 10 |
+| `requests` | 311 | 3 | 512 | 4 |
+| `AutoGPT` | 31005 | 284 | 31784 | 165 |
+| `llama_index` | 11526 | 88 | 12331 | 16 |
+| `django` | 9100 | 16 | 17903 | 28 |
+| `scikit-learn` | 5834 | 678 | 18383 | 297 |
 
-Comments get a lower limit because the population is shorter: at a common 200 words `TPX002` flags
-1.99% of docstrings, `TPX001` 0.076% of comment runs.
+Comments get a lower limit because the population is shorter: the 99th percentile is 75 words for
+comments and 260 for docstrings across the ten, and comments are shorter in every one of them.
 
 A rule listed in `ignore` **cannot** be switched back on by a marker — configuration wins over an
 in-file annotation, so disabling a rule centrally really disables it.

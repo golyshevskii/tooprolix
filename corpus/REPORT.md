@@ -5,8 +5,8 @@
 >
 > * expected per-repository findings of the shipped CLI — `EXPECTED` in `corpus/run_all.sh`, asserted
 >   against regenerated runs whose bytes `corpus/runs.sha256` pins;
-> * labelled precision and the held-out false-positive gate (RED since amendment 4: 29/80, upper
->   bound 0.472 against 0.40) — `corpus/annotations.md` §10, pre-registered in `corpus/PREREGISTRATION.md`;
+> * labelled precision and the held-out false-positive gate (RED in round 4: 52/120, upper bound
+>   0.523 against 0.40) — `corpus/annotations.md` §12, pre-registered in `corpus/PREREGISTRATION.md`;
 > * the current extraction and rule semantics — `docs/rules-and-configuration.md`.
 >
 > "Task N" and "EPIC.md Decisions" refer to the first-release epic, tracked outside this repository.
@@ -145,6 +145,24 @@ crewAI 196 -> 110 (-44%), the audited repository 8 -> 8 (0%), langgraph 682 -> 5
 openai-agents-python 134 -> 118 (-12%), pydantic 343 -> 296 (-14%), requests 17 -> 4 (-76%). The
 threshold must also be <= 0.932 to reach the audited repository's three-member cluster.
 
+The knee is the audited repository's alone; the six only priced 0.9, and 1470 / 1167 include its 8
+pairs (the six alone: 1462 / 1159).
+
+**Re-measured on the ten** with the shipped detector: release builds that differ only in
+`SIMILARITY_THRESHOLD`, run as `run_all.sh` runs them; the 0.75 build reproduces its `TPX003` counts.
+
+| | 0.5 | 0.6 | 0.65 | 0.7 | **0.75** | 0.8 | 0.85 | 0.9 | 1.0 |
+|---|---|---|---|---|---|---|---|---|---|
+| clusters | 3132 | 2717 | 2499 | 2319 | **2170** | 2009 | 1838 | 1753 | 1687 |
+| near clusters | 1752 | 1250 | 983 | 774 | **600** | 402 | 205 | 93 | 0 |
+
+There is no knee: over 0.6-0.9 each 0.05 step removes 112 to 267 near clusters, and a knee finder's
+answer moves with the grid (0.75 on this table's five original columns, 0.85 on all nine). Volume cannot pick the value; labelled precision by score band could, and a change
+goes through `corpus/PREREGISTRATION.md` §5.4. 85 of the 600 near clusters score exactly 0.75.
+`measure.py` pairs no longer track the detector: 190523 of the ten's 200182 at 0.75 are
+scikit-learn's, mostly one licence header in 615 files, 612 of them module headers the detector
+does not compare.
+
 ## 3. Minimum prose-block size — **>= 2 physical lines AND >= 8 normalised words**
 
 Each half alone fails. **Lines alone:** `Init API instance.` across three lines is 3 words and made a
@@ -259,7 +277,7 @@ document-frequency cap, `src/detect/duplicate.rs`). 3 and 5 stand.
 
 > **`v0.1.0` snapshot.** An unparseable file is now skipped (exit 1, `complete: false`) and `exclude`
 > exists, so `corpus/runs/` no longer holds these numbers. Current counts: `EXPECTED` in
-> `corpus/run_all.sh`; latest re-pin `corpus/annotations.md` §9. The pyo3 export below no longer
+> `corpus/run_all.sh`, pinned bytes `corpus/runs.sha256`. The pyo3 export below no longer
 > exists.
 
 Produced by `./target/release/tooprolix` built from `2fbf384`, or its then pyo3 export
