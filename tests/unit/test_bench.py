@@ -8,6 +8,7 @@ always-failing binary.
 
 from __future__ import annotations
 
+import hashlib
 import stat
 import subprocess
 from pathlib import Path
@@ -82,51 +83,29 @@ class TestTheBenchmarkStopsWhenARunFails:
 class TestTheBenchmarkVerifiesItsSubject:
     """AC3 is a release gate; it must not pass on a tree that is not the corpus."""
 
-    def test_a_subject_whose_findings_differ_from_the_committed_run_aborts(self, tmp_path: Path) -> None:
+    def test_a_subject_whose_output_differs_from_the_pin_aborts(self, tmp_path: Path) -> None:
         """A substituted CORPUS_ROOT of trivial files, every root exit 1."""
-        runs = tmp_path / "runs"
-        runs.mkdir()
-        (runs / "requests.json").write_text(
-            '{"schema_version":"1","findings":[{"code":"TPX002","path":"requests/a.py","line":1}]}'
-        )
-        binary = fake(tmp_path, "other", 'echo \'{"schema_version":"1","findings":[]}\'\nexit 1')
+        pins = {"requests": hashlib.sha256(b'{"findings":[{"code":"TPX002"}]}\n').hexdigest()}
+        binary = fake(tmp_path, "other", "echo '{\"findings\":[]}'\nexit 1")
 
-        with pytest.raises(RuntimeError, match="does not match"):
-            bench.verify_subject(binary, "requests", "requests", runs, cwd=tmp_path)
+        with pytest.raises(RuntimeError, match="not the tree run_all.sh verified"):
+            bench.verify_subject(binary, "requests", "requests", pins, cwd=tmp_path)
 
-    def test_a_subject_matching_the_committed_run_passes(self, tmp_path: Path) -> None:
-        document = '{"schema_version":"1","findings":[{"code":"TPX002","path":"requests/a.py"}]}'
-        runs = tmp_path / "runs"
-        runs.mkdir()
-        (runs / "requests.json").write_text(document)
+    def test_a_subject_matching_the_pin_passes(self, tmp_path: Path) -> None:
+        document = '{"findings":[{"code":"TPX002"}]}'
+        pins = {"requests": hashlib.sha256(f"{document}\n".encode()).hexdigest()}
         binary = fake(tmp_path, "same", f"echo '{document}'\nexit 1")
 
-        bench.verify_subject(binary, "requests", "requests", runs, cwd=tmp_path)
+        bench.verify_subject(binary, "requests", "requests", pins, cwd=tmp_path)
 
-    def test_a_missing_run_artifact_aborts(self, tmp_path: Path) -> None:
-        runs = tmp_path / "runs"
-        runs.mkdir()
+    def test_a_root_with_no_pin_aborts(self, tmp_path: Path) -> None:
         binary = fake(tmp_path, "x", "echo '{}'\nexit 1")
 
-        with pytest.raises(RuntimeError, match="run_all.sh"):
-            bench.verify_subject(binary, "requests", "requests", runs, cwd=tmp_path)
+        with pytest.raises(RuntimeError, match="runs.sha256"):
+            bench.verify_subject(binary, "requests", "requests", {}, cwd=tmp_path)
 
-    @pytest.mark.parametrize(
-        ("recorded", "why"),
-        [("{not json at all", "truncated-or-corrupt"), ('{"schema_version":"1"}', "valid-json-without-findings")],
-        ids=["malformed", "no-findings-key"],
-    )
-    def test_an_unreadable_run_artifact_aborts_instead_of_tracebacking(
-        self, tmp_path: Path, recorded: str, why: str
-    ) -> None:
-        """A truncated (killed run) or `findings`-less (schema bump) artifact aborts, not tracebacks."""
-        runs = tmp_path / "runs"
-        runs.mkdir()
-        (runs / "requests.json").write_text(recorded, encoding="utf-8")
-        binary = fake(tmp_path, "ok", "echo '{\"findings\":[]}'\nexit 1")
-
-        with pytest.raises(RuntimeError, match="requests.json"):
-            bench.verify_subject(binary, "requests", "requests", runs, cwd=tmp_path)
+    def test_every_benchmarked_root_is_pinned(self) -> None:
+        assert {name for name, _ in bench.ROOTS} <= set(bench.run_pins())
 
 
 class TestAllThreeRunnersSelectTheBinaryTheSameWay:

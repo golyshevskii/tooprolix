@@ -35,8 +35,8 @@ Population = Literal["near", "exact", "all"]
 POPULATIONS: tuple[str, ...] = get_args(Population)
 
 #: Runs that are not part of the AC1 population: `crewAI-full` is the same checkout as `crewAI` at
-#: a root that cannot be measured at all (exit 2); the other four are graded by counts only and their
-#: runs are not committed.
+#: a root that cannot be measured at all (exit 2); the other four are regression-only rows of
+#: `corpus/run_all.sh`.
 EXCLUDED_RUNS: frozenset[str] = frozenset({"crewAI-full", "AutoGPT", "adk-python", "django", "scikit-learn"})
 
 #: AC1's floor: "precision on a sample of at least 20 findings".

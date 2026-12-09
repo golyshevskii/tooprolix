@@ -190,6 +190,15 @@ class TestOneOwnerForTheRunTable:
         with pytest.raises(AssertionError, match="twice"):
             run_all_table("\n".join([*rows, rows[0]]))
 
+    def test_every_run_all_sh_row_has_a_byte_pin(self) -> None:
+        """Counts alone stayed green while crewAI's weakest edge moved (annotations.md §13)."""
+        import bench
+
+        table = run_all_table()
+        assert table, "the EXPECTED table in run_all.sh could not be parsed"
+
+        assert set(bench.run_pins()) == set(table)
+
     def test_every_run_all_sh_row_is_benchmarked_or_excluded_on_the_record(self) -> None:
         """Compared by name set: a check that iterates `bench.ROOTS` cannot see a missing row."""
         import bench

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Run the shipped CLI over every checkout `corpus/corpus.lock` pins and assert what it found.
-# Raw JSON and stderr land in `corpus/runs/<name>.{json,err}`, the sole source of REPORT.md §7.
+# Raw JSON and stderr land in the gitignored `corpus/runs/<name>.{json,err}`; `corpus/runs.sha256`
+# pins the JSON bytes.
 #
 # It asserts instead of recording because a silently lost repository looks like a clean run. Each
 # row pins the exit code, skipped files (an unreadable file no longer moves the exit code; the JSON's
@@ -41,9 +42,10 @@ if [[ ! -x "$BINARY" ]]; then
 	echo "       PYO3_PYTHON=\"\$(uv python find)\" cargo build --release --locked" >&2
 	exit 2
 fi
-for tool in jq git rg; do
+for tool in jq git rg shasum; do
 	if ! command -v "$tool" >/dev/null; then
-		echo "error: $tool is required (jq counts findings, git checks the pins, rg counts the walk)." >&2
+		echo "error: $tool is required (jq counts findings, git checks the pins, rg counts the walk," \
+			"shasum checks the bytes)." >&2
 		exit 2
 	fi
 done
@@ -56,9 +58,6 @@ done
 # Near and exact are pinned separately: a cluster moving between them leaves the total unchanged.
 # `TPX001`/`TPX002` must not move when only `TPX003` changes; they once did when an operator rule
 # leaked into the counting form. History of each row change is in git log.
-#
-# `corpus/runs/*.json` are hash-pinned by `corpus/dry_run_classification.json`. Before committing
-# regenerated runs, re-draw the sample: a moved record needs a fresh verdict (annotations.md §9).
 # name | walk root | checkout | exit | .py walked | skipped | TPX001 | TPX002 | TPX003 | near | exact
 readonly EXPECTED=(
 	"OpenHands|OpenHands|OpenHands|1|914|0|3|12|54|19|35"
@@ -227,6 +226,14 @@ for row in "${EXPECTED[@]}"; do
 		fi
 	done
 done
+
+# Equal counts can hide a moved location or similarity (crewAI 0.806 -> 0.833). Before re-pinning,
+# re-draw the dry-run sample: a moved record needs a fresh verdict (annotations.md §9).
+if ! (cd "$RUNS_DIR" && shasum -a 256 -c --quiet "$REPO_ROOT/corpus/runs.sha256"); then
+	echo "FAIL the bytes above differ from corpus/runs.sha256; diff them against the previous binary's" \
+		"runs, then re-pin with: (cd corpus/runs && shasum -a 256 *.json > ../runs.sha256)" >&2
+	failures=$((failures + 1))
+fi
 
 if ((failures > 0)); then
 	echo >&2

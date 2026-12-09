@@ -15,13 +15,13 @@ The binary is selected only by `TOOPROLIX_BIN`, as in `corpus/run_all.sh` and
 
 from __future__ import annotations
 
-import json
+import hashlib
 import os
 import statistics
 import subprocess
 import sys
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 #: `(run name, walk root)`, ordered by size. `crewAI` is narrowed: the whole repository exits 2
@@ -41,6 +41,9 @@ EXPECT_EXIT: int = 1
 
 #: Samples per root, plus one discarded run to warm the page cache.
 SAMPLES: int = 10
+
+#: `<sha256>  <run>.json` per row of `corpus/run_all.sh`, which checks it with `shasum -c`.
+PINS: Path = Path(__file__).resolve().parent / "runs.sha256"
 
 #: The same fallback the two shell runners use.
 DEFAULT_BINARY: Path = Path(__file__).resolve().parents[1] / "target/release/tooprolix"
@@ -85,22 +88,29 @@ def time_run(binary: Path, root: str, *, expect_exit: int, cwd: Path | None = No
     return elapsed
 
 
-def verify_subject(binary: Path, name: str, root: str, runs_dir: Path, *, cwd: Path) -> None:
+def run_pins(path: Path = PINS) -> dict[str, str]:
+    """`{run name: sha256}` from the `shasum` file `corpus/run_all.sh` checks."""
+    pins: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        digest, name = line.split(maxsplit=1)
+        pins[name.removesuffix(".json")] = digest
+    return pins
+
+
+def verify_subject(binary: Path, name: str, root: str, pins: Mapping[str, str], *, cwd: Path) -> None:
     """
-    Check that `root` is the tree `corpus/runs/<name>.json` was recorded from, before timing it.
+    Check that `root` still emits the bytes `corpus/runs.sha256` pins for `name`, before timing it.
 
     A substituted, stale or dirty `CORPUS_ROOT` passes every `time_run` check. The pin, clean
-    worktree and file count are verified by `corpus/run_all.sh` when it records the artifact.
+    worktree and file count are verified by `corpus/run_all.sh`.
 
     # Raises
-    `RuntimeError` if the artifact is missing or unreadable, if the binary cannot be run at all, or
-    if the findings differ from it.
+    `RuntimeError` if `name` has no pin, if the binary cannot be run at all, or if its output differs.
     """
-    recorded = runs_dir / f"{name}.json"
-    if not recorded.is_file():
+    pin = pins.get(name)
+    if pin is None:
         raise RuntimeError(
-            f"{recorded} does not exist; run corpus/run_all.sh first — timing a tree that has no "
-            f"recorded measurement is timing an unknown tree"
+            f"corpus/runs.sha256 pins no run named {name}; timing an unpinned tree is timing an unknown one"
         )
     # This runs before `time_run` and `main` catches only `RuntimeError`, so `OSError` is wrapped here too.
     try:
@@ -109,23 +119,11 @@ def verify_subject(binary: Path, name: str, root: str, runs_dir: Path, *, cwd: P
         )
     except OSError as error:
         raise RuntimeError(f"{binary} could not be run: {error}") from error
-    try:
-        measured = json.loads(done.stdout)["findings"]
-    except (ValueError, KeyError) as error:
-        raise RuntimeError(f"{binary} check {root} --format json did not produce a report: {error}") from error
-    # A killed run leaves a truncated artifact and a schema bump one without `findings`; abort, not traceback.
-    try:
-        expected = json.loads(recorded.read_text(encoding="utf-8"))["findings"]
-    except (OSError, ValueError, KeyError) as error:
+    actual = hashlib.sha256(done.stdout).hexdigest()
+    if actual != pin:
         raise RuntimeError(
-            f"{recorded.name} is not a readable run artifact ({type(error).__name__}: {error}); "
-            f"re-record it with corpus/run_all.sh — timing against an unreadable measurement is "
-            f"timing against nothing"
-        ) from error
-    if measured != expected:
-        raise RuntimeError(
-            f"{root} does not match {recorded.name}: {len(measured)} findings measured against "
-            f"{len(expected)} recorded — this is not the tree run_all.sh verified"
+            f"{binary} check {root} --format json hashes {actual}, corpus/runs.sha256 pins {pin}: "
+            "this is not the tree run_all.sh verified"
         )
 
 
@@ -148,12 +146,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     binary = binary_from()
 
-    runs_dir = Path(__file__).resolve().parent / "runs"
+    pins = run_pins()
 
     print(f"{'root':<28} {'median':>10} {'min':>10} {'max':>10}")
     for name, root in ROOTS:
         try:
-            verify_subject(binary, name, root, runs_dir, cwd=Path(corpus_root))
+            verify_subject(binary, name, root, pins, cwd=Path(corpus_root))
             time_run(binary, root, expect_exit=EXPECT_EXIT, cwd=Path(corpus_root))  # warm
             samples = [time_run(binary, root, expect_exit=EXPECT_EXIT, cwd=Path(corpus_root)) for _ in range(SAMPLES)]
         except RuntimeError as error:

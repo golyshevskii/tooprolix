@@ -6,22 +6,28 @@ The artifact is auditable rather than a self-report only if it is graded against
 findings), and there are exactly two classes (`intentional` is an attribute of an FP, and a `TP`
 must name its fix).
 
+The guards of `verify` are exercised on holdout round 1, whose runs come from git history (the
+`holdout_runs` fixture); the dry run is verified against regenerated runs by `make corpus.verify`.
+
 Run: make test
 """
 
 from __future__ import annotations
 
 import json
+import shutil
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import bench
 import classification
 import pytest
 import sample_clusters
 
 CORPUS = Path(__file__).resolve().parents[2] / "corpus"
 ARTIFACT = CORPUS / "dry_run_classification.json"
-RUNS = CORPUS / "runs"
+HOLDOUT = CORPUS / "holdout_classification.json"
 PREREGISTRATION = CORPUS / "preregistration.json"
 
 
@@ -29,8 +35,16 @@ def profile(name: str = "dry_run") -> classification.Profile:
     return classification.load_preregistration(PREREGISTRATION).profile(name)
 
 
-def _artifact_json() -> dict[str, Any]:
-    return json.loads(ARTIFACT.read_text(encoding="utf-8"))
+def holdout_profile() -> classification.Profile:
+    return profile("holdout")
+
+
+def _artifact_json(path: Path = ARTIFACT) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _holdout_json() -> dict[str, Any]:
+    return _artifact_json(HOLDOUT)
 
 
 def _write(tmp_path: Path, payload: dict[str, Any]) -> Path:
@@ -39,11 +53,59 @@ def _write(tmp_path: Path, payload: dict[str, Any]) -> Path:
     return path
 
 
-class TestTheShippedArtifactDescribesTheShippedRuns:
-    """The committed dry run must verify against the committed runs, or it is a transcript."""
+def _copy(runs: Path, tmp_path: Path) -> Path:
+    copy = tmp_path / "runs"
+    shutil.copytree(runs, copy)
+    return copy
 
-    def test_the_dry_run_artifact_verifies_against_corpus_runs(self) -> None:
-        classification.verify(classification.load(ARTIFACT), RUNS, profile())
+
+def _probe(tmp_path: Path, base: str = "holdout", **fields: Any) -> classification.Profile:
+    """Return a profile derived from `base` in a temporary pre-registration; `fields` replace its keys."""
+    payload = json.loads(PREREGISTRATION.read_text(encoding="utf-8"))
+    probe = json.loads(json.dumps(payload["profiles"][base]))
+    probe.update(fields)
+    payload["profiles"]["probe"] = probe
+    path = tmp_path / "preregistration.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return classification.load_preregistration(path).profile("probe")
+
+
+def _unpinned(tmp_path: Path) -> classification.Profile:
+    """Return the holdout profile without its hash pins, so the artifact is the authority for run bytes."""
+    return _probe(
+        tmp_path,
+        runs={
+            name: {
+                "schema_version": run.schema_version,
+                "complete": run.complete,
+                "skipped": run.skipped,
+                "excluded": run.excluded,
+                "files_walked": run.files_walked,
+            }
+            for name, run in holdout_profile().runs.items()
+        },
+    )
+
+
+def _rewrite_run(runs: Path, name: str, payload: dict[str, Any], mutate: Callable[[dict[str, Any]], None]) -> None:
+    """Mutate one run and re-pin its hash in `payload`, so a later guard, not the hash, has to object."""
+    target = runs / f"{name}.json"
+    document = json.loads(target.read_text(encoding="utf-8"))
+    mutate(document)
+    target.write_text(json.dumps(document), encoding="utf-8")
+    for run in payload["runs"]:
+        if run["name"] == name:
+            run["sha256"] = classification.digest(target)
+
+
+class TestTheShippedArtifactDescribesTheShippedRuns:
+    """The dry run must name the bytes `run_all.sh` pins; `make corpus.verify` checks it against them."""
+
+    def test_the_dry_run_artifact_names_the_runs_run_all_sh_pins(self) -> None:
+        pins = bench.run_pins()
+        runs = {run.name: run.sha256 for run in classification.load(ARTIFACT).runs}
+
+        assert runs == {name: pins.get(name) for name in runs}
 
     def test_it_covers_thirty_clusters_split_twenty_exact_and_ten_near(self) -> None:
         """Weighted toward exact: 456 of 619 corpus clusters, and its precision was unmeasured."""
@@ -58,48 +120,116 @@ class TestTheShippedArtifactDescribesTheShippedRuns:
 class TestTheArtifactIsGradedAgainstTheRunAndNotAgainstItself:
     """Every claim the artifact makes about a finding is checked against the run's own bytes."""
 
-    def test_a_run_whose_bytes_changed_is_fatal(self, tmp_path: Path) -> None:
+    def test_a_run_whose_bytes_changed_is_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
         """Regenerated runs must not leave the artifact looking valid over findings that are gone."""
-        payload = _artifact_json()
+        payload = _holdout_json()
         payload["runs"][0]["sha256"] = "0" * 64
 
-        with pytest.raises(classification.ClassificationError, match=payload["runs"][0]["name"]):
-            classification.verify(classification.load(_write(tmp_path, payload)), RUNS, profile())
+        with pytest.raises(classification.ClassificationError, match="the artifact pins 0{64}"):
+            classification.verify(classification.load(_write(tmp_path, payload)), holdout_runs, _unpinned(tmp_path))
 
-    def test_a_record_that_misstates_the_similarity_it_classified_is_fatal(self, tmp_path: Path) -> None:
+    def test_a_record_that_misstates_the_similarity_it_classified_is_fatal(
+        self, tmp_path: Path, holdout_runs: Path
+    ) -> None:
         """A near/exact split the run does not support would silently move the AC8 numbers."""
-        payload = _artifact_json()
+        payload = _holdout_json()
         payload["records"][0]["weakest_similarity"] = 0.123
 
-        with pytest.raises(classification.ClassificationError, match=payload["records"][0]["path"]):
-            classification.verify(classification.load(_write(tmp_path, payload)), RUNS, profile())
+        with pytest.raises(classification.ClassificationError, match="recorded similarity 0.123"):
+            classification.verify(classification.load(_write(tmp_path, payload)), holdout_runs, holdout_profile())
 
-    def test_a_record_that_misstates_its_members_is_fatal(self, tmp_path: Path) -> None:
-        payload = _artifact_json()
-        payload["records"][0]["members"] = ["nowhere/at/all.py:1-2"]
+    def test_a_record_that_misstates_its_members_is_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
+        """Two members, so the load-time floor of two cannot answer for the comparison."""
+        payload = _holdout_json()
+        payload["records"][0]["members"] = ["nowhere/at/all.py:1-2", "nowhere/else.py:3-4"]
 
-        with pytest.raises(classification.ClassificationError, match=payload["records"][0]["path"]):
-            classification.verify(classification.load(_write(tmp_path, payload)), RUNS, profile())
+        with pytest.raises(classification.ClassificationError, match="recorded members"):
+            classification.verify(classification.load(_write(tmp_path, payload)), holdout_runs, holdout_profile())
+
+    def test_a_record_in_the_wrong_population_is_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
+        payload = _holdout_json()
+        record = payload["records"][0]
+        record["population"] = "near" if record["population"] == "exact" else "exact"
+
+        with pytest.raises(classification.ClassificationError, match="recorded as"):
+            classification.verify(classification.load(_write(tmp_path, payload)), holdout_runs, holdout_profile())
+
+    def test_two_records_for_one_finding_are_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
+        payload = _holdout_json()
+        payload["records"].append(dict(payload["records"][0]))
+
+        with pytest.raises(classification.ClassificationError, match="share one address"):
+            classification.verify(classification.load(_write(tmp_path, payload)), holdout_runs, holdout_profile())
+
+    def test_an_artifact_that_drops_a_pre_registered_run_is_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
+        payload = _holdout_json()
+        payload["runs"] = payload["runs"][1:]
+
+        with pytest.raises(classification.ClassificationError, match="may not add or drop a run"):
+            classification.verify(classification.load(_write(tmp_path, payload)), holdout_runs, holdout_profile())
 
 
 class TestCoverageIsExactInBothDirections:
     """A row may not go missing and a row may not be invented."""
 
-    def test_a_deleted_row_is_fatal_and_names_the_address_it_lost(self, tmp_path: Path) -> None:
-        payload = _artifact_json()
+    def test_a_deleted_row_is_fatal_and_names_the_address_it_lost(self, tmp_path: Path, holdout_runs: Path) -> None:
+        payload = _holdout_json()
         dropped = payload["records"].pop(0)
 
         with pytest.raises(classification.ClassificationError, match=dropped["path"]):
-            classification.verify(classification.load(_write(tmp_path, payload)), RUNS, profile())
+            classification.verify(classification.load(_write(tmp_path, payload)), holdout_runs, holdout_profile())
 
-    def test_a_row_that_no_finding_backs_is_fatal(self, tmp_path: Path) -> None:
-        payload = _artifact_json()
+    def test_a_row_that_no_finding_backs_is_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
+        payload = _holdout_json()
         invented = dict(payload["records"][0])
         invented["path"] = "invented/module.py"
         payload["records"].append(invented)
 
         with pytest.raises(classification.ClassificationError, match="invented/module.py"):
-            classification.verify(classification.load(_write(tmp_path, payload)), RUNS, profile())
+            classification.verify(classification.load(_write(tmp_path, payload)), holdout_runs, holdout_profile())
+
+
+def _first(payload: dict[str, Any], klass: str) -> dict[str, Any]:
+    return next(record for record in payload["records"] if record["classification"] == klass)
+
+
+class TestTheArtifactIsParsedStrictly:
+    """A field the parser lets slide is a guard nobody runs."""
+
+    @pytest.mark.parametrize(
+        ("mutate", "message"),
+        [
+            (lambda p: p["records"][0].__setitem__("population", "sideways"), "population 'sideways'"),
+            (lambda p: p["records"][0].__setitem__("reason", " "), "reason is empty"),
+            (lambda p: _first(p, "TP").__setitem__("shape", "a shape"), "a TP has no false-positive shape"),
+            (lambda p: _first(p, "FP").__setitem__("proposed_fix", "a fix"), "an FP has no proposed_fix"),
+            (lambda p: p["records"][0].__setitem__("members", p["records"][0]["members"][:1]), "at least two"),
+            (lambda p: p.__setitem__("detector_tag", ""), "detector_tag is required"),
+            (lambda p: p.__setitem__("runs", []), "at least one run"),
+            (lambda p: p.__setitem__("detector_commit", ""), "detector_commit is required"),
+            (lambda p: p.__setitem__("binary_sha256", ""), "binary_sha256 is required"),
+        ],
+        ids=["population", "reason", "tp-shape", "fp-fix", "one-member", "tag", "runs", "commit", "binary"],
+    )
+    def test_a_malformed_artifact_is_refused_at_load(
+        self, tmp_path: Path, mutate: Callable[[dict[str, Any]], None], message: str
+    ) -> None:
+        payload = _artifact_json()
+        mutate(payload)
+
+        with pytest.raises(classification.ClassificationError, match=message):
+            classification.load(_write(tmp_path, payload))
+
+    def test_a_profile_with_no_draws_is_refused(self, tmp_path: Path) -> None:
+        with pytest.raises(classification.ClassificationError, match="declares no draws"):
+            _probe(tmp_path, draws=[])
+
+    def test_a_pre_registration_with_no_profiles_is_refused(self, tmp_path: Path) -> None:
+        path = tmp_path / "preregistration.json"
+        path.write_text('{"profiles": {}}', encoding="utf-8")
+
+        with pytest.raises(classification.ClassificationError, match="no profiles declared"):
+            classification.load_preregistration(path)
 
 
 class TestThereAreExactlyTwoClasses:
@@ -162,13 +292,13 @@ class TestTheArtifactCannotDefineWhatItIsGradedAgainst:
         with pytest.raises(classification.ClassificationError, match="own draws"):
             classification.load(_write(tmp_path, payload))
 
-    def test_labelling_nothing_is_fatal_rather_than_unavailable(self, tmp_path: Path) -> None:
-        """The exploit's payload: zero records against a pre-registration that draws 30."""
-        payload = _artifact_json()
+    def test_labelling_nothing_is_fatal_rather_than_unavailable(self, tmp_path: Path, holdout_runs: Path) -> None:
+        """The exploit's payload: zero records against a pre-registration that draws 40."""
+        payload = _holdout_json()
         payload["records"] = []
 
         with pytest.raises(classification.ClassificationError, match="carry no class"):
-            classification.verify(classification.load(_write(tmp_path, payload)), RUNS, profile())
+            classification.verify(classification.load(_write(tmp_path, payload)), holdout_runs, holdout_profile())
 
     def test_a_draw_that_selects_nothing_is_fatal_rather_than_an_empty_population(self, tmp_path: Path) -> None:
         """
@@ -214,46 +344,64 @@ class TestTheArtifactCannotDefineWhatItIsGradedAgainst:
 class TestTheRunItselfIsGradedBeforeItsFindingsAreRead:
     """A hash proves a file did not change, not that the run walked the whole tree."""
 
-    def test_a_truncated_walk_is_fatal_even_though_the_run_calls_itself_complete(self, tmp_path: Path) -> None:
+    def test_a_truncated_walk_is_fatal_even_though_the_run_calls_itself_complete(
+        self, tmp_path: Path, holdout_runs: Path
+    ) -> None:
         """An ancestor `.gitignore` truncates the walk while the run still reports `complete: true`."""
-        runs = tmp_path / "runs"
-        runs.mkdir()
-        for source in RUNS.iterdir():
-            (runs / source.name).write_bytes(source.read_bytes())
-        (runs / "crewAI.files").write_text("5\n", encoding="utf-8")
+        runs = _copy(holdout_runs, tmp_path)
+        (runs / "03-graphify.files").write_text("5\n", encoding="utf-8")
 
         with pytest.raises(classification.ClassificationError, match="the walk saw 5"):
-            classification.verify(classification.load(ARTIFACT), runs, profile())
+            classification.verify(classification.load(HOLDOUT), runs, holdout_profile())
 
-    def test_a_missing_walk_count_is_fatal_rather_than_skipped(self, tmp_path: Path) -> None:
-        runs = tmp_path / "runs"
-        runs.mkdir()
-        for source in RUNS.iterdir():
-            (runs / source.name).write_bytes(source.read_bytes())
-        (runs / "requests.files").unlink()
+    def test_a_missing_walk_count_is_fatal_rather_than_skipped(self, tmp_path: Path, holdout_runs: Path) -> None:
+        runs = _copy(holdout_runs, tmp_path)
+        (runs / "01-Raven.files").unlink()
 
         with pytest.raises(classification.ClassificationError, match="size of the walk is unknown"):
-            classification.verify(classification.load(ARTIFACT), runs, profile())
+            classification.verify(classification.load(HOLDOUT), runs, holdout_profile())
+
+    def test_a_run_that_calls_itself_complete_against_its_pin_is_fatal(
+        self, tmp_path: Path, holdout_runs: Path
+    ) -> None:
+        runs = _copy(holdout_runs, tmp_path)
+        payload = _holdout_json()
+        _rewrite_run(runs, "09-PraisonAI", payload, lambda d: d.__setitem__("complete", True))
+
+        with pytest.raises(classification.ClassificationError, match="complete is True"):
+            classification.verify(classification.load(_write(tmp_path, payload)), runs, _unpinned(tmp_path))
+
+    def test_a_run_missing_a_skipped_file_is_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
+        runs = _copy(holdout_runs, tmp_path)
+        payload = _holdout_json()
+        _rewrite_run(runs, "09-PraisonAI", payload, lambda d: d["skipped"].pop())
+
+        with pytest.raises(classification.ClassificationError, match="4 skipped entr"):
+            classification.verify(classification.load(_write(tmp_path, payload)), runs, _unpinned(tmp_path))
 
 
 class TestDetectorProvenanceIsCheckedAgainstSomethingReal:
     """Rules out a nonexistent commit, an unstated dirty tree and a mismatched binary; not more."""
 
-    def test_a_commit_that_does_not_resolve_is_fatal(self, tmp_path: Path) -> None:
-        payload = _artifact_json()
+    def test_a_commit_that_does_not_resolve_is_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
+        payload = _holdout_json()
         payload["detector_commit"] = "0" * 40
 
         with pytest.raises(classification.ClassificationError, match="does not resolve"):
-            classification.verify(classification.load(_write(tmp_path, payload)), RUNS, profile())
+            classification.verify(classification.load(_write(tmp_path, payload)), holdout_runs, holdout_profile())
 
-    def test_a_binary_that_does_not_match_its_recorded_hash_is_fatal(self, tmp_path: Path) -> None:
-        payload = _artifact_json()
-        payload["binary_sha256"] = "0" * 64
+    def test_a_binary_that_does_not_match_its_recorded_hash_is_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
         impostor = tmp_path / "tooprolix"
         impostor.write_bytes(b"not the detector")
 
         with pytest.raises(classification.ClassificationError, match="hashes"):
-            classification.verify(classification.load(_write(tmp_path, payload)), RUNS, profile(), binary=impostor)
+            classification.verify(classification.load(HOLDOUT), holdout_runs, holdout_profile(), binary=impostor)
+
+    def test_a_binary_that_does_not_exist_is_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
+        with pytest.raises(classification.ClassificationError, match="does not exist"):
+            classification.verify(
+                classification.load(HOLDOUT), holdout_runs, holdout_profile(), binary=tmp_path / "absent"
+            )
 
     def test_the_dirty_flag_must_be_stated_and_not_omitted(self, tmp_path: Path) -> None:
         payload = _artifact_json()
@@ -354,74 +502,49 @@ class TestTheIntervalGateJudgesTheUpperBound:
 class TestHoldoutAndCalibrationRunsMayNotShareADirectory:
     """`load_runs` globs the directory, so a stray run silently joins the population."""
 
-    def test_an_extra_run_in_the_directory_is_fatal(self, tmp_path: Path) -> None:
-        runs = tmp_path / "runs"
-        runs.mkdir()
-        for source in RUNS.iterdir():
-            (runs / source.name).write_bytes(source.read_bytes())
+    def test_an_extra_run_in_the_directory_is_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
+        runs = _copy(holdout_runs, tmp_path)
         (runs / "Raven.json").write_text(
             json.dumps({"schema_version": "2", "complete": True, "skipped": [], "excluded": [], "findings": []}),
             encoding="utf-8",
         )
 
         with pytest.raises(classification.ClassificationError, match="never share a directory"):
-            classification.verify(classification.load(ARTIFACT), runs, profile())
+            classification.verify(classification.load(HOLDOUT), runs, holdout_profile())
 
-    def test_a_run_the_sampler_excludes_is_not_counted_as_an_intruder(self) -> None:
+    def test_a_run_the_sampler_excludes_is_not_counted_as_an_intruder(self, tmp_path: Path, holdout_runs: Path) -> None:
         assert "crewAI-full" in sample_clusters.EXCLUDED_RUNS
-        assert (RUNS / "crewAI-full.json").exists()
+        runs = _copy(holdout_runs, tmp_path)
+        shutil.copy(runs / "01-Raven.json", runs / "crewAI-full.json")
 
-        classification.verify(classification.load(ARTIFACT), RUNS, profile())
+        classification.verify(classification.load(HOLDOUT), runs, holdout_profile())
 
 
 class TestARunWithNothingPinnedIsAHoleAndNotADefault:
     """A profile with neither run pins nor requirements must not pass every run by default."""
 
-    def test_a_profile_pinning_neither_is_fatal(self, tmp_path: Path) -> None:
-        payload = json.loads(PREREGISTRATION.read_text(encoding="utf-8"))
-        probe = json.loads(json.dumps(payload["profiles"]["dry_run"]))
-        probe["runs"] = {}
-        probe.pop("run_requirements", None)
-        payload["profiles"]["probe"] = probe
-        path = tmp_path / "preregistration.json"
-        path.write_text(json.dumps(payload), encoding="utf-8")
+    def test_a_profile_pinning_neither_is_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
+        probe = _probe(tmp_path, runs={}, run_requirements=None)
 
         with pytest.raises(classification.ClassificationError, match="neither per-run expectations"):
-            classification.verify(
-                classification.load(ARTIFACT), RUNS, classification.load_preregistration(path).profile("probe")
-            )
+            classification.verify(classification.load(HOLDOUT), holdout_runs, probe)
 
 
 class TestTheScanSizeIsFixedBeforeTheData:
     """A short stratum is reportable; a short scan is not, its size was fixed in advance."""
 
-    def test_covering_fewer_repositories_than_pre_registered_is_fatal(self, tmp_path: Path) -> None:
-        payload = json.loads(PREREGISTRATION.read_text(encoding="utf-8"))
-        probe = json.loads(json.dumps(payload["profiles"]["dry_run"]))
-        probe["repositories"] = 10  # the artifact covers six
-        payload["profiles"]["probe"] = probe
-        path = tmp_path / "preregistration.json"
-        path.write_text(json.dumps(payload), encoding="utf-8")
+    def test_covering_fewer_repositories_than_pre_registered_is_fatal(self, tmp_path: Path, holdout_runs: Path) -> None:
+        probe = _probe(tmp_path, repositories=11)  # the artifact covers ten
 
-        with pytest.raises(classification.ClassificationError, match="fixes 10 repositories"):
-            classification.verify(
-                classification.load(ARTIFACT), RUNS, classification.load_preregistration(path).profile("probe")
-            )
-
-
-HOLDOUT = CORPUS / "holdout_classification.json"
-HOLDOUT_RUNS = CORPUS / "holdout_runs"
-
-
-def holdout_profile() -> classification.Profile:
-    return classification.load_preregistration(PREREGISTRATION).profile("holdout")
+        with pytest.raises(classification.ClassificationError, match="fixes 11 repositories"):
+            classification.verify(classification.load(HOLDOUT), holdout_runs, probe)
 
 
 class TestTheGateResultIsPinned:
     """Every number §7 of `corpus/annotations.md` publishes."""
 
-    def test_the_holdout_artifact_verifies_against_its_pre_registered_runs(self) -> None:
-        classification.verify(classification.load(HOLDOUT), HOLDOUT_RUNS, holdout_profile())
+    def test_the_holdout_artifact_verifies_against_its_pre_registered_runs(self, holdout_runs: Path) -> None:
+        classification.verify(classification.load(HOLDOUT), holdout_runs, holdout_profile())
 
     def test_it_covers_forty_clusters_split_thirty_exact_and_ten_near(self) -> None:
         artifact = classification.load(HOLDOUT)
@@ -501,15 +624,17 @@ class TestTheHoldoutPopulationIsPinned:
             ("10-skills", 5, 16),
         ],
     )
-    def test_each_run_emits_the_population_the_gate_was_drawn_from(self, run: str, near: int, exact: int) -> None:
-        report = json.loads((HOLDOUT_RUNS / f"{run}.json").read_text(encoding="utf-8"))
+    def test_each_run_emits_the_population_the_gate_was_drawn_from(
+        self, holdout_runs: Path, run: str, near: int, exact: int
+    ) -> None:
+        report = json.loads((holdout_runs / f"{run}.json").read_text(encoding="utf-8"))
 
         similarities = [f["weakest"]["similarity"] for f in report["findings"] if f["code"] == "TPX003"]
 
         assert (sum(1 for s in similarities if s < 1.0), sum(1 for s in similarities if s >= 1.0)) == (near, exact)
 
-    def test_the_ten_runs_total_five_hundred_and_eighty_six_clusters(self) -> None:
-        pools = sample_clusters.load_runs(HOLDOUT_RUNS, "all")
+    def test_the_ten_runs_total_five_hundred_and_eighty_six_clusters(self, holdout_runs: Path) -> None:
+        pools = sample_clusters.load_runs(holdout_runs, "all")
 
         assert sum(len(pool) for pool in pools.values()) == 586
         assert len(pools) == 10
@@ -518,63 +643,55 @@ class TestTheHoldoutPopulationIsPinned:
 class TestThePreRegistrationIsTheAuthorityForRunBytes:
     """A run forged together with the artifact's hash must still fail against the pushed pin."""
 
-    def _runs_copy(self, tmp_path: Path) -> Path:
-        runs = tmp_path / "holdout_runs"
-        runs.mkdir()
-        for source in HOLDOUT_RUNS.iterdir():
-            (runs / source.name).write_bytes(source.read_bytes())
-        return runs
-
-    def test_a_rewritten_run_is_fatal_even_when_the_artifact_agrees_with_it(self, tmp_path: Path) -> None:
-        runs = self._runs_copy(tmp_path)
-        target = runs / "03-graphify.json"
-        target.write_text(json.dumps(json.loads(target.read_text(encoding="utf-8")), indent=4), encoding="utf-8")
-        payload = json.loads(HOLDOUT.read_text(encoding="utf-8"))
-        for run in payload["runs"]:
-            if run["name"] == "03-graphify":
-                run["sha256"] = classification.digest(target)
+    def test_a_rewritten_run_is_fatal_even_when_the_artifact_agrees_with_it(
+        self, tmp_path: Path, holdout_runs: Path
+    ) -> None:
+        runs = _copy(holdout_runs, tmp_path)
+        payload = _holdout_json()
+        _rewrite_run(runs, "03-graphify", payload, lambda d: None)
 
         with pytest.raises(classification.ClassificationError, match="PRE-REGISTRATION pins"):
             classification.verify(classification.load(_write(tmp_path, payload)), runs, holdout_profile())
 
-    def test_an_artifact_that_restates_a_pinned_hash_differently_is_fatal(self, tmp_path: Path) -> None:
-        payload = json.loads(HOLDOUT.read_text(encoding="utf-8"))
+    def test_an_artifact_that_restates_a_pinned_hash_differently_is_fatal(
+        self, tmp_path: Path, holdout_runs: Path
+    ) -> None:
+        payload = _holdout_json()
         for run in payload["runs"]:
             if run["name"] == "03-graphify":
                 run["sha256"] = "0" * 64
 
         with pytest.raises(classification.ClassificationError, match="may not restate a pinned fact"):
-            classification.verify(classification.load(_write(tmp_path, payload)), HOLDOUT_RUNS, holdout_profile())
+            classification.verify(classification.load(_write(tmp_path, payload)), holdout_runs, holdout_profile())
 
 
 class TestTheRunDocumentIsValidatedNotJustOneOfItsKeys:
     """A renamed top-level key must not silently drop a run from the population."""
 
-    def _mangled(self, tmp_path: Path, mutate) -> Path:
-        runs = tmp_path / "runs"
-        runs.mkdir()
-        for source in HOLDOUT_RUNS.glob("*.json"):
-            (runs / source.name).write_bytes(source.read_bytes())
-        target = runs / "07-klavis.json"
+    def _mangled(self, tmp_path: Path, runs: Path, mutate: Callable[[dict[str, Any]], None]) -> Path:
+        copy = _copy(runs, tmp_path)
+        target = copy / "07-klavis.json"
         document = json.loads(target.read_text(encoding="utf-8"))
         mutate(document)
         target.write_text(json.dumps(document), encoding="utf-8")
-        return runs
+        return copy
 
-    def test_a_renamed_findings_key_is_fatal_rather_than_a_smaller_population(self, tmp_path: Path) -> None:
-        runs = self._mangled(tmp_path, lambda d: d.__setitem__("findings_v2", d.pop("findings")))
+    def test_a_renamed_findings_key_is_fatal_rather_than_a_smaller_population(
+        self, tmp_path: Path, holdout_runs: Path
+    ) -> None:
+        runs = self._mangled(tmp_path, holdout_runs, lambda d: d.__setitem__("findings_v2", d.pop("findings")))
 
         with pytest.raises(sample_clusters.MalformedRun, match="07-klavis"):
             sample_clusters.load_runs(runs, "all")
 
-    def test_an_unknown_top_level_key_is_refused(self, tmp_path: Path) -> None:
-        runs = self._mangled(tmp_path, lambda d: d.__setitem__("findings_v2", []))
+    def test_an_unknown_top_level_key_is_refused(self, tmp_path: Path, holdout_runs: Path) -> None:
+        runs = self._mangled(tmp_path, holdout_runs, lambda d: d.__setitem__("findings_v2", []))
 
         with pytest.raises(sample_clusters.MalformedRun, match="unknown top-level key"):
             sample_clusters.load_runs(runs, "all")
 
-    def test_a_findings_key_of_the_wrong_type_is_refused(self, tmp_path: Path) -> None:
-        runs = self._mangled(tmp_path, lambda d: d.__setitem__("findings", {"code": "TPX003"}))
+    def test_a_findings_key_of_the_wrong_type_is_refused(self, tmp_path: Path, holdout_runs: Path) -> None:
+        runs = self._mangled(tmp_path, holdout_runs, lambda d: d.__setitem__("findings", {"code": "TPX003"}))
 
         with pytest.raises(sample_clusters.MalformedRun, match="expected list"):
             sample_clusters.load_runs(runs, "all")
