@@ -370,6 +370,8 @@ impl Components {
 /// Blocks failing [`crate::extract::ProseBlock::is_large_enough`] are dropped first. Two blocks
 /// join when their narratives are identical or their Jaccard similarity is at least
 /// `min_similarity`; the CLI passes `duplicate-min-similarity`, [`SIMILARITY_THRESHOLD`] by default.
+/// Any value is accepted here: above 1.0 or NaN only exact copies join, and below 0.5 the run is
+/// slower than measured.
 ///
 /// # Examples
 ///
@@ -501,7 +503,8 @@ fn prefix_len(len: usize, min_similarity: f64) -> usize {
     while overlap > 0 && (overlap - 1) as f64 / len as f64 >= min_similarity {
         overlap -= 1;
     }
-    len + 1 - overlap
+    // Above 1.0 no pair qualifies, so an empty prefix is exact.
+    (len + 1).saturating_sub(overlap)
 }
 
 /// Calls `visit` once per pair of blocks that could reach `min_similarity`.
@@ -1475,6 +1478,24 @@ preserve_existing_api_key: bool = False
             (score - 0.55).abs() < 1e-12,
             "the fixture must score 55/100, got {score}"
         );
+    }
+
+    /// The library takes any `f64`: above 1.0 or NaN no near pair qualifies, and nothing overflows.
+    #[test]
+    fn a_minimum_above_one_or_nan_finds_no_near_pair_and_does_not_panic() {
+        let left = "import os\n# the retry budget here is small\n# because upstream throttles\n";
+        let right = "import os\n# the retry budget here is small\n# because upstream waits\n";
+        let blocks = corpus(&[("left.py", left), ("right.py", right)]);
+
+        for minimum in [2.0, f64::NAN] {
+            let report = duplicates(&blocks, minimum);
+
+            assert!(
+                report.clusters.is_empty(),
+                "{minimum}: got {:?}",
+                report.clusters
+            );
+        }
     }
 
     /// Member identity is coordinate and text; keying on coordinate alone drops a real address.

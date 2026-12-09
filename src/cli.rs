@@ -172,7 +172,8 @@ Opt out of a rule for the whole project, in pyproject.toml:
 
   `duplicate-min-similarity` is the Jaccard score, 0.5 to 1.0, at or above which
   TPX003 joins two blocks; `similarity` in each finding shows where it sits. Precision
-  was measured only at the default 0.75; 1.0 keeps only exact copies.
+  was measured only at the default 0.75; 1.0 keeps only identical three-word shingle
+  sets, which is exact copies plus text that differs only by a repeated phrase.
 
   Inside a git repository TPX003 skips files below `migrations` or `alembic`, and
   clusters held only by example directories or by two or more `skills/<name>` or
