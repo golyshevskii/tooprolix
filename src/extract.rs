@@ -128,9 +128,9 @@ pub struct ProseBlock {
     /// Differs from [`Self::normalized`] when the block has scaffolding (`Args:`, `:param:`,
     /// examples) or relational operators, which this form keeps: `reject when size > 0` here,
     /// `reject when size 0` there. Empty means nothing but scaffolding, a module header (a comment
-    /// that ends before the first statement after the module docstring), commented-out code, a
-    /// file `.gitattributes` marks generated or vendored, or a migration (both cleared by
-    /// [`crate::cli`]);
+    /// that ends before the first statement after the module docstring), commented-out code, or
+    /// text cleared by [`crate::cli`]: a file `.gitattributes` marks generated or vendored, a
+    /// migration, an example, or a note naming another module;
     /// [`crate::detect::duplicate::duplicates`] skips such a block, volume still counts it.
     pub narrative: String,
 }
@@ -333,6 +333,11 @@ const SPHINX_FIELDS_WITHOUT_ARGUMENT: [&str; 6] =
 /// ```
 #[must_use]
 pub fn narrative(text: &str) -> String {
+    normalize_comparable(&without_scaffolding(text))
+}
+
+/// The lines [`narrative`] keeps, as written.
+pub(crate) fn without_scaffolding(text: &str) -> String {
     let lines: Vec<&str> = text
         .universal_newlines()
         .map(|line| line.as_str())
@@ -363,7 +368,7 @@ pub fn narrative(text: &str) -> String {
         kept.push('\n');
         position += 1;
     }
-    normalize_comparable(&kept)
+    kept
 }
 
 /// The doctest starting at `start`, as `(end of the input run, end of its output)`.
