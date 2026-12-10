@@ -350,6 +350,28 @@
           "files_walked": 319
         }
       }
+    },
+    "holdout5": {
+      "purpose": "the gate after amendment 7; round 5 alone. Written before any of the twenty was cloned",
+      "threshold": 0.4,
+      "criterion": "wilson_upper",
+      "draws": [
+        {
+          "population": "exact",
+          "per_repo": 90,
+          "limit": 90,
+          "minimum": 0
+        },
+        {
+          "population": "near",
+          "per_repo": 30,
+          "limit": 30,
+          "minimum": 0
+        }
+      ],
+      "is_gate": true,
+      "threshold_reading": "main",
+      "repositories": 20
     }
   }
 }

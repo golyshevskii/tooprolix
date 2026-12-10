@@ -13,6 +13,7 @@ each was written before any finding it governs was judged TP or FP.
 | amendment 4 | round 2 and a pooled interval gate (§8) | `a93d79b` |
 | amendment 5 | round 4 on a fresh pool (§9) | `d3382cd` |
 | amendment 6 | the four repositories added to `corpus.lock` excluded like the six (§10) | `a7162bc` |
+| amendment 7 | round 5 on the rest of the pool (§11) | the commit that adds it |
 
 Amendments 1–3 are in `refs/pull/30/head`, amendment 4 in `refs/pull/93/head`. This file was
 condensed on 2026-12-06 without changing a rule; the full text before that is at `eb8651e`.
@@ -474,3 +475,60 @@ here on it also excludes `Significant-Gravitas/AutoGPT`, `run-llama/llama_index`
 `scikit-learn/scikit-learn` and every repository of their owners (`Significant-Gravitas`,
 `run-llama`, `django`, `scikit-learn`). None appears in a pool drawn so far, so no earlier round
 changes. They supplied 34 of the 60 comments that lowered the `TPX001` default, so they are calibration data.
+
+## 11. Amendment 7 — round 5
+
+Written and pushed before any repository below was cloned. Visible then: the verdicts of rounds 1–4
+and the detector changes they shaped, which make those records development data. The threshold stays
+0.40 and the rule stays §4.
+
+### 11.1 Population
+
+Entries 1–14 are §9.2's 21–34 at their pinned SHAs, which no round has scanned. Six more come from
+the query of §9.2 re-run on 2026-12-10 with `stars:>1000 pushed:>2026-09-11`: 236 repositories
+returned, filters 1–7 applied with filter 7 covering both pools, the first six in ASCII order that
+§9.2 does not list. `TokenRhythm/opensquilla` is §3.0.1's entry 38 under a new owner and is dropped.
+No substitution.
+
+| order | clone URL | resolved SHA | licence | `.py` |
+| --- | --- | --- | --- | --- |
+| 1 | `https://github.com/rocketride-org/rocketride-server.git` | `69abf1c763072b85c147f6420224f5eaf9bc20ba` | MIT | 1915 |
+| 2 | `https://github.com/scenario-labs/skills.git` | `90a863e445c8db41c580fd489842c4e905474efe` | MIT | 453 |
+| 3 | `https://github.com/sickn33/agentic-awesome-skills.git` | `87b76a6084fa1f194041f2bf931451a248c8a662` | MIT | 2564 |
+| 4 | `https://github.com/simular-ai/Agent-S.git` | `bb92b855e102dbe1bcaeee27400df5bf685b358d` | Apache-2.0 | 267 |
+| 5 | `https://github.com/stickerdaniel/linkedin-mcp-server.git` | `db991498145c617ac23da8322ae31e7d1bb4fc1c` | Apache-2.0 | 390 |
+| 6 | `https://github.com/topoteretes/cognee.git` | `351fc3274bd7697307e5caec3cd487fdcac62329` | Apache-2.0 | 3966 |
+| 7 | `https://github.com/truera/trulens.git` | `89ae5cdfc5493d66c0aa34d08263f8a9d6615524` | MIT | 660 |
+| 8 | `https://github.com/trustgraph-ai/trustgraph.git` | `7e876e145a8c08d7d63602f49e5e060c7c122975` | Apache-2.0 | 1208 |
+| 9 | `https://github.com/uber/ADR.git` | `6b33dffecd719708c435f772c9e93f1210944e31` | Apache-2.0 | 449 |
+| 10 | `https://github.com/unclecode/crawl4ai.git` | `4e4bab5d44a7557eb403f137ec589833368a3e38` | Apache-2.0 | 543 |
+| 11 | `https://github.com/vstorm-co/full-stack-ai-agent-template.git` | `d8db8207a8dd1f7e4ff018948f1f252781865349` | MIT | 392 |
+| 12 | `https://github.com/xerrors/Yuxi.git` | `eaee97be12026a6f59eb00b6792862b3bcc83b1f` | MIT | 872 |
+| 13 | `https://github.com/yaojingang/yao-meta-skill.git` | `49ce5f23269a1ca14009cc1baac0b3cc6d5787ea` | MIT | 264 |
+| 14 | `https://github.com/zhayujie/CowAgent.git` | `a83d4f7b690da26905a0a1f54ebc8bf6e51b3e52` | MIT | 1303 |
+| 15 | `https://github.com/Cygnux-Labs/Tracekit.git` | `6f735e7734f0ef10858f3c6b83bb6bfbdc4284d6` | MIT | 571 |
+| 16 | `https://github.com/Jwuthri/Tracely-ai.git` | `8afc8e57ed3c5d2135d2e37a063d32d751d478a0` | MIT | 432 |
+| 17 | `https://github.com/Mcp-Brasil/mcp-brasil.git` | `2efb258370b125bbf190884283ae10f209b9d335` | MIT | 842 |
+| 18 | `https://github.com/NVIDIA-NeMo/Gym.git` | `db6930ec67e11b9464352d9fc4ba68137ee80e38` | Apache-2.0 | 5980 |
+| 19 | `https://github.com/Nimbleway/webrouter.git` | `5a3d648a88b6ea707609e8b2b8cd6aeb29e0c3c6` | Apache-2.0 | 1172 |
+| 20 | `https://github.com/Open-Source-Legal/OpenContracts.git` | `d4bf8eb555f27c34727f572223a611e9e3cbdc8d` | MIT | 1702 |
+
+### 11.2 Detector, draw and runs
+
+`3db9200`, `cargo build --release --locked`, macOS arm64, binary sha256
+`6304ee0c6820f51a94b7e738bd3e360da2c05f45b35632c0e944251683460713`. Each run is `tooprolix check
+NN-<repo> --format json` from the checkout root. Draw and run health as §9.4: 90 exact and 30 near.
+
+### 11.3 Annotation
+
+§4 with the three readings of §9.5. Claude labels, codex re-labels blind, the owner settles
+disagreements before anything is counted, and both readings are recorded.
+
+### 11.4 The gate
+
+> Profile `holdout5`: **PASS iff the 95% Wilson upper bound of the FP share over the 120 records of
+> round 5, main reading, is ≤ 0.40.**
+
+At most 37 FP. Reported beside it as §9.6. PASS: `TPX003` leaves preview. RED: §5.4 applies and the
+rule stays in preview. Committed: results and verdicts in `annotations.md`; runs and artifacts stay
+in the PR.
