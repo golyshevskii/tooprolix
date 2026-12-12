@@ -445,6 +445,7 @@ boundary). The other 24 records carry forward.
 
 FP before → now: exact 9/20 → 5/20 (0.112 – 0.469), near 2/10 → 2/10 (0.057 – 0.510), all 11/30 →
 7/30 = 0.233 (0.118 – 0.409). Calibration data, not held-out evidence: the 0.40 bar set against 0.367 does not move.
+#111 swapped five (2 TP, 3 FP) for five the owner labelled TP: all 4/30 = 0.133 (0.053 – 0.297).
 
 ## 14. Rounds 5 and 6 — RED (2026-12-10, 2026-12-12)
 

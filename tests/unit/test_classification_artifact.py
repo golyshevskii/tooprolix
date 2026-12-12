@@ -469,7 +469,7 @@ class TestTheGateCanActuallyFail:
         return classification.load_preregistration(path).profile("probe")
 
     def test_a_threshold_below_the_measured_share_is_red(self, tmp_path: Path) -> None:
-        passed, explanation = classification.gate(classification.load(ARTIFACT), self._probe(tmp_path, 0.20))
+        passed, explanation = classification.gate(classification.load(ARTIFACT), self._probe(tmp_path, 0.10))
 
         assert not passed
         assert "RED" in explanation
@@ -500,12 +500,12 @@ class TestTheIntervalGateJudgesTheUpperBound:
         return classification.load_preregistration(path).profile("probe")
 
     def test_the_upper_bound_is_red_where_the_point_estimate_passes(self, tmp_path: Path) -> None:
-        """The dry run is 7/30 = 0.233 with a Wilson upper bound of 0.409."""
+        """The dry run is 4/30 = 0.133 with a Wilson upper bound of 0.297."""
         artifact = classification.load(ARTIFACT)
 
-        point, _ = classification.gate(artifact, self._probe(tmp_path, threshold=0.30))
+        point, _ = classification.gate(artifact, self._probe(tmp_path, threshold=0.20))
         upper, explanation = classification.gate(
-            artifact, self._probe(tmp_path, threshold=0.30, criterion="wilson_upper")
+            artifact, self._probe(tmp_path, threshold=0.20, criterion="wilson_upper")
         )
 
         assert point
