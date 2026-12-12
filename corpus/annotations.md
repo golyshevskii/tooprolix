@@ -558,3 +558,66 @@ Every record not listed here is TP; locations, reasons and fixes are in the arti
 * scaffolded from a template (1): R5-60
 * templated summary (1): R5-88
 * a section banner (1): R5-4
+
+## 15. Round 6 — RED, the last (2026-12-12)
+
+`PREREGISTRATION.md` §12 (amendment 8, `1d7856f`, pushed before any repository was cloned). Detector
+`3db9200`, binary sha256 `6304ee0c…`. The `holdout6` profile pins every run; the runs are not
+committed. The artifact is at `197c272` and the next commit removes it; with the runs regenerated
+from the pinned checkouts, `uv run python3 corpus/classification.py --artifact
+corpus/holdout6_classification.json --runs <runs> --profile holdout6` prints the RED line.
+
+### 15.1 Runs
+
+All twenty runs are complete with nothing skipped or excluded, so §12.2's 1% rule leaves none out.
+The detector emits 677 clusters (534 exact, 143 near); `v0.7.0` emits 6459 on the same checkouts.
+squadra, mobilerun and learn-agent-architecture have none, img2threejs one. The seeded draw takes the
+120 records from 17 repositories; OpenAdapt's nine come from `packages/flow`, `packages/capture`,
+`openadapt/` and `legacy/`.
+
+### 15.2 The verdict
+
+Four Claude subagents labelled the 120 records in shuffled order; codex (`gpt-6.3-astra`, high)
+re-labelled them blind. They agreed on 91 under the main reading. The owner settled the 29 from the
+records and both readings, with no count: TP for R6-1, 7, 24, 33, 42, 46, 57, 65, 78, 81, 88, 98; FP
+for R6-9, 14, 21, 22, 23, 30, 52, 63, 64, 93, 105, 106, 107, 109, 112, 115, 119.
+
+| population | FP / n | rate | 95% Wilson | ρ=0.10 | ρ=0.20 |
+|---|---|---|---|---|---|
+| exact | 34/90 | 0.378 | 0.285 – 0.481 | 0.268 – 0.501 | 0.255 – 0.519 |
+| near | 15/30 | 0.500 | 0.332 – 0.668 | 0.324 – 0.676 | 0.318 – 0.682 |
+| **all** | **49/120** | **0.408** | **0.325 – 0.498** | 0.304 – 0.522 | 0.288 – 0.541 |
+
+`DEFF = 1 + (m − 1)ρ`, `m` the row's records per repository (120 over 17 for all).
+
+**`RED: 95% Wilson upper bound 0.498 of FP share 0.408 against the pre-registered threshold 0.400
+(49 FP / 120 clusters)`, exit code 1.** Strict 52/120, Claude 54/120, codex 39/120. No repository
+carries it: the most FP are OpenAdapt (6/9), ai-engineering-from-scratch-zh (6/6), WebsiteBench
+(5/8), neuro-san-studio (5/7) and innovation-lab-examples (5/6). Round 6 was the last (§12.4):
+`TPX003` stays in preview and no round 7 is run.
+
+### 15.3 Disclosed
+
+* **The brief carried more than §4, §9.5 and §12.3:** the passage of `docs/rules-and-configuration.md`
+  that §9.5 cites, the checkout path and the output format.
+* **The first listing of the disagreements named each reading's annotator** and added facts checked
+  in the code: R6-1's docstring, R6-23's vendored path and licence header, and that R6-46 and R6-88
+  are `#` comments rather than an `Attributes:` section. The questionnaire the owner answered dropped
+  the names.
+* **The orchestrator saw a few codex labels** while checking codex's log for reads outside its brief;
+  nothing reached the Claude subagents after their brief.
+* **The walked-file counts were first written as 0:** the run script called `rg` from bash, where it
+  does not exist. They were recounted with `run_all.sh`'s command before the draw.
+
+### 15.4 Verdicts
+
+Every record not listed here is TP; locations, reasons and fixes are in the artifact. FP by shape:
+
+* a note that already cites its owner (11): R6-18, R6-35, R6-40, R6-41, R6-62, R6-68, R6-69, R6-75, R6-83, R6-91, R6-120
+* side-by-side public API (9): R6-6, R6-8, R6-22, R6-25, R6-27, R6-59, R6-96, R6-108, R6-115
+* a per-site note with no owner to move it to (8): R6-9, R6-14, R6-21, R6-30, R6-93, R6-105, R6-106, R6-109
+* a lesson's starter and solution, each linking the lesson (6): R6-3, R6-17, R6-38, R6-86, R6-102, R6-111
+* templated or generic summary (5): R6-52, R6-80, R6-107, R6-112, R6-119
+* vendored third-party code (4): R6-23, R6-63, R6-64, R6-118
+* generated file (3): R6-31, R6-44, R6-95
+* a section banner or boilerplate (3): R6-85, R6-89, R6-117
