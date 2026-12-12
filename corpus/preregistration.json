@@ -350,6 +350,505 @@
           "files_walked": 319
         }
       }
+    },
+    "holdout5": {
+      "purpose": "the gate after amendment 7; round 5 alone. Written before any of the twenty was cloned",
+      "threshold": 0.4,
+      "criterion": "wilson_upper",
+      "draws": [
+        {
+          "population": "exact",
+          "per_repo": 90,
+          "limit": 90,
+          "minimum": 0
+        },
+        {
+          "population": "near",
+          "per_repo": 30,
+          "limit": 30,
+          "minimum": 0
+        }
+      ],
+      "is_gate": true,
+      "threshold_reading": "main",
+      "repositories": 20,
+      "runs": {
+        "01-rocketride-server": {
+          "sha256": "3e0ec7b7c380fdacf7b191d7b5f426f06f2616061b1a7ba38f0868d4c3797873",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1915
+        },
+        "02-skills": {
+          "sha256": "b52a8d9633155b944ee1aae4ebc16894d96cfebbf8b4de229f39b72365fcb66e",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 443
+        },
+        "03-agentic-awesome-skills": {
+          "sha256": "4d47201419ca7a14337ad28d59d4644e7237355ec633ac82eea00d2b85dbe875",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 3,
+          "excluded": 0,
+          "files_walked": 2559
+        },
+        "04-Agent-S": {
+          "sha256": "da0f0fa97f5633c0abb829ef46e350ed25be71fe239618493ea6d6dc560b0611",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 267
+        },
+        "05-linkedin-mcp-server": {
+          "sha256": "e50faccfc175dac2d920ab5e1eba42fc96c6a03f3817f02e5d1630dc34789077",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 390
+        },
+        "06-cognee": {
+          "sha256": "95a873c52facb99b3db877b10570d28a0ebe145844381bc755d6310c971332e8",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 3958
+        },
+        "07-trulens": {
+          "sha256": "33890d69e12327b8e033681f22ccec7132b8adb00da1d839fec14fc6bf4f281e",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 656
+        },
+        "08-trustgraph": {
+          "sha256": "259587368ee09864001a4eccdc3e959e9dbcacc4e5cba8e854d6412cea7d968e",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 1,
+          "excluded": 0,
+          "files_walked": 1205
+        },
+        "09-ADR": {
+          "sha256": "5a7a57b29a48eae91387d3100d5252814150e30ac871504ece6395f9a211aabf",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 449
+        },
+        "10-crawl4ai": {
+          "sha256": "3d541d8fcb0c2d1009895d3469f1b1e2086f6ba30c5cd8f31b5d12d411cdc365",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 1,
+          "excluded": 0,
+          "files_walked": 542
+        },
+        "11-full-stack-ai-agent-template": {
+          "sha256": "759ba32557ba5149f434f5fe5629749e9b7cd40501d491d33ec22f8c4491ecfb",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 279,
+          "excluded": 0,
+          "files_walked": 392
+        },
+        "12-Yuxi": {
+          "sha256": "8c488f559209ed537684d7dcf610e2e8aa348ca0b2d60c7b7f1b5ceb362d765c",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 872
+        },
+        "13-yao-meta-skill": {
+          "sha256": "8c488f559209ed537684d7dcf610e2e8aa348ca0b2d60c7b7f1b5ceb362d765c",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 264
+        },
+        "14-CowAgent": {
+          "sha256": "363a2082960df58dacaa4969f1b079aafc4648f112f2bb31f9f8d98aff9d6b6e",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1303
+        },
+        "15-Tracekit": {
+          "sha256": "1f6a32f12d160ab6d9f51d8714e861451f24bfdc9b1357b24a9ef8ecb3f81828",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 571
+        },
+        "16-Tracely-ai": {
+          "sha256": "cbc6b1ab9f1c25326c68cd29016c7cdfe2f3e9f955ddce2336c1272eae25012f",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 429
+        },
+        "17-mcp-brasil": {
+          "sha256": "ea200ae7f7131142f67f2f67c675469e287826c9b1474f7e0127545cf82fb3ea",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 842
+        },
+        "18-Gym": {
+          "sha256": "db80fcd34622e53d4cb5c7fcee7b005d48dbc97ae4b36d8078aee6909127f3e1",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 5964
+        },
+        "19-webrouter": {
+          "sha256": "8fc21ed029c88754f9299a4dd001dc0595b19dfa0a71d0ff6b41163f232ef03f",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1172
+        },
+        "20-OpenContracts": {
+          "sha256": "eb6ccbafaec9ea54ea9d31c58509d7c477caa8c15fdd5ea1d4d758643ad51fd9",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1700
+        }
+      }
+    },
+    "holdout6": {
+      "purpose": "the gate after amendment 8; round 6 alone, each pool in seeded order. Written before any of the twenty was cloned",
+      "threshold": 0.4,
+      "criterion": "wilson_upper",
+      "draws": [
+        {
+          "population": "exact",
+          "per_repo": 90,
+          "limit": 90,
+          "minimum": 0,
+          "seed": 20261212
+        },
+        {
+          "population": "near",
+          "per_repo": 30,
+          "limit": 30,
+          "minimum": 0,
+          "seed": 20261212
+        }
+      ],
+      "is_gate": true,
+      "threshold_reading": "main",
+      "repositories": 20,
+      "runs": {
+        "01-OpenAdapt": {
+          "sha256": "9dd7df0aece8d1fea4039463efe83bcbb859648c6617b5a6d0302f9343a75678",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 3999
+        },
+        "02-prismor": {
+          "sha256": "a8a5da862dffaf5803f869cae9e65531dc125b0de4d1cc3177b445e1e3241d61",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 800
+        },
+        "03-WebsiteBench": {
+          "sha256": "d33b4164f40c94eb0820ce4c78c4661f4713c9073b9fc13fd67078cb7bcb03e4",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2147
+        },
+        "04-GOD": {
+          "sha256": "cbf5ec569678b59c2ec16636b8bcf263ec46570706d430503590e39c6b2d0d9e",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2866
+        },
+        "05-Agentlas-OS": {
+          "sha256": "9550fa13252ff1196049fd50578a209cf502edea03322d7d425509cc717044fd",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 715
+        },
+        "06-agents-universe": {
+          "sha256": "f5ec33cc86892cef984c4e437692c6cbba43ae00355ce88df8215671dab31874",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 494
+        },
+        "07-ApeRAG": {
+          "sha256": "18e06808db2d82d60b9a2462fd03ac1fe79916171c66e27146cf6796d01eebfd",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 347
+        },
+        "08-cli-agent-orchestrator": {
+          "sha256": "9199669ebef930fbf5e5a3ed56080684e78cb556825c4ce4b07f7ac2a6bbe7e4",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1543
+        },
+        "09-javis-os": {
+          "sha256": "feb7dac4b3b361ccf021f7dd7ac5ebfc4fc1972b69c30aceb44b6d0a8781f0dc",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2120
+        },
+        "10-neuro-san-studio": {
+          "sha256": "a4dae8b5025fa26290b859f6550806f9f2e5142f5d666cca9a195d2add0d0643",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 500
+        },
+        "11-cuga-agent": {
+          "sha256": "e3c9e98acb3092df673c0c70da112b9a6bec0ebf372ff09a406ff6c7824d2780",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1232
+        },
+        "12-squadra": {
+          "sha256": "8c488f559209ed537684d7dcf610e2e8aa348ca0b2d60c7b7f1b5ceb362d765c",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 383
+        },
+        "13-dimos": {
+          "sha256": "4c6f1951f0a175067d77edcb60d8b2378ba4f9b7f96cbc13c76d7d9968847fcb",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2197
+        },
+        "14-mobilerun": {
+          "sha256": "14b5ec7dcaeece6b833b3404fdb2aa47094b3a1b2ee486dfe9e3f45131efd11c",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 427
+        },
+        "15-ai-engineering-from-scratch-zh": {
+          "sha256": "c8dc9c637004d540da9cec245c91698e29050260815f7094d2b8b37ce10e1ff9",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2136
+        },
+        "16-innovation-lab-examples": {
+          "sha256": "af5f8e212a83de32dad5f6cc4afebdb729453ab06efb3e3cf0ecf2c86be943b7",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 594
+        },
+        "17-gflow-cli": {
+          "sha256": "82e2575f8981714dd591f524c8df57b3674fb7f2924c84b02eb5f88719895af0",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1365
+        },
+        "18-learn-agent-architecture": {
+          "sha256": "7393ebdc927470a8f01c395b3865e1432fdcf82c6b8728a553e80b33bc71d6b8",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 327
+        },
+        "19-img2threejs": {
+          "sha256": "09fe277e29d7f35db85e2b490dd080c6d8d0c8f591cf6f9a86f40b00310cbcae",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 372
+        },
+        "20-ToolUniverse": {
+          "sha256": "b9297b4061f6ea573402e07766816e638a46ff7977b49fb98c1808548f5c7d82",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 6226
+        }
+      }
     }
+  },
+  "pools": {
+    "3.0.1": [
+      "1 https://github.com/EverMind-AI/Raven.git 16bdca7d1989e38b1b8bf18fa4e5586991e6817f Apache-2.0 855",
+      "2 https://github.com/GetStream/Vision-Agents.git 9f2eba647f40c5c3efe20943a2018d8b44bd0d6c Apache-2.0 537",
+      "3 https://github.com/Graphify-Labs/graphify.git ecfcd160d56b420eb8241430fa7b5b1951c7829f Apache-2.0 274",
+      "4 https://github.com/HKUDS/DeepTutor.git 740ec413a0ce56145ef02d63e181715d207b8b11 Apache-2.0 1027",
+      "5 https://github.com/HKUDS/nanobot.git 6a1a45d07a6de420ba87c419ae30fcb4af76d4d0 MIT 617",
+      "6 https://github.com/K-Dense-AI/claude-scientific-writer.git 43aaecd6a24bb949b5c5c5b7e7105963e1abd53e MIT 506",
+      "7 https://github.com/Klavis-AI/klavis.git 45c9f7da83d1cf43f7429b96f9c8e8153542ea1e Apache-2.0 636",
+      "8 https://github.com/MemMachine/MemMachine.git a681abf9623299bba8ad931e5d9af02fb6ef0997 Apache-2.0 475",
+      "9 https://github.com/MervinPraison/PraisonAI.git 688d76a18f344e91077e8c94314fa44d699fe2ab MIT 4270",
+      "10 https://github.com/NVIDIA/skills.git 17d96f116344cf662a658370a31582d3633d95c8 Apache-2.0 335",
+      "11 https://github.com/NousResearch/hermes-agent.git 14abd64b00bbd5d0f2d6207d21ce50e2c36141c8 MIT 3658",
+      "12 https://github.com/Ontos-AI/knowhere.git e0bbc899ab77168154d05184e4e835e2a6069393 Apache-2.0 624",
+      "13 https://github.com/Project-N-E-K-O/N.E.K.O.git e4501bdf6aa782b0b1fba737fd6ecb4df558e93b Apache-2.0 2543",
+      "14 https://github.com/SolaceLabs/solace-agent-mesh.git 00d3417e4a299cb40cc528bf4dc48fce833d4649 Apache-2.0 974",
+      "15 https://github.com/ag-ui-protocol/ag-ui.git bb1c2afddb4880309879b9564cfb3a635a5da4eb MIT 441",
+      "16 https://github.com/agentscope-ai/ReMe.git f3d32e203d846be1244cde3a12638b2aba74c5ac Apache-2.0 272",
+      "17 https://github.com/agentuniverse-ai/agentUniverse.git 254ecd280f54c2d2de654bbe5373e9f947d2dedf Apache-2.0 1758",
+      "18 https://github.com/agno-agi/agno.git 7c68873c1357321a5152397c8ab4fb8b3f587bba Apache-2.0 4295",
+      "19 https://github.com/airweave-ai/airweave.git 1ebe1af2dbfb90f3334410721e69997e4f02b320 MIT 1523",
+      "20 https://github.com/browser-use/browser-use.git f0aa3a8bb03779c71a5aa262d389e3bfe6b77cdc MIT 370",
+      "21 https://github.com/bytedance/deer-flow.git 150f7740c703292a154762f3a71aa9e18d17bda3 MIT 1078",
+      "22 https://github.com/datachain-ai/datachain.git 1955f8e5b31b3bd49ba57e454c96af3336ee6339 Apache-2.0 438",
+      "23 https://github.com/e2b-dev/E2B.git 4a2571d321879b4d29b9d8a73bcea56935bd6cdb Apache-2.0 446",
+      "24 https://github.com/emcie-co/parlant.git ea737442b8ae65854a842542e544fbe7e6144bad Apache-2.0 298",
+      "25 https://github.com/foryourhealth111-pixel/Vibe-Skills.git f627ab556f8761c4d29874a896b0cfdb71278478 Apache-2.0 676",
+      "26 https://github.com/google/adk-python.git fa31b6ca9886eb48b9ac9c0dfe4f70c4443e1488 Apache-2.0 1702",
+      "27 https://github.com/gptme/gptme.git 2b7d7720166873e223573af7e59ee5a6edc5b2f1 MIT 785",
+      "28 https://github.com/jeremylongshore/claude-code-plugins-plus-skills.git b3855fa42128c0b2313374e5cf30d34144d202ca MIT 947",
+      "29 https://github.com/julep-ai/julep.git fc74d079a18c8124b2627ca4717f5a9c269267db Apache-2.0 478",
+      "30 https://github.com/letta-ai/letta.git b76da9092518cbaa2d09042e52fdcbde69243e18 Apache-2.0 878",
+      "31 https://github.com/mem0ai/mem0.git 74f6dc6f0d60906c4babf762fc8d14b7169c196c Apache-2.0 362",
+      "32 https://github.com/microsoft/agent-governance-toolkit.git c38d90ae5ae11ad9635cee876763dcb49dd0f3e4 MIT 1879",
+      "33 https://github.com/microsoft/apm.git 634f7b603a8c827ab5c2a7c776ba2e470b1303eb MIT 1596",
+      "34 https://github.com/mukul975/Anthropic-Cybersecurity-Skills.git 673da1f3b0b7be34ffc9624ef3858fe45f1c3bed Apache-2.0 1094",
+      "35 https://github.com/nesquena/hermes-webui.git 0a401597594575d5650a755d1228b7de5a87544e MIT 1390",
+      "36 https://github.com/neuml/txtai.git 8362110c6428305c4b65a3283731a1239cfd1632 Apache-2.0 378",
+      "37 https://github.com/omnigent-ai/omnigent.git 249f1eb6a8d2b96b44559b813a0c88e073beaced Apache-2.0 2115",
+      "38 https://github.com/opensquilla/opensquilla.git f662be398b6b0b44034906070735cbba1651a2ba Apache-2.0 2275",
+      "39 https://github.com/potpie-ai/potpie.git b5a677429481e0c93faa9841a9d9ce02ced95e35 Apache-2.0 773",
+      "40 https://github.com/rohitg00/ai-engineering-from-scratch.git 7157ca74a135fad2165f680ec4b4e592f075ec21 MIT 604",
+      "41 https://github.com/sickn33/agentic-awesome-skills.git ad3549b200584deb0c21eb7a05bc93d4fdc3714d MIT 2120",
+      "42 https://github.com/strands-agents/harness-sdk.git 4433e9a394f2c4a0c51c6cacfec0f47bc978df94 Apache-2.0 669",
+      "43 https://github.com/topoteretes/cognee.git 88aa09b4e3289e3dbf12c0c090080920816e2fb7 Apache-2.0 1897",
+      "44 https://github.com/truera/trulens.git 10a071b9a03a6130784b861fe15aff0531cc87c9 MIT 504",
+      "45 https://github.com/zhayujie/CowAgent.git 9ef066c0029b2be4536ce09e39fa4a7e8d24a5ce MIT 344"
+    ],
+    "9.2": [
+      "1 https://github.com/Alpha-Dojo/DojoAgents.git b6360ca510fbce05a5c5ff8ff668ce9c969b6dad Apache-2.0 693",
+      "2 https://github.com/ApodexAI/FrontierAgent.git 0991a7a9f8cb39ad43939aa6fa8a039226a04ef1 Apache-2.0 573",
+      "3 https://github.com/HarnessRouter/harnessrouter.git 584e08290beec6ea3deee308607e362e85a9052f Apache-2.0 574",
+      "4 https://github.com/Human-Agent-Society/reef.git cc8ba74be31b56f22319967ca99b0dd9cff248f7 Apache-2.0 1441",
+      "5 https://github.com/LeoYeAI/agent-master-skills.git 16df02a4fd2916ebd862a1a151521245a2b64153 MIT 4447",
+      "6 https://github.com/Leonxlnx/earshot.git 7a7f7c5c70d4a763a1eca4b3666af7c77e313f97 MIT 254",
+      "7 https://github.com/OpenByteInc/QuantDinger.git 08da2f48bcc63e82d22f8a1c95fee007ef9318e4 Apache-2.0 1753",
+      "8 https://github.com/Osmantic/ODS.git cc2dd82f73eba9fbf29c0297e2b1f6f6f6280334 Apache-2.0 1443",
+      "9 https://github.com/TencentCloud/Octop.git 1fad07515d1be6494ed4870f2bff39d9e7a47a16 MIT 1460",
+      "10 https://github.com/davila7/claude-code-templates.git 28ca40e4858b33fd711d7765e0ea174e3d1e6f7c MIT 918",
+      "11 https://github.com/deepset-ai/haystack.git 9ed16e372d84b4f4238b438a81b8ccc36a1a8eea Apache-2.0 586",
+      "12 https://github.com/doobidoo/mcp-memory-service.git 98f52786ad0f679232346b6ebff05f8c02149c27 Apache-2.0 1057",
+      "13 https://github.com/earthtojake/text-to-cad.git 93bdb1a43b705e9964408848d7f11b94f421b433 MIT 1312",
+      "14 https://github.com/future-agi/future-agi.git 8b5be542834dd1faec5310dd847d3ca548d53107 Apache-2.0 6605",
+      "15 https://github.com/hummingbot/hummingbot.git 3351adad0a09f6a57a202219d3e52fe794672421 Apache-2.0 1671",
+      "16 https://github.com/kirodotdev/KiroCrew.git f0d6b60f21bab7f782c1668c70a940d7fb759f72 Apache-2.0 15389",
+      "17 https://github.com/loopx-project/loopx.git 449634ba73b3f99cbc197667f7b1fe78d9dbe521 Apache-2.0 4238",
+      "18 https://github.com/moorcheh-ai/memanto.git 83f80afe0a5748ab4fbf0b766d0e7777ca1b6cb4 Apache-2.0 421",
+      "19 https://github.com/pipeshub-ai/pipeshub-ai.git 3d90f0522eff014b6c7f245974849f2eb87ab6af Apache-2.0 12161",
+      "20 https://github.com/reacher-z/Awesome-REA.git 361fac34d4b94d505939cf2dd9739b22304e00f2 MIT 319",
+      "21 https://github.com/rocketride-org/rocketride-server.git 69abf1c763072b85c147f6420224f5eaf9bc20ba MIT 1915",
+      "22 https://github.com/scenario-labs/skills.git 90a863e445c8db41c580fd489842c4e905474efe MIT 453",
+      "23 https://github.com/sickn33/agentic-awesome-skills.git 87b76a6084fa1f194041f2bf931451a248c8a662 MIT 2564",
+      "24 https://github.com/simular-ai/Agent-S.git bb92b855e102dbe1bcaeee27400df5bf685b358d Apache-2.0 267",
+      "25 https://github.com/stickerdaniel/linkedin-mcp-server.git db991498145c617ac23da8322ae31e7d1bb4fc1c Apache-2.0 390",
+      "26 https://github.com/topoteretes/cognee.git 351fc3274bd7697307e5caec3cd487fdcac62329 Apache-2.0 3966",
+      "27 https://github.com/truera/trulens.git 89ae5cdfc5493d66c0aa34d08263f8a9d6615524 MIT 660",
+      "28 https://github.com/trustgraph-ai/trustgraph.git 7e876e145a8c08d7d63602f49e5e060c7c122975 Apache-2.0 1208",
+      "29 https://github.com/uber/ADR.git 6b33dffecd719708c435f772c9e93f1210944e31 Apache-2.0 449",
+      "30 https://github.com/unclecode/crawl4ai.git 4e4bab5d44a7557eb403f137ec589833368a3e38 Apache-2.0 543",
+      "31 https://github.com/vstorm-co/full-stack-ai-agent-template.git d8db8207a8dd1f7e4ff018948f1f252781865349 MIT 392",
+      "32 https://github.com/xerrors/Yuxi.git eaee97be12026a6f59eb00b6792862b3bcc83b1f MIT 872",
+      "33 https://github.com/yaojingang/yao-meta-skill.git 49ce5f23269a1ca14009cc1baac0b3cc6d5787ea MIT 264",
+      "34 https://github.com/zhayujie/CowAgent.git a83d4f7b690da26905a0a1f54ebc8bf6e51b3e52 MIT 1303"
+    ],
+    "11.1": [
+      "1 https://github.com/rocketride-org/rocketride-server.git 69abf1c763072b85c147f6420224f5eaf9bc20ba MIT 1915",
+      "2 https://github.com/scenario-labs/skills.git 90a863e445c8db41c580fd489842c4e905474efe MIT 453",
+      "3 https://github.com/sickn33/agentic-awesome-skills.git 87b76a6084fa1f194041f2bf931451a248c8a662 MIT 2564",
+      "4 https://github.com/simular-ai/Agent-S.git bb92b855e102dbe1bcaeee27400df5bf685b358d Apache-2.0 267",
+      "5 https://github.com/stickerdaniel/linkedin-mcp-server.git db991498145c617ac23da8322ae31e7d1bb4fc1c Apache-2.0 390",
+      "6 https://github.com/topoteretes/cognee.git 351fc3274bd7697307e5caec3cd487fdcac62329 Apache-2.0 3966",
+      "7 https://github.com/truera/trulens.git 89ae5cdfc5493d66c0aa34d08263f8a9d6615524 MIT 660",
+      "8 https://github.com/trustgraph-ai/trustgraph.git 7e876e145a8c08d7d63602f49e5e060c7c122975 Apache-2.0 1208",
+      "9 https://github.com/uber/ADR.git 6b33dffecd719708c435f772c9e93f1210944e31 Apache-2.0 449",
+      "10 https://github.com/unclecode/crawl4ai.git 4e4bab5d44a7557eb403f137ec589833368a3e38 Apache-2.0 543",
+      "11 https://github.com/vstorm-co/full-stack-ai-agent-template.git d8db8207a8dd1f7e4ff018948f1f252781865349 MIT 392",
+      "12 https://github.com/xerrors/Yuxi.git eaee97be12026a6f59eb00b6792862b3bcc83b1f MIT 872",
+      "13 https://github.com/yaojingang/yao-meta-skill.git 49ce5f23269a1ca14009cc1baac0b3cc6d5787ea MIT 264",
+      "14 https://github.com/zhayujie/CowAgent.git a83d4f7b690da26905a0a1f54ebc8bf6e51b3e52 MIT 1303",
+      "15 https://github.com/Cygnux-Labs/Tracekit.git 6f735e7734f0ef10858f3c6b83bb6bfbdc4284d6 MIT 571",
+      "16 https://github.com/Jwuthri/Tracely-ai.git 8afc8e57ed3c5d2135d2e37a063d32d751d478a0 MIT 432",
+      "17 https://github.com/Mcp-Brasil/mcp-brasil.git 2efb258370b125bbf190884283ae10f209b9d335 MIT 842",
+      "18 https://github.com/NVIDIA-NeMo/Gym.git db6930ec67e11b9464352d9fc4ba68137ee80e38 Apache-2.0 5980",
+      "19 https://github.com/Nimbleway/webrouter.git 5a3d648a88b6ea707609e8b2b8cd6aeb29e0c3c6 Apache-2.0 1172",
+      "20 https://github.com/Open-Source-Legal/OpenContracts.git d4bf8eb555f27c34727f572223a611e9e3cbdc8d MIT 1702"
+    ],
+    "12.1": [
+      "1 https://github.com/OpenAdaptAI/OpenAdapt.git dcea11fcc55826d11fdd183fd431385553578983 MIT 4005",
+      "2 https://github.com/PrismorSec/prismor.git 445b0703c59d75e575d0efa5c2db527f481da379 Apache-2.0 800",
+      "3 https://github.com/TIGER-AI-Lab/WebsiteBench.git 073bdea2de81b0e74a4314ba615f840a16931cc9 Apache-2.0 2147",
+      "4 https://github.com/XiaoLuoLYG/GOD.git f7eea84fb3a5393fe60c031a652409fdbc28fac8 Apache-2.0 3012",
+      "5 https://github.com/agentlas-ai/Agentlas-OS.git 53129ba36b6d5900c9459bec61d3909a70750e84 Apache-2.0 715",
+      "6 https://github.com/agents-universe/agents-universe.git 0d7370e487f324113baf9c8d49628ebfc01488dc Apache-2.0 494",
+      "7 https://github.com/apecloud/ApeRAG.git 8668010b5227d1bdccc63e3709a53afda19f9227 Apache-2.0 350",
+      "8 https://github.com/awslabs/cli-agent-orchestrator.git 6673446e63625386fd551c8dd0843e9b4f995525 Apache-2.0 1545",
+      "9 https://github.com/blogminhquy/javis-os.git 838ea70c983f2f94307168ab07bb11d76cb4e122 MIT 2120",
+      "10 https://github.com/cognizant-ai-lab/neuro-san-studio.git 7ee7924fd9b73311e8523bd29885300e388929af Apache-2.0 500",
+      "11 https://github.com/cuga-project/cuga-agent.git 1d8a947281bffed446b96fee0492b1f6121063ff Apache-2.0 1233",
+      "12 https://github.com/dagoSte/squadra.git ed4ab8acb7a2b2814a3bf3f28b882cfdb8a61266 MIT 383",
+      "13 https://github.com/dimensionalOS/dimos.git 389692364c52763e9bb360c2bc22d5f5d66bf50c Apache-2.0 2201",
+      "14 https://github.com/droidrun/mobilerun.git 5b93756c2e3cfa8ddb70d7f424094d4b85826321 MIT 427",
+      "15 https://github.com/fancyboi999/ai-engineering-from-scratch-zh.git b7f2110bc56b6439e4612dc2189521408c0a0a1e MIT 2137",
+      "16 https://github.com/fetchai/innovation-lab-examples.git ebc730e42e56afd553abd0c67d6ce5a932cb1908 MIT 594",
+      "17 https://github.com/ffroliva/gflow-cli.git 956097e4bacdd943416d9d411b844eabf8d1fc2b MIT 1365",
+      "18 https://github.com/hardness1020/learn-agent-architecture.git 0bdbc6e2a24d35dd5aaaefa10ef2c5868c90d7dd MIT 327",
+      "19 https://github.com/img2threejs/img2threejs.git fe2b55080d5413cfd7adfa46168e8afca69e493a Apache-2.0 372",
+      "20 https://github.com/mims-harvard/ToolUniverse.git 2eb7385fa5242c789f5f3600f2a0866b64225cf8 Apache-2.0 6226"
+    ]
   }
 }

@@ -1,6 +1,6 @@
 //! Self-contained trees, read from a file's path below its repository root: their copies of an
-//! explanation are meant to stand alone. `TPX003` does not compare a migration, and does not report
-//! a cluster whose every member sits in an example directory, or in two or more bundles.
+//! explanation are meant to stand alone. `TPX003` does not compare a migration or an example, and
+//! does not report a cluster whose every member sits in two or more bundles.
 
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
@@ -29,10 +29,9 @@ const EXAMPLES: [&str; 14] = [
 /// Where one file sits.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Place {
-    /// Below a `migrations` or `alembic` directory.
-    pub(crate) migration: bool,
-    /// Below an example directory such as `examples`, `samples` or `cookbook`, in any case.
-    example: bool,
+    /// Below a `migrations` or `alembic` directory, or an example directory such as `examples`,
+    /// `samples` or `cookbook`, in any case.
+    pub(crate) kept_apart: bool,
     /// The outermost `skills/<name>` or `plugins/<name>` directory above the file.
     bundle: Option<PathBuf>,
 }
@@ -55,15 +54,14 @@ impl Place {
             .position(|pair| pair[0] == "skills" || pair[0] == "plugins")
             .map(|start| root.join(directories[..start + 2].iter().collect::<PathBuf>()));
         Self {
-            migration: directories
-                .iter()
-                .any(|name| *name == "migrations" || *name == "alembic"),
-            example: directories.iter().any(|name| {
-                name.to_str().is_some_and(|name| {
-                    EXAMPLES
-                        .iter()
-                        .any(|example| name.eq_ignore_ascii_case(example))
-                })
+            kept_apart: directories.iter().any(|name| {
+                *name == "migrations"
+                    || *name == "alembic"
+                    || name.to_str().is_some_and(|name| {
+                        EXAMPLES
+                            .iter()
+                            .any(|example| name.eq_ignore_ascii_case(example))
+                    })
             }),
             bundle,
         }
@@ -103,11 +101,11 @@ impl Places {
     }
 }
 
-/// Whether every member is an example, or every member sits in a bundle and not all in one.
+/// Whether every member sits in a bundle and not all in one.
 fn copies(places: &[&Place]) -> bool {
     let bundles: Option<HashSet<&Path>> =
         places.iter().map(|place| place.bundle.as_deref()).collect();
-    places.iter().all(|place| place.example) || bundles.is_some_and(|bundles| bundles.len() > 1)
+    bundles.is_some_and(|bundles| bundles.len() > 1)
 }
 
 #[cfg(test)]
@@ -120,10 +118,10 @@ mod tests {
 
     #[test]
     fn a_migration_is_any_file_below_a_migrations_or_alembic_directory() {
-        assert!(place("app/migrations/0001_initial.py").migration);
-        assert!(place("alembic/versions/4f2e_add_user.py").migration);
-        assert!(!place("app/migrations.py").migration);
-        assert!(!place("app/Migrations/0001_initial.py").migration);
+        assert!(place("app/migrations/0001_initial.py").kept_apart);
+        assert!(place("alembic/versions/4f2e_add_user.py").kept_apart);
+        assert!(!place("app/migrations.py").kept_apart);
+        assert!(!place("app/Migrations/0001_initial.py").kept_apart);
     }
 
     #[test]
@@ -136,10 +134,10 @@ mod tests {
             "notebooks/a.py",
             "quickstarts/first.py",
         ] {
-            assert!(place(relative).example, "{relative}");
+            assert!(place(relative).kept_apart, "{relative}");
         }
-        assert!(!place("src/examples.py").example);
-        assert!(!place("src/exampled/run.py").example);
+        assert!(!place("src/examples.py").kept_apart);
+        assert!(!place("src/exampled/run.py").kept_apart);
     }
 
     #[test]
@@ -161,20 +159,14 @@ mod tests {
     }
 
     #[test]
-    fn copies_in_examples_alone_or_across_bundles_are_not_reported() {
-        let (example, other_example) = (place("examples/a/run.py"), place("demo/b/run.py"));
+    fn copies_across_bundles_are_not_reported() {
         let plain = place("src/run.py");
         let (pdf, docx) = (place("skills/pdf/a.py"), place("skills/docx/a.py"));
         let pdf_again = place("skills/pdf/b.py");
-        let bundled_examples = place("skills/pdf/examples/a.py");
 
-        assert!(copies(&[&example, &other_example]));
         assert!(copies(&[&pdf, &docx]));
-        assert!(copies(&[&bundled_examples, &example]));
-        assert!(!copies(&[&example, &plain]));
         assert!(!copies(&[&pdf, &pdf_again]));
         assert!(!copies(&[&pdf, &docx, &plain]));
-        assert!(!copies(&[&pdf, &example]));
     }
 
     #[test]

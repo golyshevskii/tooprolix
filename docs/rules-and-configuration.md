@@ -37,8 +37,9 @@ A trailing comment (`x = 1  # why`) is its own one-line comment block: it never 
 `comment-max-volume = 0` reaches it like any other comment. Its opt-out marker goes on the line
 above the statement it trails. Another tool's directive in that position — `# pragma`, `# fmt:`,
 `# ty:`, `# pyright:`, `# mypy:`, `# nosec`, `# ruff:`, `# isort:`, `# pylint:` — is not prose and
-is not measured. On its own line the same text stays prose, so it cannot split a comment block and
-hide its volume.
+is not measured. On its own line it stays in its comment block, so it cannot split the block and
+hide its volume, but `TPX003` neither compares it nor counts it towards its two-line, eight-word
+floor.
 
 Normalisation replaces punctuation with spaces before counting. That includes punctuation inside
 source references: `path/to/file.py:42` counts as five normalised words (`path`, `to`, `file`, `py`,
@@ -48,8 +49,18 @@ source references: `path/to/file.py:42` counts as five normalised words (`path`,
 
 A block takes part in `TPX003` only if it spans at least **two physical lines and eight
 normalised words**. One-line blocks such as `"""Initialize the class."""` dominate exact duplicate
-pairs on the measured corpus (`corpus/REPORT.md`, *Minimum prose-block size*). The floor applies to
-`TPX003` only; short blocks still reach `TPX001` / `TPX002`.
+pairs on the measured corpus (`corpus/REPORT.md`, *Minimum prose-block size*). The eight words must
+also be left once the scaffolding below is discarded, so a parameter table cannot lift a bare
+summary over the floor; an operator such as `>` is compared but is not a word. The floor applies to `TPX003` only; short blocks still reach `TPX001` /
+`TPX002`.
+
+A docstring left with a single line joins only an identical one. That line is the summary, a template
+each callable fills in, so one changed word makes it another claim rather than a near copy.
+
+A block that names another module of the run is not compared: it already points at the owner of what
+it says. The name is a path ending in `.py` or a dotted module path of two parts or more
+(`core/limits.py`, `pkg.core.limits.LIMIT`); a single word, a module outside the run, the block's
+own module (also through its package) and a name inside a tool directive do not count.
 
 A file that `.gitattributes` marks `linguist-generated` or `linguist-vendored`, as GitHub reads those
 attributes, takes no part in `TPX003`: nobody can merge copies a generator writes. Its volume still
@@ -58,21 +69,24 @@ git's precedence: the deeper file wins, then the last line naming the attribute.
 `-attr` and `!attr` do not mark, nor does a line git refuses, such as one ending in `# comment`;
 macros, a symlinked `.gitattributes`, `.git/info/attributes` and the global file are not read.
 
+A copied file is one copy to merge, not one explanation per block: a cluster is not reported when its
+members sit in files of one name, one member in each, every two of which share at least 70% of the
+smaller file's distinct lines, as the run read them.
+
 Inside a git repository, `TPX003` also leaves alone the copies a self-contained tree keeps on
 purpose, read from the file's path below the repository root:
 
 - a file below a `migrations` or `alembic` directory takes no part, and its volume still counts: a
   migration is a frozen snapshot;
-- a cluster whose every member sits below an example directory is not reported: each example is
-  written to be read alone. The names, in any case: `examples`, `example`, `samples`, `sample`,
-  `cookbook`, `cookbooks`, `demo`, `demos`, `tutorial`, `tutorials`, `notebooks`, `recipes`,
-  `quickstart`, `quickstarts`;
+- so does a file below an example directory, which is written to be read alone. The names, in any
+  case: `examples`, `example`, `samples`, `sample`, `cookbook`, `cookbooks`, `demo`, `demos`,
+  `tutorial`, `tutorials`, `notebooks`, `recipes`, `quickstart`, `quickstarts`;
 - a cluster whose every member sits in a `skills/<name>` or `plugins/<name>` bundle, in at least two
   bundles, is not reported: each bundle ships alone. The outermost such directory names the bundle,
   so copies inside one bundle are still reported.
 
-A cluster with a member outside these trees is reported whole. Outside a repository nothing is a
-tree. `skip-self-contained-trees = false` turns all three off.
+A cluster with a member outside the bundles is reported whole. Outside a repository nothing is a
+tree. `skip-self-contained-trees = false` compares and reports all of these, copied files included.
 
 `TPX003` does not compare the whole block. It compares the **narrative** — the block with its
 API-reference scaffolding discarded first — because a finding says *"this explanation is written
@@ -115,15 +129,13 @@ each one keeps more text in the comparison. That bias is deliberate: an unrecogn
 only preserve a finding, never invent one, whereas the opposite bias would delete findings through a
 parser bug silently.
 
-A block whose narrative is shorter than **three words** — a docstring that is nothing but a parameter
+A block whose narrative is shorter than **eight words** — a docstring that is nothing but a parameter
 table, or one left with a bare `Send.` — takes no part in `TPX003` at all: once the table is
-discarded there is not enough explanation left to have been said twice. Three is the shingle width,
-so it is also the point below which the two comparison paths could not agree: a shorter text produces
-no shingle at all. Such a block still counts in full towards `TPX001` and `TPX002`, which measure
-volume rather than repetition.
+discarded there is not enough explanation left to have been said twice. Such a block still counts in
+full towards `TPX001` and `TPX002`, which measure volume rather than repetition.
 
 **What this floor does not do.** Two unrelated callables whose narratives are the *same* templated
-summary of three words or more are still reported as one finding. That is the templated-summary
+summary of eight words or more are still reported as one finding. That is the templated-summary
 class described in `corpus/annotations.md` §1.5, and §1.5 records the measurement showing it cannot
 be separated by raising the similarity threshold either — a genuine finding sits at the same score.
 Closing it needs a rule about templated summary lines, which is a judgement rather than a grammar.
@@ -208,8 +220,8 @@ everything under it. When several globs match one file, the **smallest** limit a
 order never decides and a broader glob cannot lift a ban. An opt-out marker silences a banned block
 like any other finding.
 
-`skip-self-contained-trees` defaults to `true`; `false` makes `TPX003` compare migrations, examples
-and bundles like any other code (see *What `TPX003` compares*).
+`skip-self-contained-trees` defaults to `true`; `false` makes `TPX003` treat migrations, examples,
+bundles and copied files like any other code (see *What `TPX003` compares*).
 
 `duplicate-min-similarity` is the Jaccard score at or above which `TPX003` joins two blocks:
 default `0.75`, from `0.5` to `1.0`; `weakest.similarity` in the JSON output shows where each

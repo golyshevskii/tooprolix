@@ -8,13 +8,15 @@
 //!   included.
 //! * **Comments** — own-line comments glue across blank lines and a lone `\` join; code, a
 //!   trailing or an excluded comment ends the run. A trailing comment is its own block unless it
-//!   is another tool's directive (`# fmt: skip`).
+//!   is another tool's directive (`# fmt: skip`); an own-line directive stays in its run, and
+//!   `TPX003` neither compares it nor counts it as a line.
 //! * **Excluded** — a line-1 shebang, an encoding cookie on lines 1–2, `# noqa…`, `# type: …`, and
 //!   the opt-out marker ([`crate::rules::is_marker`]).
 //! * **Normalisation** — [`normalize`], as `corpus/measure.py::normalise` measured it.
 //! * **Duplicate candidates** — [`MIN_BLOCK_LINES`] and [`MIN_BLOCK_WORDS`]; smaller blocks are
 //!   kept for volume.
 
+use std::borrow::Cow;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -128,11 +130,14 @@ pub struct ProseBlock {
     /// Differs from [`Self::normalized`] when the block has scaffolding (`Args:`, `:param:`,
     /// examples) or relational operators, which this form keeps: `reject when size > 0` here,
     /// `reject when size 0` there. Empty means nothing but scaffolding, a module header (a comment
-    /// that ends before the first statement after the module docstring), commented-out code, a
-    /// file `.gitattributes` marks generated or vendored, or a migration (both cleared by
-    /// [`crate::cli`]);
+    /// that ends before the first statement after the module docstring), commented-out code, or
+    /// text cleared by [`crate::cli`]: a file `.gitattributes` marks generated or vendored, a
+    /// migration, an example, or a note naming another module;
     /// [`crate::detect::duplicate::duplicates`] skips such a block, volume still counts it.
     pub narrative: String,
+    /// Whether this is a docstring whose narrative is one line: a summary filled in per callable,
+    /// where one changed word is another claim rather than a near copy. Set by [`compared_form`].
+    pub(crate) lone_summary: bool,
 }
 
 impl ProseBlock {
@@ -151,10 +156,44 @@ impl ProseBlock {
     }
 
     /// Whether the block is large enough for `TPX003` to compare: both halves, each needed on the
-    /// corpus.
+    /// corpus. Marker warnings keep this floor; `TPX003` itself reads `is_comparable`.
     #[must_use]
     pub fn is_large_enough(&self) -> bool {
         self.size_lines() >= MIN_BLOCK_LINES && self.size_words() >= MIN_BLOCK_WORDS
+    }
+
+    /// [`Self::is_large_enough`] for a comment run without its tool directives, from the first
+    /// line of prose to the last: a directive must not lift a one-line note over the floor.
+    pub(crate) fn is_comparable(&self) -> bool {
+        let prose = |line: &str| {
+            let line = line.trim_start();
+            line.starts_with('#') && !is_directive_line(line)
+        };
+        // Dropping directives only removes lines and words, so the old floor is the cheap gate.
+        if !self.is_large_enough() {
+            return false;
+        }
+        let has_directive = matches!(self.kind, ProseKind::Comment)
+            && self
+                .raw
+                .universal_newlines()
+                .any(|line| is_directive_line(line.as_str()));
+        if !has_directive {
+            return true;
+        }
+        let mut kept = self
+            .raw
+            .universal_newlines()
+            .enumerate()
+            .filter(|(_, line)| prose(line.as_str()))
+            .map(|(position, _)| position);
+        let first = kept.next();
+        let lines = first.map_or(0, |first| kept.last().unwrap_or(first) - first + 1);
+        lines >= MIN_BLOCK_LINES
+            && normalize(&without_directive_lines(&self.raw))
+                .split_whitespace()
+                .count()
+                >= MIN_BLOCK_WORDS
     }
 
     /// Where this block is: the single owner of the total order every ordered output sorts by.
@@ -333,6 +372,34 @@ const SPHINX_FIELDS_WITHOUT_ARGUMENT: [&str; 6] =
 /// ```
 #[must_use]
 pub fn narrative(text: &str) -> String {
+    normalize_comparable(&without_scaffolding(text))
+}
+
+/// The text of a block that `TPX003` reads: a docstring without its string prefix (`r`, `u`), a
+/// comment run without its tool directives.
+pub(crate) fn compared_text(kind: ProseKind, raw: &str) -> Cow<'_, str> {
+    match kind {
+        // The literal starts with its prefix, so trimming letters stops at the opening quote.
+        ProseKind::Docstring => Cow::Borrowed(raw.trim_start_matches(['r', 'R', 'u', 'U'])),
+        ProseKind::Comment => without_directive_lines(raw),
+    }
+}
+
+/// A block's [`narrative`] of its [`compared_text`] and whether it is a
+/// [`ProseBlock::lone_summary`], from one pass over the scaffolding.
+pub(crate) fn compared_form(kind: ProseKind, raw: &str) -> (String, bool) {
+    let kept = without_scaffolding(&compared_text(kind, raw));
+    let lone = matches!(kind, ProseKind::Docstring)
+        && kept
+            .lines()
+            .filter(|line| line.contains(char::is_alphanumeric))
+            .nth(1)
+            .is_none();
+    (normalize_comparable(&kept), lone)
+}
+
+/// The lines [`narrative`] keeps, as written.
+pub(crate) fn without_scaffolding(text: &str) -> String {
     let lines: Vec<&str> = text
         .universal_newlines()
         .map(|line| line.as_str())
@@ -363,7 +430,7 @@ pub fn narrative(text: &str) -> String {
         kept.push('\n');
         position += 1;
     }
-    normalize_comparable(&kept)
+    kept
 }
 
 /// The doctest starting at `start`, as `(end of the input run, end of its output)`.
@@ -627,7 +694,9 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
         comment_blocks(path, source, parsed.tokens(), &index)
             .into_iter()
             .map(|mut block| {
-                if block.line_end < first_statement || is_commented_out_code(&block.raw) {
+                if block.line_end < first_statement
+                    || is_commented_out_code(&without_directive_lines(&block.raw))
+                {
                     block.narrative.clear();
                 }
                 block
@@ -701,7 +770,7 @@ fn comment_blocks(
         }
         // A trailing comment is its own block; the code before it already ends any run.
         if has_leading_content(range.start(), source) {
-            if !is_trailing_tool_directive(&source[range]) {
+            if !is_tool_directive(&source[range]) {
                 blocks.push(comment_run(path, source, index, range, range));
             }
             continue;
@@ -755,26 +824,54 @@ fn is_blank_gap(gap: &str) -> bool {
             .is_empty()
 }
 
-/// Whether a trailing comment is another tool's directive: coverage, formatter, type checker,
-/// linter or security scanner.
+/// Whether a comment is another tool's directive: coverage, formatter, type checker, linter or
+/// security scanner.
 ///
-/// Trailing only: dropping an own-line `# fmt: off` would split a run and hide its volume.
+/// A trailing one is no block. An own-line one stays in its run, since dropping `# fmt: off` would
+/// split the run and hide its volume; `TPX003` skips it ([`is_directive_line`]).
 /// A prefix without its own `:` must be a whole word: `# pragmatic choice` is prose.
-fn is_trailing_tool_directive(text: &str) -> bool {
+fn is_tool_directive(text: &str) -> bool {
     const WORDS: [&str; 2] = ["pragma", "nosec"];
     const KEYS: [&str; 7] = [
         "fmt:", "ty:", "pyright:", "mypy:", "ruff:", "isort:", "pylint:",
     ];
-    let lowered = text
-        .trim_start_matches('#')
-        .trim_start()
-        .to_ascii_lowercase();
-    KEYS.iter().any(|key| lowered.starts_with(key))
+    let body = text.trim_start_matches('#').trim_start();
+    let starts_with = |prefix: &str| {
+        body.get(..prefix.len())
+            .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+    };
+    KEYS.iter().any(|key| starts_with(key))
         || WORDS.iter().any(|word| {
-            lowered
-                .strip_prefix(word)
-                .is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphanumeric()))
+            starts_with(word)
+                && !body[word.len()..].starts_with(|c: char| c.is_ascii_alphanumeric())
         })
+}
+
+/// Whether one line of a comment run is a tool directive alone, `# pylint: disable=…`: `TPX003`
+/// neither compares it nor counts it toward the floor ([`ProseBlock::is_comparable`]); volume
+/// still counts it.
+fn is_directive_line(line: &str) -> bool {
+    let line = line.trim_start();
+    line.starts_with('#') && is_tool_directive(line)
+}
+
+/// `text` without its [`is_directive_line`] lines.
+fn without_directive_lines(text: &str) -> Cow<'_, str> {
+    if !text
+        .universal_newlines()
+        .any(|line| is_directive_line(line.as_str()))
+    {
+        return Cow::Borrowed(text);
+    }
+    let mut kept = String::with_capacity(text.len());
+    for line in text
+        .universal_newlines()
+        .filter(|line| !is_directive_line(line.as_str()))
+    {
+        kept.push_str(line.as_str());
+        kept.push('\n');
+    }
+    Cow::Owned(kept)
 }
 
 /// Whether a comment is a machine directive rather than prose.
@@ -827,13 +924,15 @@ fn block(
     range: TextRange,
 ) -> ProseBlock {
     let raw = source[range].to_owned();
+    let (narrative, lone_summary) = compared_form(kind, &raw);
     ProseBlock {
         kind,
         path: path.to_path_buf(),
         line_start: index.line_index(range.start()).get(),
         line_end: index.line_index(range.end()).get(),
         normalized: normalize(&raw),
-        narrative: narrative(&raw),
+        narrative,
+        lone_summary,
         raw,
     }
 }
@@ -1225,6 +1324,7 @@ mod tests {
             raw: String::new(),
             normalized: String::new(),
             narrative: String::new(),
+            lone_summary: false,
         };
 
         assert_eq!(block.size_lines(), 1);
@@ -1366,6 +1466,41 @@ mod tests {
 
             assert!(blocks("a.py", &source).is_empty(), "{directive}");
         }
+    }
+
+    /// Volume still counts the directive: `new_tool_directive_prefixes_do_not_hide_comment_volume`.
+    #[test]
+    fn an_own_line_tool_directive_is_not_compared() {
+        let note = "import pytest\n\
+                    # The imports stay below importorskip so old environments skip cleanly,\n\
+                    # and the tests reach the protected helpers by design.\n";
+
+        let with = blocks(
+            "a.py",
+            &format!("{note}# pylint: disable=wrong-import-position\nimport os\n"),
+        );
+        let without = blocks("b.py", &format!("{note}import os\n"));
+
+        assert_eq!(with[0].narrative, without[0].narrative);
+        assert!(
+            with[0].is_comparable(),
+            "the two lines of prose still count"
+        );
+    }
+
+    /// A docstring line is text, whatever it starts with: only a comment can be a directive.
+    #[test]
+    fn a_docstring_keeps_its_directive_shaped_lines() {
+        let source = "def f():\n    \"\"\"Explain how this module silences one lint rule.\n\n    \
+                      # pylint: disable=invalid-name\n    \"\"\"\n";
+
+        let extracted = blocks("a.py", source);
+
+        assert!(
+            extracted[0].narrative.contains("pylint"),
+            "{}",
+            extracted[0].narrative
+        );
     }
 
     #[test]

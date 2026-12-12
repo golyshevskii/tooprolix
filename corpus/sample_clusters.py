@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -188,10 +189,17 @@ def tpx003_clusters(repo: str, report: Mapping[str, Any], population: Population
 
 
 def round_robin(
-    pools: Mapping[str, Sequence[Cluster]], per_repo: int, minimum: int = MINIMUM_SAMPLE, limit: int | None = None
+    pools: Mapping[str, Sequence[Cluster]],
+    per_repo: int,
+    minimum: int = MINIMUM_SAMPLE,
+    limit: int | None = None,
+    seed: int | None = None,
 ) -> list[Cluster]:
     """
     Return the first `per_repo` clusters of each repository, repositories interleaved by name.
+
+    With a `seed`, each pool is first shuffled by `random.Random(f"{seed}/{repo}")`, so a repository
+    is not represented by the directory that sorts first, and its draw ignores which others exist.
 
     Interleaving means a reviewer who stops early has still seen every repository. `limit` truncates
     the interleaved sequence, never the individual pools: cutting pools first is the
@@ -202,9 +210,14 @@ def round_robin(
     """
     ordered = sorted(pools)
     sampled: list[Cluster] = []
+    shuffled = {repo: list(pools[repo]) for repo in ordered}
+    if seed is not None:
+        for repo, pool in shuffled.items():
+            # `tpx003_clusters` orders each pool by address, so the shuffle sees the same list every time.
+            random.Random(f"{seed}/{repo}").shuffle(pool)
     for index in range(per_repo):
         for repo in ordered:
-            pool = pools[repo]
+            pool = shuffled[repo]
             if index < len(pool):
                 sampled.append(pool[index])
     if limit is not None:
@@ -245,6 +258,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--per-repo", type=int, default=4, help="clusters drawn per repository")
     parser.add_argument("--population", choices=POPULATIONS, default="near", help="which TPX003 clusters are eligible")
     parser.add_argument("--limit", type=int, default=None, help="truncate the interleaved sequence to this many")
+    parser.add_argument("--seed", type=int, default=None, help="shuffle each pool first, as a registered round")
     parser.add_argument(
         "--runs", type=Path, default=Path(__file__).resolve().parent / "runs", help="directory of run_all.sh output"
     )
@@ -267,7 +281,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     minimum = args.limit if args.limit is not None else MINIMUM_SAMPLE
     try:
-        sampled = round_robin(pools, args.per_repo, minimum=minimum, limit=args.limit)
+        sampled = round_robin(pools, args.per_repo, minimum=minimum, limit=args.limit, seed=args.seed)
     except SampleTooSmall as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

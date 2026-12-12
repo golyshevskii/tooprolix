@@ -53,17 +53,17 @@ done
 # `TPX001`/`TPX002` must not move when only `TPX003` changes.
 # name | walk root | checkout | exit | .py walked | skipped | TPX001 | TPX002 | TPX003 | near | exact
 readonly EXPECTED=(
-	"OpenHands|OpenHands|OpenHands|1|914|0|15|12|54|19|35"
-	"crewAI-full|crewAI|crewAI|1|1269|5|0|21|128|74|54"
-	"crewAI|crewAI/lib/crewai|crewAI|1|754|0|0|16|94|51|43"
-	"langgraph|langgraph|langgraph|1|445|0|6|74|261|47|214"
-	"openai-agents-python|openai-agents-python|openai-agents-python|1|834|0|3|14|54|12|42"
-	"AutoGPT|AutoGPT|AutoGPT|1|4509|0|165|284|205|52|153"
-	"llama_index|llama_index|llama_index|1|3758|0|16|88|502|156|346"
-	"pydantic|pydantic|pydantic|1|404|0|10|46|124|29|95"
-	"requests|requests|requests|1|37|0|4|3|6|3|3"
-	"django|django|django|1|2941|1|28|16|431|126|305"
-	"scikit-learn|scikit-learn|scikit-learn|1|1038|0|297|678|439|105|334"
+	"OpenHands|OpenHands|OpenHands|1|914|0|15|12|46|15|31"
+	"crewAI-full|crewAI|crewAI|1|1269|5|0|21|63|29|34"
+	"crewAI|crewAI/lib/crewai|crewAI|1|754|0|0|16|50|22|28"
+	"langgraph|langgraph|langgraph|1|445|0|6|74|206|35|171"
+	"openai-agents-python|openai-agents-python|openai-agents-python|1|834|0|3|14|48|12|36"
+	"AutoGPT|AutoGPT|AutoGPT|1|4509|0|165|284|181|47|134"
+	"llama_index|llama_index|llama_index|1|3758|0|16|88|319|79|240"
+	"pydantic|pydantic|pydantic|1|404|0|10|46|104|24|80"
+	"requests|requests|requests|1|37|0|4|3|5|3|2"
+	"django|django|django|1|2941|1|28|16|401|101|300"
+	"scikit-learn|scikit-learn|scikit-learn|1|1038|0|297|678|387|93|294"
 )
 
 # `run|path` of every file a run must skip as unparseable: `crewAI`'s five Jinja templates named

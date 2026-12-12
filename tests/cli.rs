@@ -563,6 +563,12 @@ fn unknown_marker_relevance_preserves_the_old_floor_and_gates_new_one_line_block
         "eligible.py",
         "# !TPX999\n# one two three four five\n# six seven eight nine ten\n",
     );
+    // The old floor still counts a tool directive as a line, though TPX003 does not.
+    old_floor.write(
+        "directive.py",
+        "x = 1\n# !TPX998\n# one two three four five six seven eight\n\
+         # pylint: disable-next=invalid-name\ny = 2\n",
+    );
 
     let clean_output = clean.check(&[]);
     let relevant_output = relevant.check(&[]);
@@ -596,6 +602,10 @@ fn unknown_marker_relevance_preserves_the_old_floor_and_gates_new_one_line_block
     assert!(
         stderr_of(&old_floor_output).contains("`TPX999` in an opt-out marker is not a rule code"),
         "ignoring TPX003 silenced the established warning population: {old_floor_output:?}"
+    );
+    assert!(
+        stderr_of(&old_floor_output).contains("`TPX998` in an opt-out marker is not a rule code"),
+        "a tool directive moved the old floor: {old_floor_output:?}"
     );
 }
 
@@ -2460,11 +2470,11 @@ fn copies_kept_on_purpose_by_self_contained_trees_are_not_reported() {
     );
     scratch.write("pkg/app/migrations/0002_index.py", &migration);
     scratch.write("pkg/examples/chat/run.py", &example);
-    scratch.write("pkg/demo/chat/run.py", &example);
+    scratch.write("pkg/demo/chat/start.py", &example);
     scratch.write("pkg/examples/rag/run.py", &shared);
     scratch.write("pkg/core.py", &shared);
     scratch.write("pkg/skills/pdf/fill.py", &bundle);
-    scratch.write("pkg/skills/docx/fill.py", &bundle);
+    scratch.write("pkg/skills/docx/pack.py", &bundle);
     scratch.write("pkg/plugins/office/a.py", &plugin);
     scratch.write("pkg/plugins/office/b.py", &plugin);
     let tpx003 = |output: &Output| -> Vec<String> {
@@ -2491,17 +2501,13 @@ fn copies_kept_on_purpose_by_self_contained_trees_are_not_reported() {
     );
     assert_eq!(tpx003(&compared).len(), 5, "{compared:?}");
     let reported = tpx003(&skipped);
-    assert_eq!(reported.len(), 2, "{reported:#?}");
-    assert!(
-        reported
-            .iter()
-            .any(|line| line.contains("examples/rag/run.py") && line.contains("core.py")),
-        "an example copied outside the examples is reported: {reported:#?}"
+    assert_eq!(
+        reported.len(),
+        1,
+        "an example keeps its copy of the code it shows: {reported:#?}"
     );
     assert!(
-        reported
-            .iter()
-            .any(|line| line.contains("plugins/office/a.py") && line.contains("office/b.py")),
+        reported[0].contains("plugins/office/a.py") && reported[0].contains("office/b.py"),
         "copies inside one bundle are reported: {reported:#?}"
     );
     assert!(
@@ -2510,6 +2516,245 @@ fn copies_kept_on_purpose_by_self_contained_trees_are_not_reported() {
             .any(|line| line.contains("0001_initial.py") && line.contains("TPX001")),
         "a migration's volume must still count: {}",
         stdout_of(&skipped)
+    );
+}
+
+/// The `TPX003` lines of `output`.
+fn duplicates_in(output: &Output) -> Vec<&str> {
+    stdout_of(output)
+        .lines()
+        .filter(|line| line.contains("TPX003 same explanation"))
+        .collect()
+}
+
+/// A copied file is one copy to merge, not one explanation per block; its notes are no finding.
+#[test]
+fn the_notes_of_a_copied_file_are_not_reported() {
+    let note = |sentence: &str| format!("# {sentence}\n# {sentence}\n");
+    let code = |name: &str| -> String {
+        (0..10).fold("import os\n".to_owned(), |code, line| {
+            code + &format!("{name}_{line} = os.getenv(\"{name}_{line}\")\n")
+        })
+    };
+    let copied = code("parse") + &note("The parser keeps comments because the caller prints them.");
+    let renamed = code("load") + &note("The loader caches handles because opening one is slow.");
+    let shared = note("Rows arrive out of order, so the writer sorts every batch first.");
+    let twice = note("The lock is taken twice because the first holder may die early.");
+    let spread = note("Retries stop at three because the upstream bans noisy clients.");
+    let gate = note("The gate opens late because the token is signed on first use.");
+    let scratch = Scratch::new("copied-file");
+    for tree in ["src", "frozen"] {
+        scratch.write(&format!("{tree}/parse.py"), &copied);
+        scratch.write(&format!("{tree}/write.py"), &(code(tree) + &shared));
+        scratch.write(
+            &format!("{tree}/lock.py"),
+            &format!("{}{twice}a = 1\n{twice}", code("lock")),
+        );
+        scratch.write(&format!("{tree}/retry.py"), &(code("retry") + &spread));
+        scratch.write(&format!("{tree}/gate.py"), &(code("gate") + &gate));
+    }
+    scratch.write("other/gate.py", &(code("door") + &gate));
+    scratch.write("src/load.py", &renamed);
+    scratch.write("frozen/load_v1.py", &renamed);
+    scratch.write("src/client.py", &(code("client") + &spread));
+
+    let skipped = scratch.check(&[]);
+    scratch.write(
+        "pyproject.toml",
+        "[tool.tooprolix]\nskip-self-contained-trees = false\n",
+    );
+    let compared = scratch.check(&[]);
+
+    assert_eq!(duplicates_in(&compared).len(), 6, "{compared:?}");
+    let reported = duplicates_in(&skipped);
+    assert!(
+        !reported.iter().any(|line| line.contains("parse.py")),
+        "a file and its copy repeat every note: {reported:#?}"
+    );
+    for (kept, why) in [
+        ("write.py", "two files of one name are not copies"),
+        ("load.py", "a renamed copy is a fork"),
+        ("lock.py", "one file repeats the note by itself"),
+        ("client.py", "a third file repeats the note"),
+        ("gate.py", "a third file of the same name is no copy"),
+    ] {
+        assert!(
+            reported.iter().any(|line| line.contains(kept)),
+            "{why}: {reported:#?}"
+        );
+    }
+}
+
+/// Ten distinct non-blank lines: the `shared` statements, a two-line note every file repeats, then
+/// statements of this file alone.
+fn ten_lines(shared: &[&str], own: &str) -> String {
+    let mut lines: Vec<String> = shared.iter().map(|line| (*line).to_owned()).collect();
+    lines.push("# The parser keeps comments because the caller prints them.".to_owned());
+    lines.push("# It was decided once, in review.".to_owned());
+    lines.extend((lines.len()..10).map(|line| format!("{own}_{line} = {line}")));
+    lines.join("\n") + "\n"
+}
+
+/// A copy holds seven tenths of the smaller file's lines; at six tenths it is a fork.
+#[test]
+fn a_copy_holds_seven_tenths_of_the_smaller_files_lines() {
+    let shared = ["s_0 = 0", "s_1 = 1", "s_2 = 2", "s_3 = 3", "s_4 = 4"];
+    // With the two note lines: six and seven of ten.
+    for (statements, reported) in [(4, true), (5, false)] {
+        let scratch = Scratch::new(&format!("copy-share-{statements}"));
+        for tree in ["a", "b"] {
+            scratch.write(
+                &format!("{tree}/cfg.py"),
+                &ten_lines(&shared[..statements], tree),
+            );
+        }
+
+        let output = scratch.check(&[]);
+
+        assert_eq!(
+            !duplicates_in(&output).is_empty(),
+            reported,
+            "{statements} shared statements: {output:?}"
+        );
+    }
+}
+
+/// Copying is not transitive: three files of one name are copies only if every two of them are,
+/// however their paths are spelled.
+#[test]
+fn three_files_of_one_name_are_copies_only_if_every_two_are() {
+    let scratch = Scratch::new("copy-pairs");
+    let (common, left, right) = (
+        ["x_0 = 0", "x_1 = 1"],
+        ["p_0 = 0", "p_1 = 1", "p_2 = 2"],
+        ["q_0 = 0", "q_1 = 1", "q_2 = 2"],
+    );
+    // `a` shares seven lines with `b` and with `c`; `b` and `c` share four.
+    scratch.write(
+        "a/cfg.py",
+        &ten_lines(&[&common[..], &left, &right].concat(), "a"),
+    );
+    scratch.write("b/cfg.py", &ten_lines(&[&common[..], &left].concat(), "b"));
+    scratch.write("c/cfg.py", &ten_lines(&[&common[..], &right].concat(), "c"));
+
+    for paths in [
+        ["a/cfg.py", "b/cfg.py", "c/cfg.py"],
+        ["a/cfg.py", "./b/cfg.py", "c/cfg.py"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+            .arg("check")
+            .args(paths)
+            .current_dir(&scratch.root)
+            .output()
+            .expect("the binary cargo just built is executable");
+
+        assert!(!duplicates_in(&output).is_empty(), "{paths:?}: {output:?}");
+    }
+}
+
+/// Lines ended by a carriage return alone are still lines to the copy check.
+#[test]
+fn a_copy_with_carriage_return_line_endings_is_a_copy() {
+    let scratch = Scratch::new("copy-cr");
+    let shared = [
+        "s_0 = 0", "s_1 = 1", "s_2 = 2", "s_3 = 3", "s_4 = 4", "s_5 = 5",
+    ];
+    for tree in ["a", "b"] {
+        scratch.write(
+            &format!("{tree}/cfg.py"),
+            &ten_lines(&shared, tree).replace('\n', "\r"),
+        );
+    }
+
+    let output = scratch.check(&[]);
+
+    assert!(duplicates_in(&output).is_empty(), "{output:?}");
+}
+
+/// A note that names the module it defers to is already deduplicated.
+#[test]
+fn a_note_naming_another_module_of_the_run_is_not_compared() {
+    let scratch = Scratch::new("cited-owner");
+    scratch.write("src/pkg/core/limits.py", "LIMIT = 3\n");
+    scratch.write("src/pkg/core/__init__.py", "");
+    for (name, note, cited) in [
+        (
+            "path",
+            "The limit is the one core/limits.py enforces for every caller.",
+            true,
+        ),
+        (
+            "module",
+            "Owned by pkg.core.limits and kept here for callers importing this.",
+            true,
+        ),
+        (
+            "symbol",
+            "Kept in step with :data:`~pkg.core.limits.LIMIT` for old callers.",
+            true,
+        ),
+        (
+            "package",
+            "Re-exported from ``pkg.core`` because callers import this old name.",
+            true,
+        ),
+        (
+            "initializer",
+            "Listed in pkg/core/__init__.py once and repeated for old callers.",
+            true,
+        ),
+        (
+            "word",
+            "The limits are kept low. Core services throttle every noisy caller.",
+            false,
+        ),
+        (
+            "attribute",
+            "Set limits.LIMIT before the loop or the first caller is throttled.",
+            false,
+        ),
+        (
+            "library",
+            "Same contract as numpy.linalg.norm, so callers may swap the two.",
+            false,
+        ),
+        (
+            "itself",
+            "Run python tools/itself.py from the root before every release here.",
+            false,
+        ),
+    ] {
+        for tree in ["a", "b"] {
+            scratch.write(
+                &format!("{tree}/{name}.py"),
+                &format!("{tree}_{name} = 1\n# {note}\n# It was decided once, in review.\n"),
+            );
+        }
+        scratch.write("tools/itself.py", "");
+
+        let output = scratch.check(&[]);
+
+        assert_eq!(
+            duplicates_in(&output)
+                .iter()
+                .any(|line| line.contains(&format!("/{name}.py"))),
+            !cited,
+            "{name}: {output:?}"
+        );
+    }
+
+    // A parameter table is not the explanation, so what it names is not the owner.
+    let table = "def f(cap):\n    \"\"\"The cap is checked twice in every call.\n\n    \
+                 Callers race to raise it and the loser must see the new one.\n\n    \
+                 Args:\n        cap: one of pkg.core.limits.\n    \"\"\"\n";
+    scratch.write("a/table.py", table);
+    scratch.write("b/schema.py", table);
+    let output = scratch.check(&[]);
+    assert!(
+        duplicates_in(&output)
+            .iter()
+            .any(|line| line.contains("a/table.py")),
+        "{output:?}"
     );
 }
 

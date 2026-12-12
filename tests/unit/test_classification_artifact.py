@@ -341,6 +341,32 @@ class TestTheArtifactCannotDefineWhatItIsGradedAgainst:
         assert holdout.threshold == 0.40
 
 
+class TestRoundSixDrawsInSeededOrder:
+    """`PREREGISTRATION.md` §12: each repository's pool is shuffled by the pre-registered seed."""
+
+    def test_round_6_is_frozen_with_its_seed_before_any_run_exists(self) -> None:
+        holdout6 = profile("holdout6")
+
+        assert (holdout6.is_gate, holdout6.threshold, holdout6.criterion) == (True, 0.40, "wilson_upper")
+        assert [(draw.population, draw.limit, draw.seed) for draw in holdout6.draws] == [
+            ("exact", 90, 20261212),
+            ("near", 30, 20261212),
+        ]
+
+    def test_the_seed_reaches_the_draw(self, tmp_path: Path, holdout_runs: Path) -> None:
+        seeded = _probe(
+            tmp_path,
+            draws=[
+                {**draw, "seed": 1} for draw in json.loads(PREREGISTRATION.read_text())["profiles"]["holdout"]["draws"]
+            ],
+        )
+
+        assert (
+            classification._expected(seeded, holdout_runs).keys()
+            != classification._expected(holdout_profile(), holdout_runs).keys()
+        )
+
+
 class TestTheRunItselfIsGradedBeforeItsFindingsAreRead:
     """A hash proves a file did not change, not that the run walked the whole tree."""
 
@@ -443,7 +469,7 @@ class TestTheGateCanActuallyFail:
         return classification.load_preregistration(path).profile("probe")
 
     def test_a_threshold_below_the_measured_share_is_red(self, tmp_path: Path) -> None:
-        passed, explanation = classification.gate(classification.load(ARTIFACT), self._probe(tmp_path, 0.20))
+        passed, explanation = classification.gate(classification.load(ARTIFACT), self._probe(tmp_path, 0.10))
 
         assert not passed
         assert "RED" in explanation
@@ -474,12 +500,12 @@ class TestTheIntervalGateJudgesTheUpperBound:
         return classification.load_preregistration(path).profile("probe")
 
     def test_the_upper_bound_is_red_where_the_point_estimate_passes(self, tmp_path: Path) -> None:
-        """The dry run is 7/30 = 0.233 with a Wilson upper bound of 0.409."""
+        """The dry run is 4/30 = 0.133 with a Wilson upper bound of 0.297."""
         artifact = classification.load(ARTIFACT)
 
-        point, _ = classification.gate(artifact, self._probe(tmp_path, threshold=0.30))
+        point, _ = classification.gate(artifact, self._probe(tmp_path, threshold=0.20))
         upper, explanation = classification.gate(
-            artifact, self._probe(tmp_path, threshold=0.30, criterion="wilson_upper")
+            artifact, self._probe(tmp_path, threshold=0.20, criterion="wilson_upper")
         )
 
         assert point

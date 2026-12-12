@@ -9,14 +9,13 @@
 //! rarest shingles (`for_each_candidate_pair`) and scored with `jaccard`.
 //!
 //! Text is compared through [`crate::extract::ProseBlock::narrative`] only, which drops API
-//! reference scaffolding. [`duplicates`] applies [`crate::extract::ProseBlock::is_large_enough`]
-//! to the whole block first, so a block can pass that floor and still have no narrative.
+//! reference scaffolding, so the word floor is applied to it as well as to the whole block.
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::fmt;
 
-use crate::extract::{Coordinates, ProseBlock, write_address};
+use crate::extract::{Coordinates, MIN_BLOCK_WORDS, ProseBlock, write_address};
 
 /// Width of a word shingle, in words.
 ///
@@ -367,8 +366,8 @@ impl Components {
 
 /// Every group of blocks that says the same thing, sorted.
 ///
-/// Blocks failing [`crate::extract::ProseBlock::is_large_enough`] are dropped first. Two blocks
-/// join when their narratives are identical or their Jaccard similarity is at least
+/// Blocks too small to compare are dropped first. Two blocks join when their narratives are
+/// identical or, unless one is a lone summary line, their Jaccard similarity is at least
 /// `min_similarity`; the CLI passes `duplicate-min-similarity`, [`SIMILARITY_THRESHOLD`] by default.
 /// Any value is accepted here: above 1.0 or NaN only exact copies join, and below 0.5 the run is
 /// slower than measured.
@@ -397,17 +396,21 @@ impl Components {
 /// ```
 #[must_use]
 pub fn duplicates(blocks: &[ProseBlock], min_similarity: f64) -> Report<'_> {
-    let mut blocks: Vec<&ProseBlock> = blocks
-        .iter()
-        .filter(|block| block.is_large_enough())
-        .collect();
+    let mut blocks: Vec<&ProseBlock> = blocks.iter().filter(|block| is_compared(block)).collect();
     // Joined pairs are skipped below, so scoring order picks the edges scored: fix it here.
     blocks.sort_by(|left, right| {
         end_of(left)
             .cmp(&end_of(right))
             .then_with(|| left.raw.cmp(&right.raw))
     });
-    let sets = shingle_sets(blocks.iter().map(|block| block.narrative.as_str()));
+    // A set without shingles joins nothing, which leaves a lone summary its exact twins.
+    let sets = shingle_sets(blocks.iter().map(|block| {
+        if block.lone_summary {
+            ""
+        } else {
+            block.narrative.as_str()
+        }
+    }));
 
     let mut components = Components::new(blocks.len());
     let group_of = exact_groups(&blocks, &mut components);
@@ -433,16 +436,20 @@ pub fn duplicates(blocks: &[ProseBlock], min_similarity: f64) -> Report<'_> {
     }
 }
 
-/// Whether `TPX003` compares this block: its narrative must hold at least one shingle.
+/// Whether `TPX003` compares this block: the block passes the size floor, and so do the words left
+/// without its scaffolding. A parameter table must not lift `"""Send.` over the floor, and an
+/// operator the narrative keeps is not a word.
 ///
-/// Gates the exact path only (its one caller is `exact_groups`); the near path gets the same floor
-/// because shorter narratives have no shingle. Raising the floor means changing both. Without it,
-/// two unrelated callables summarised `"""Send.` above different `Args:` tables scored 1.000.
-///
-/// Known residual: identical templated summaries of [`SHINGLE_K`]+ words still match at 1.000
-/// (`corpus/annotations.md` §1.5); no threshold can fix that.
+/// Known residual: identical templated summaries of [`MIN_BLOCK_WORDS`]+ words still match at
+/// 1.000 (`corpus/annotations.md` §1.5); no threshold can fix that.
 fn is_compared(block: &ProseBlock) -> bool {
-    block.narrative.split_whitespace().count() >= SHINGLE_K
+    block.is_comparable()
+        && block
+            .narrative
+            .split_whitespace()
+            .filter(|word| word.contains(char::is_alphanumeric))
+            .count()
+            >= MIN_BLOCK_WORDS
 }
 
 /// Connects every group of identical narratives and returns each block's group (its smallest
@@ -456,13 +463,10 @@ fn exact_groups(blocks: &[&ProseBlock], components: &mut Components) -> Vec<Opti
     // At most one entry per block.
     let mut by_text: HashMap<&str, Vec<usize>> = HashMap::with_capacity(blocks.len());
     for (position, block) in blocks.iter().enumerate() {
-        // Skip parameter-table residues; see `is_compared`.
-        if is_compared(block) {
-            by_text
-                .entry(block.narrative.as_str())
-                .or_default()
-                .push(position);
-        }
+        by_text
+            .entry(block.narrative.as_str())
+            .or_default()
+            .push(position);
     }
 
     let mut group_of: Vec<Option<usize>> = vec![None; blocks.len()];
@@ -587,7 +591,7 @@ mod tests {
         Components, Report, SIMILARITY_THRESHOLD, Shingle, duplicates, exact_groups,
         for_each_candidate_pair, jaccard, shingle_sets,
     };
-    use crate::extract::{ProseBlock, ProseKind, extract, narrative, normalize};
+    use crate::extract::{ProseBlock, ProseKind, compared_form, extract, narrative, normalize};
 
     /// A block built directly, for coordinates the parser cannot produce.
     fn block(
@@ -604,6 +608,7 @@ mod tests {
             line_end,
             normalized: normalize(text),
             narrative: narrative(text),
+            lone_summary: compared_form(kind, text).1,
             raw: text.to_owned(),
         }
     }
@@ -770,6 +775,52 @@ preserve_existing_api_key: bool = False
         blocks
     }
 
+    #[test]
+    fn a_tool_directive_does_not_lift_a_one_line_note_over_the_line_floor() {
+        let source = "import os\n\
+                      # Retain the established Agent API spelling for every external caller.\n\
+                      # pylint: disable-next=invalid-name\n\
+                      def listApps(self):\n    return 1\n";
+        let blocks = corpus(&[("left.py", source), ("right.py", source)]);
+
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+        assert!(report.clusters.is_empty(), "got {}", render(&report));
+    }
+
+    /// Each pair differs only in its tool directive, which `TPX003` does not read; without the
+    /// directive no pair clears the floor or reads as prose.
+    #[test]
+    fn a_tool_directive_leaves_nothing_behind_for_the_floor_or_the_code_check() {
+        for (case, prose) in [
+            (
+                "a blank line before the directive",
+                "# Retain the established Agent API spelling for every external caller.\n\n",
+            ),
+            (
+                "operators under the word floor",
+                "# reject size > 0\n# or count < 0\n",
+            ),
+            (
+                "commented-out code",
+                "# timeout = settings.get(\"timeout\", 30)\n# retries = settings.get(\"retries\", 3)\n",
+            ),
+        ] {
+            let left = format!("import os\n{prose}# pylint: disable-next=unused-import\nx = 1\n");
+            let right =
+                format!("import os\n{prose}# pylint: disable-next=wrong-import-order\nx = 1\n");
+            let blocks = corpus(&[("left.py", &left), ("right.py", &right)]);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert!(
+                report.clusters.is_empty(),
+                "{case}: got {}",
+                render(&report)
+            );
+        }
+    }
+
     /// One cluster per line, in output order.
     fn render(report: &Report<'_>) -> String {
         let mut rendered = String::new();
@@ -825,6 +876,7 @@ preserve_existing_api_key: bool = False
                 line_end: position * 3 + 2,
                 normalized: normalize(&text),
                 narrative: narrative(&text),
+                lone_summary: false,
                 raw: text,
             })
             .collect()
@@ -1025,6 +1077,92 @@ preserve_existing_api_key: bool = False
             "one shared word is not one shared explanation; got {:?}",
             report.clusters
         );
+    }
+
+    /// The floor counts the words compared: the table lifted a seven-word summary over it.
+    #[test]
+    fn a_summary_under_the_word_floor_is_not_compared_whatever_its_table_holds() {
+        let source = |summary: &str, table: &str| {
+            format!(
+                "def load(name):\n    \"\"\"{summary}\n\n    Args:\n        {table}\n    \"\"\"\n"
+            )
+        };
+        let table = "name: the profile to load, or None for the default one.";
+        let seven = source("Read the current version from the file.", table);
+        let eight = source("Read the current release version from the file.", table);
+
+        for (text, clusters) in [(&seven, 0), (&eight, 1)] {
+            let blocks = corpus(&[("left.py", text), ("right.py", text)]);
+            assert_eq!(blocks.len(), 2, "got {blocks:?}");
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), clusters, "{text}");
+        }
+    }
+
+    /// A lone summary line is a template filled in per callable, so one changed word is a
+    /// different claim; a byte-identical one still has an owner to cite.
+    #[test]
+    fn a_lone_summary_line_joins_only_an_exact_twin() {
+        let source = |verb: &str, rest: &str| {
+            format!(
+                "def change(flag):\n    \"\"\"{verb} a feature flag for one organization, admin only.\n\n\
+                 {rest}    Args:\n        flag: the flag to change, by its public name.\n    \"\"\"\n"
+            )
+        };
+        let why = "    The cache keeps the old value for a minute, so callers may see both.\n\n";
+        for (rest, right, clusters) in [("", "Disable", 0), ("", "Enable", 1), (why, "Disable", 1)]
+        {
+            let (left, right) = (source("Enable", rest), source(right, rest));
+            let blocks = corpus(&[("left.py", &left), ("right.py", &right)]);
+            assert_eq!(blocks.len(), 2, "got {blocks:?}");
+
+            // 0.5: one of the nine words is the whole difference, and it is the first.
+            let report = duplicates(&blocks, 0.5);
+
+            assert_eq!(report.clusters.len(), clusters, "{left}\n{right}");
+        }
+    }
+
+    /// The string prefix opens the literal; it is not a line of the summary, nor a word of it.
+    #[test]
+    fn a_string_prefix_is_not_part_of_a_lone_summary() {
+        let source = |prefix: &str, verb: &str| {
+            format!(
+                "def change(flag):\n    {prefix}\"\"\"\n    {verb} a feature flag for one organization, admin \
+                 only.\n\n    Args:\n        flag: the flag to change, by its public name.\n    \"\"\"\n"
+            )
+        };
+        let plain = corpus(&[("plain.py", &source("", "Enable"))]);
+        for prefix in ["r", "u", "R"] {
+            let (left, right) = (source(prefix, "Enable"), source(prefix, "Disable"));
+            let blocks = corpus(&[("left.py", &left), ("right.py", &right)]);
+
+            let report = duplicates(&blocks, 0.5);
+
+            assert_eq!(report.clusters.len(), 0, "{left}\n{right}");
+            assert_eq!(blocks[0].narrative, plain[0].narrative, "{left}");
+        }
+    }
+
+    /// An operator is compared but is not a word: it cannot be the eighth word of the floor.
+    #[test]
+    fn an_operator_does_not_lift_a_summary_over_the_word_floor() {
+        for (summary, clusters) in [
+            ("Reject when size > 0 to prevent overflow.", 0),
+            ("Reject when the size > 0 to prevent overflow.", 1),
+        ] {
+            let source = format!(
+                "def check(size):\n    \"\"\"{summary}\n\n    Args:\n        size: the value to check \
+                 before it is stored.\n    \"\"\"\n"
+            );
+            let blocks = corpus(&[("left.py", &source), ("right.py", &source)]);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), clusters, "{summary}");
+        }
     }
 
     /// The normaliser used to erase `>`, scoring opposite claims at 1.000 (`corpus/annotations.md`

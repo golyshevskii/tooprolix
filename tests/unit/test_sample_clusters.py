@@ -15,6 +15,7 @@ Fixtures differ only in `weakest.similarity`, and repository names sort one enti
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -113,6 +114,68 @@ class TestDeterminism:
         sampled = sample_clusters.tpx003_clusters("repo", report)
 
         assert [cluster.path for cluster in sampled] == ["a.py", "z.py"]
+
+
+class TestASeededDraw:
+    """
+    From round 6 a pre-registered seed shuffles each repository's pool before the round-robin, so a
+    large repository is not represented by the directory that sorts first.
+    """
+
+    @staticmethod
+    def pools(*repos: str) -> dict[str, list[sample_clusters.Cluster]]:
+        return {
+            repo: sample_clusters.tpx003_clusters(
+                repo, {"findings": [finding(f"{repo}.py", line, 0.8) for line in range(1, 51)]}
+            )
+            for repo in repos
+        }
+
+    def test_a_seed_draws_past_the_first_addresses(self) -> None:
+        sampled = sample_clusters.round_robin(self.pools("repo"), per_repo=5, minimum=0, seed=20261212)
+        assert [cluster.line for cluster in sampled] != [1, 2, 3, 4, 5]
+
+    def test_the_seed_decides_the_draw(self) -> None:
+        one, two = (
+            sample_clusters.round_robin(self.pools("repo"), per_repo=5, minimum=0, seed=seed) for seed in (1, 2)
+        )
+        assert one != two
+
+    def test_a_repository_draws_the_same_clusters_whatever_other_repositories_exist(self) -> None:
+        alone = sample_clusters.round_robin(self.pools("repo"), per_repo=5, minimum=0, seed=7)
+        beside = sample_clusters.round_robin(self.pools("other", "repo"), per_repo=5, minimum=0, seed=7)
+        assert [cluster for cluster in beside if cluster.repo == "repo"] == alone
+
+    def test_a_seeded_draw_is_a_function_of_the_addresses_not_of_their_arrival(self) -> None:
+        findings = [finding("a.py", line, 0.8) for line in range(1, 51)]
+        drawn = [
+            sample_clusters.round_robin(
+                {"repo": sample_clusters.tpx003_clusters("repo", {"findings": order})}, per_repo=5, minimum=0, seed=3
+            )
+            for order in (findings, findings[::-1])
+        ]
+        assert drawn[0] == drawn[1]
+
+    def test_the_entry_point_draws_what_the_seeded_function_draws(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """A reviewer re-drawing a registered round from the command line gets the same clusters."""
+        runs = tmp_path / "runs"
+        runs.mkdir()
+        report = {"schema_version": "1", "complete": True, "skipped": [], "excluded": [], "findings": []}
+        report["findings"] = [finding("repo.py", line, 0.8) for line in range(1, 51)]
+        (runs / "repo.json").write_text(json.dumps(report), encoding="utf-8")
+        (tmp_path / "repo.py").write_text("x = 1\n" * 160, encoding="utf-8")
+        monkeypatch.setenv("CORPUS_ROOT", str(tmp_path))
+        expected = sample_clusters.round_robin(
+            sample_clusters.load_runs(runs), per_repo=5, minimum=0, limit=5, seed=20261212
+        )
+
+        status = sample_clusters.main(["--runs", str(runs), "--per-repo", "5", "--limit", "5", "--seed", "20261212"])
+
+        assert status == 0
+        printed = [line for line in capsys.readouterr().out.splitlines() if line.startswith("`repo.py:")]
+        assert printed[::2] == [f"`repo.py:{cluster.line}-{cluster.line + 3}`" for cluster in expected]
 
 
 class TestTheSampleHasAFloor:

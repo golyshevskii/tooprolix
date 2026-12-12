@@ -33,7 +33,9 @@ use ruff_source_file::UniversalNewlines;
 use thiserror::Error as ThisError;
 
 use crate::attributes::Attributes;
+use crate::citations::Modules;
 use crate::config::{self, Config};
+use crate::copies::Copies;
 use crate::detect::duplicate::duplicates;
 use crate::detect::volume::{Limits, volume};
 use crate::extract::{self, ProseBlock, is_python_source};
@@ -127,7 +129,8 @@ const HELP_AFTER_RULES: &str = "
   marker between them starts a new one. A trailing comment (`x = 1  # why`) is its own
   one-line block.
   Punctuation splits normalised words, including inside `path/to/file.py:42` references.
-  TPX003 alone requires at least two physical lines AND eight normalised words.
+  TPX003 alone requires at least two physical lines AND eight normalised words,
+  the words also once `Args:`-style reference sections are left out.
 
 Opt out of one block, with the marker on the physical line DIRECTLY ABOVE it —
 one rule for comments and docstrings alike:
@@ -175,9 +178,10 @@ Opt out of a rule for the whole project, in pyproject.toml:
   was measured only at the default 0.75; 1.0 keeps only identical three-word shingle
   sets, which is exact copies plus text that differs only by a repeated phrase.
 
-  Inside a git repository TPX003 skips files below `migrations` or `alembic`, and
-  clusters held only by example directories or by two or more `skills/<name>` or
-  `plugins/<name>` bundles. `skip-self-contained-trees = false` compares them too.
+  Inside a git repository TPX003 skips files below `migrations`, `alembic` or an
+  example directory, and clusters held only by two or more `skills/<name>` or
+  `plugins/<name>` bundles; anywhere, it skips clusters held only by copies of one
+  file. `skip-self-contained-trees = false` compares them too.
 
   The nearest pyproject.toml at or above each selected path is found, and every path
   must resolve to the same configuration source. No pyproject.toml means the shared
@@ -486,12 +490,17 @@ pub fn execute<I: IntoIterator<Item = OsString>>(arguments: I) -> Result<ExitSta
     }
 
     // One list for walk and read refusals, so exit code, document and stderr cannot disagree.
-    let (sources, mut skipped, mut warnings, places) = read(&files, &config);
+    let (sources, mut skipped, mut warnings, places, copies) = read(&files, &config);
     skipped.extend(unwalkable);
     report_unknown_marker_codes(&sources, &config, &mut warnings);
     warn_sorted(warnings);
     let mut findings = findings(sources, &config);
-    findings.retain(|finding| !places.self_contained(finding));
+    // `retain` visits each finding once, in order.
+    let mut verdicts = copies.explain(&findings).into_iter();
+    findings.retain(|finding| {
+        let is_copy = verdicts.next().unwrap_or(false);
+        !(places.self_contained(finding) || config.skip_self_contained_trees && is_copy)
+    });
     let status = if skipped.is_empty() {
         if findings.is_empty() {
             ExitStatus::Success
@@ -987,21 +996,38 @@ fn reroot(typed: &Path, walked: &Path, path: PathBuf) -> PathBuf {
     }
 }
 
-/// Reads and extracts every file, returning what parsed, what did not, and where each file sits.
+/// Reads and extracts every file, returning what parsed, what did not, where each file sits, and
+/// the digest of each file that may be a copy.
 ///
 /// Infallible: every failure is a [`Skipped`] entry, and all of them are reported, not just the
 /// first.
-fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<String>, Places) {
+fn read(
+    files: &[PathBuf],
+    config: &Config,
+) -> (Vec<Source>, Vec<Skipped>, Vec<String>, Places, Copies) {
     let limits = config::PerFileLimits::new(config);
     let budget = Budget::default();
+    let modules = Modules::of(files);
+    let mut copies = if config.skip_self_contained_trees {
+        Copies::of(files)
+    } else {
+        Copies::default()
+    };
     // Reading and parsing are most of a run and need nothing from other files.
     let extracted = in_parallel(files, |file| {
         let text = extract::read_source(file)?;
         let _parsing = budget.hold(text.len());
-        let blocks = extract::extract(file, &text)?;
+        let mut blocks = extract::extract(file, &text)?;
+        for block in &mut blocks {
+            if !block.narrative.is_empty() && block.is_large_enough() && modules.cited_by(block) {
+                block.narrative.clear();
+            }
+        }
         let mut warnings = Vec::new();
         let sources = sources_of(blocks, &text, limits.limits_for(file), &mut warnings);
-        Ok::<_, extract::Error>((sources, warnings))
+        // Of this text: the file may change before the verdict, which must not be on another text.
+        let digest = copies.digest_of(file, &text);
+        Ok::<_, extract::Error>((sources, warnings, digest))
     });
 
     let mut sources = Vec::new();
@@ -1013,14 +1039,17 @@ fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<S
     let mut places = Places::default();
     for (file, result) in files.iter().zip(extracted) {
         match result {
-            Ok((mut read, file_warnings)) => {
+            Ok((mut read, file_warnings, digest)) => {
+                if let Some(digest) = digest {
+                    copies.insert(file, digest);
+                }
                 let place = config
                     .skip_self_contained_trees
                     .then(|| attributes.repository(file))
                     .flatten()
                     .map(|(root, relative)| Place::of(&root, &relative))
                     .unwrap_or_default();
-                if attributes.marked(file) || place.migration {
+                if attributes.marked(file) || place.kept_apart {
                     for source in &mut read {
                         source.block.narrative.clear();
                     }
@@ -1037,7 +1066,7 @@ fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<S
         }
     }
 
-    (sources, skipped, warnings, places)
+    (sources, skipped, warnings, places, copies)
 }
 
 /// How many bytes of source the workers of one [`read`] parse at once.
@@ -1100,7 +1129,7 @@ const WORKER_STACK: usize = 64 << 20;
 ///
 /// Every item runs on a worker, so how deep a file may nest does not depend on the core count.
 /// If no thread can be spawned the work runs here, on the caller's stack.
-fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+pub(crate) fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
     let next = AtomicUsize::new(0);
     let claim = || {
         let mut done = Vec::new();
