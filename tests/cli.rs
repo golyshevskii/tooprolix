@@ -2585,6 +2585,92 @@ fn the_notes_of_a_copied_file_are_not_reported() {
     }
 }
 
+/// Ten distinct non-blank lines: the `shared` statements, a two-line note every file repeats, then
+/// statements of this file alone.
+fn ten_lines(shared: &[&str], own: &str) -> String {
+    let mut lines: Vec<String> = shared.iter().map(|line| (*line).to_owned()).collect();
+    lines.push("# The parser keeps comments because the caller prints them.".to_owned());
+    lines.push("# It was decided once, in review.".to_owned());
+    lines.extend((lines.len()..10).map(|line| format!("{own}_{line} = {line}")));
+    lines.join("\n") + "\n"
+}
+
+/// A copy holds seven tenths of the smaller file's lines; at six tenths it is a fork.
+#[test]
+fn a_copy_holds_seven_tenths_of_the_smaller_files_lines() {
+    let shared = ["s_0 = 0", "s_1 = 1", "s_2 = 2", "s_3 = 3", "s_4 = 4"];
+    // With the two note lines: six and seven of ten.
+    for (statements, reported) in [(4, true), (5, false)] {
+        let scratch = Scratch::new(&format!("copy-share-{statements}"));
+        for tree in ["a", "b"] {
+            scratch.write(
+                &format!("{tree}/cfg.py"),
+                &ten_lines(&shared[..statements], tree),
+            );
+        }
+
+        let output = scratch.check(&[]);
+
+        assert_eq!(
+            !duplicates_in(&output).is_empty(),
+            reported,
+            "{statements} shared statements: {output:?}"
+        );
+    }
+}
+
+/// Copying is not transitive: three files of one name are copies only if every two of them are,
+/// however their paths are spelled.
+#[test]
+fn three_files_of_one_name_are_copies_only_if_every_two_are() {
+    let scratch = Scratch::new("copy-pairs");
+    let (common, left, right) = (
+        ["x_0 = 0", "x_1 = 1"],
+        ["p_0 = 0", "p_1 = 1", "p_2 = 2"],
+        ["q_0 = 0", "q_1 = 1", "q_2 = 2"],
+    );
+    // `a` shares seven lines with `b` and with `c`; `b` and `c` share four.
+    scratch.write(
+        "a/cfg.py",
+        &ten_lines(&[&common[..], &left, &right].concat(), "a"),
+    );
+    scratch.write("b/cfg.py", &ten_lines(&[&common[..], &left].concat(), "b"));
+    scratch.write("c/cfg.py", &ten_lines(&[&common[..], &right].concat(), "c"));
+
+    for paths in [
+        ["a/cfg.py", "b/cfg.py", "c/cfg.py"],
+        ["a/cfg.py", "./b/cfg.py", "c/cfg.py"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+            .arg("check")
+            .args(paths)
+            .current_dir(&scratch.root)
+            .output()
+            .expect("the binary cargo just built is executable");
+
+        assert!(!duplicates_in(&output).is_empty(), "{paths:?}: {output:?}");
+    }
+}
+
+/// Lines ended by a carriage return alone are still lines to the copy check.
+#[test]
+fn a_copy_with_carriage_return_line_endings_is_a_copy() {
+    let scratch = Scratch::new("copy-cr");
+    let shared = [
+        "s_0 = 0", "s_1 = 1", "s_2 = 2", "s_3 = 3", "s_4 = 4", "s_5 = 5",
+    ];
+    for tree in ["a", "b"] {
+        scratch.write(
+            &format!("{tree}/cfg.py"),
+            &ten_lines(&shared, tree).replace('\n', "\r"),
+        );
+    }
+
+    let output = scratch.check(&[]);
+
+    assert!(duplicates_in(&output).is_empty(), "{output:?}");
+}
+
 /// A note that names the module it defers to is already deduplicated.
 #[test]
 fn a_note_naming_another_module_of_the_run_is_not_compared() {

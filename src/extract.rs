@@ -375,21 +375,27 @@ pub fn narrative(text: &str) -> String {
     normalize_comparable(&without_scaffolding(text))
 }
 
-/// A block's [`narrative`] and whether it is a [`ProseBlock::lone_summary`], from one pass over
-/// the scaffolding. A comment run drops its tool directives first.
-pub(crate) fn compared_form(kind: ProseKind, raw: &str) -> (String, bool) {
+/// The text of a block that `TPX003` reads: a docstring without its string prefix (`r`, `u`), a
+/// comment run without its tool directives.
+pub(crate) fn compared_text(kind: ProseKind, raw: &str) -> Cow<'_, str> {
     match kind {
-        ProseKind::Docstring => {
-            let kept = without_scaffolding(raw);
-            let lone = kept
-                .lines()
-                .filter(|line| line.contains(char::is_alphanumeric))
-                .nth(1)
-                .is_none();
-            (normalize_comparable(&kept), lone)
-        }
-        ProseKind::Comment => (narrative(&without_directive_lines(raw)), false),
+        // The literal starts with its prefix, so trimming letters stops at the opening quote.
+        ProseKind::Docstring => Cow::Borrowed(raw.trim_start_matches(['r', 'R', 'u', 'U'])),
+        ProseKind::Comment => without_directive_lines(raw),
     }
+}
+
+/// A block's [`narrative`] of its [`compared_text`] and whether it is a
+/// [`ProseBlock::lone_summary`], from one pass over the scaffolding.
+pub(crate) fn compared_form(kind: ProseKind, raw: &str) -> (String, bool) {
+    let kept = without_scaffolding(&compared_text(kind, raw));
+    let lone = matches!(kind, ProseKind::Docstring)
+        && kept
+            .lines()
+            .filter(|line| line.contains(char::is_alphanumeric))
+            .nth(1)
+            .is_none();
+    (normalize_comparable(&kept), lone)
 }
 
 /// The lines [`narrative`] keeps, as written.

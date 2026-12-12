@@ -51,7 +51,7 @@ A block takes part in `TPX003` only if it spans at least **two physical lines an
 normalised words**. One-line blocks such as `"""Initialize the class."""` dominate exact duplicate
 pairs on the measured corpus (`corpus/REPORT.md`, *Minimum prose-block size*). The eight words must
 also be left once the scaffolding below is discarded, so a parameter table cannot lift a bare
-summary over the floor. The floor applies to `TPX003` only; short blocks still reach `TPX001` /
+summary over the floor; an operator such as `>` is compared but is not a word. The floor applies to `TPX003` only; short blocks still reach `TPX001` /
 `TPX002`.
 
 A docstring left with a single line joins only an identical one. That line is the summary, a template
@@ -59,8 +59,8 @@ each callable fills in, so one changed word makes it another claim rather than a
 
 A block that names another module of the run is not compared: it already points at the owner of what
 it says. The name is a path ending in `.py` or a dotted module path of two parts or more
-(`core/limits.py`, `pkg.core.limits.LIMIT`); a single word, a module outside the run and the block's
-own file name do not count.
+(`core/limits.py`, `pkg.core.limits.LIMIT`); a single word, a module outside the run, the block's
+own module (also through its package) and a name inside a tool directive do not count.
 
 A file that `.gitattributes` marks `linguist-generated` or `linguist-vendored`, as GitHub reads those
 attributes, takes no part in `TPX003`: nobody can merge copies a generator writes. Its volume still
@@ -70,8 +70,8 @@ git's precedence: the deeper file wins, then the last line naming the attribute.
 macros, a symlinked `.gitattributes`, `.git/info/attributes` and the global file are not read.
 
 A copied file is one copy to merge, not one explanation per block: a cluster is not reported when its
-members sit in files of one name, one member in each, that share at least 70% of the smaller file's
-distinct lines.
+members sit in files of one name, one member in each, every two of which share at least 70% of the
+smaller file's distinct lines, as the run read them.
 
 Inside a git repository, `TPX003` also leaves alone the copies a self-contained tree keeps on
 purpose, read from the file's path below the repository root:

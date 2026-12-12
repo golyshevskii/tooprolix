@@ -437,12 +437,19 @@ pub fn duplicates(blocks: &[ProseBlock], min_similarity: f64) -> Report<'_> {
 }
 
 /// Whether `TPX003` compares this block: the block passes the size floor, and so do the words left
-/// without its scaffolding. A parameter table must not lift `"""Send.` over the floor.
+/// without its scaffolding. A parameter table must not lift `"""Send.` over the floor, and an
+/// operator the narrative keeps is not a word.
 ///
 /// Known residual: identical templated summaries of [`MIN_BLOCK_WORDS`]+ words still match at
 /// 1.000 (`corpus/annotations.md` §1.5); no threshold can fix that.
 fn is_compared(block: &ProseBlock) -> bool {
-    block.is_comparable() && block.narrative.split_whitespace().count() >= MIN_BLOCK_WORDS
+    block.is_comparable()
+        && block
+            .narrative
+            .split_whitespace()
+            .filter(|word| word.contains(char::is_alphanumeric))
+            .count()
+            >= MIN_BLOCK_WORDS
 }
 
 /// Connects every group of identical narratives and returns each block's group (its smallest
@@ -1115,6 +1122,46 @@ preserve_existing_api_key: bool = False
             let report = duplicates(&blocks, 0.5);
 
             assert_eq!(report.clusters.len(), clusters, "{left}\n{right}");
+        }
+    }
+
+    /// The string prefix opens the literal; it is not a line of the summary, nor a word of it.
+    #[test]
+    fn a_string_prefix_is_not_part_of_a_lone_summary() {
+        let source = |prefix: &str, verb: &str| {
+            format!(
+                "def change(flag):\n    {prefix}\"\"\"\n    {verb} a feature flag for one organization, admin \
+                 only.\n\n    Args:\n        flag: the flag to change, by its public name.\n    \"\"\"\n"
+            )
+        };
+        let plain = corpus(&[("plain.py", &source("", "Enable"))]);
+        for prefix in ["r", "u", "R"] {
+            let (left, right) = (source(prefix, "Enable"), source(prefix, "Disable"));
+            let blocks = corpus(&[("left.py", &left), ("right.py", &right)]);
+
+            let report = duplicates(&blocks, 0.5);
+
+            assert_eq!(report.clusters.len(), 0, "{left}\n{right}");
+            assert_eq!(blocks[0].narrative, plain[0].narrative, "{left}");
+        }
+    }
+
+    /// An operator is compared but is not a word: it cannot be the eighth word of the floor.
+    #[test]
+    fn an_operator_does_not_lift_a_summary_over_the_word_floor() {
+        for (summary, clusters) in [
+            ("Reject when size > 0 to prevent overflow.", 0),
+            ("Reject when the size > 0 to prevent overflow.", 1),
+        ] {
+            let source = format!(
+                "def check(size):\n    \"\"\"{summary}\n\n    Args:\n        size: the value to check \
+                 before it is stored.\n    \"\"\"\n"
+            );
+            let blocks = corpus(&[("left.py", &source), ("right.py", &source)]);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), clusters, "{summary}");
         }
     }
 
