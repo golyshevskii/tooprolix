@@ -153,7 +153,7 @@ impl ProseBlock {
     }
 
     /// Whether the block is large enough for `TPX003` to compare: both halves, each needed on the
-    /// corpus. Marker warnings keep this floor; `TPX003` itself reads [`Self::is_comparable`].
+    /// corpus. Marker warnings keep this floor; `TPX003` itself reads `is_comparable`.
     #[must_use]
     pub fn is_large_enough(&self) -> bool {
         self.size_lines() >= MIN_BLOCK_LINES && self.size_words() >= MIN_BLOCK_WORDS
