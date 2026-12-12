@@ -258,6 +258,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--per-repo", type=int, default=4, help="clusters drawn per repository")
     parser.add_argument("--population", choices=POPULATIONS, default="near", help="which TPX003 clusters are eligible")
     parser.add_argument("--limit", type=int, default=None, help="truncate the interleaved sequence to this many")
+    parser.add_argument("--seed", type=int, default=None, help="shuffle each pool first, as a registered round")
     parser.add_argument(
         "--runs", type=Path, default=Path(__file__).resolve().parent / "runs", help="directory of run_all.sh output"
     )
@@ -280,7 +281,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     minimum = args.limit if args.limit is not None else MINIMUM_SAMPLE
     try:
-        sampled = round_robin(pools, args.per_repo, minimum=minimum, limit=args.limit)
+        sampled = round_robin(pools, args.per_repo, minimum=minimum, limit=args.limit, seed=args.seed)
     except SampleTooSmall as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

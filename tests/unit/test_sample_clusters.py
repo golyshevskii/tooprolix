@@ -15,6 +15,7 @@ Fixtures differ only in `weakest.similarity`, and repository names sort one enti
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -154,6 +155,27 @@ class TestASeededDraw:
             for order in (findings, findings[::-1])
         ]
         assert drawn[0] == drawn[1]
+
+    def test_the_entry_point_draws_what_the_seeded_function_draws(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """A reviewer re-drawing a registered round from the command line gets the same clusters."""
+        runs = tmp_path / "runs"
+        runs.mkdir()
+        report = {"schema_version": "1", "complete": True, "skipped": [], "excluded": [], "findings": []}
+        report["findings"] = [finding("repo.py", line, 0.8) for line in range(1, 51)]
+        (runs / "repo.json").write_text(json.dumps(report), encoding="utf-8")
+        (tmp_path / "repo.py").write_text("x = 1\n" * 160, encoding="utf-8")
+        monkeypatch.setenv("CORPUS_ROOT", str(tmp_path))
+        expected = sample_clusters.round_robin(
+            sample_clusters.load_runs(runs), per_repo=5, minimum=0, limit=5, seed=20261212
+        )
+
+        status = sample_clusters.main(["--runs", str(runs), "--per-repo", "5", "--limit", "5", "--seed", "20261212"])
+
+        assert status == 0
+        printed = [line for line in capsys.readouterr().out.splitlines() if line.startswith("`repo.py:")]
+        assert printed[::2] == [f"`repo.py:{cluster.line}-{cluster.line + 3}`" for cluster in expected]
 
 
 class TestTheSampleHasAFloor:
