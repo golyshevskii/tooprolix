@@ -563,6 +563,12 @@ fn unknown_marker_relevance_preserves_the_old_floor_and_gates_new_one_line_block
         "eligible.py",
         "# !TPX999\n# one two three four five\n# six seven eight nine ten\n",
     );
+    // The old floor still counts a tool directive as a line, though TPX003 does not.
+    old_floor.write(
+        "directive.py",
+        "x = 1\n# !TPX998\n# one two three four five six seven eight\n\
+         # pylint: disable-next=invalid-name\ny = 2\n",
+    );
 
     let clean_output = clean.check(&[]);
     let relevant_output = relevant.check(&[]);
@@ -596,6 +602,10 @@ fn unknown_marker_relevance_preserves_the_old_floor_and_gates_new_one_line_block
     assert!(
         stderr_of(&old_floor_output).contains("`TPX999` in an opt-out marker is not a rule code"),
         "ignoring TPX003 silenced the established warning population: {old_floor_output:?}"
+    );
+    assert!(
+        stderr_of(&old_floor_output).contains("`TPX998` in an opt-out marker is not a rule code"),
+        "a tool directive moved the old floor: {old_floor_output:?}"
     );
 }
 

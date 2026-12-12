@@ -444,7 +444,7 @@ pub fn duplicates(blocks: &[ProseBlock], min_similarity: f64) -> Report<'_> {
 /// Known residual: identical templated summaries of [`MIN_BLOCK_WORDS`]+ words still match at
 /// 1.000 (`corpus/annotations.md` §1.5); no threshold can fix that.
 fn is_compared(block: &ProseBlock) -> bool {
-    block.is_large_enough() && block.narrative.split_whitespace().count() >= MIN_BLOCK_WORDS
+    block.is_comparable() && block.narrative.split_whitespace().count() >= MIN_BLOCK_WORDS
 }
 
 /// Whether a docstring's narrative is one line: a summary filled in per callable, where one
@@ -791,6 +791,39 @@ preserve_existing_api_key: bool = False
         let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
         assert!(report.clusters.is_empty(), "got {}", render(&report));
+    }
+
+    /// Each pair differs only in its tool directive, which `TPX003` does not read; without the
+    /// directive no pair clears the floor or reads as prose.
+    #[test]
+    fn a_tool_directive_leaves_nothing_behind_for_the_floor_or_the_code_check() {
+        for (case, prose) in [
+            (
+                "a blank line before the directive",
+                "# Retain the established Agent API spelling for every external caller.\n\n",
+            ),
+            (
+                "operators under the word floor",
+                "# reject size > 0\n# or count < 0\n",
+            ),
+            (
+                "commented-out code",
+                "# timeout = settings.get(\"timeout\", 30)\n# retries = settings.get(\"retries\", 3)\n",
+            ),
+        ] {
+            let left = format!("import os\n{prose}# pylint: disable-next=unused-import\nx = 1\n");
+            let right =
+                format!("import os\n{prose}# pylint: disable-next=wrong-import-order\nx = 1\n");
+            let blocks = corpus(&[("left.py", &left), ("right.py", &right)]);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert!(
+                report.clusters.is_empty(),
+                "{case}: got {}",
+                render(&report)
+            );
+        }
     }
 
     /// One cluster per line, in output order.

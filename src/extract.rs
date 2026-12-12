@@ -153,17 +153,40 @@ impl ProseBlock {
     }
 
     /// Whether the block is large enough for `TPX003` to compare: both halves, each needed on the
-    /// corpus. A tool directive on its own line does not count toward the lines: it would lift a
-    /// one-line note over the floor.
+    /// corpus. Marker warnings keep this floor; `TPX003` itself reads [`Self::is_comparable`].
     #[must_use]
     pub fn is_large_enough(&self) -> bool {
-        let directives = self
+        self.size_lines() >= MIN_BLOCK_LINES && self.size_words() >= MIN_BLOCK_WORDS
+    }
+
+    /// [`Self::is_large_enough`] for a comment run without its tool directives, from the first
+    /// line of prose to the last: a directive must not lift a one-line note over the floor.
+    pub(crate) fn is_comparable(&self) -> bool {
+        let prose = |line: &str| {
+            let line = line.trim_start();
+            line.starts_with('#') && !is_directive_line(line)
+        };
+        let has_directive = matches!(self.kind, ProseKind::Comment)
+            && self
+                .raw
+                .universal_newlines()
+                .any(|line| is_directive_line(line.as_str()));
+        if !has_directive {
+            return self.is_large_enough();
+        }
+        let mut kept = self
             .raw
             .universal_newlines()
-            .filter(|line| is_directive_line(line.as_str()))
-            .count();
-        self.size_lines().saturating_sub(directives) >= MIN_BLOCK_LINES
-            && self.size_words() >= MIN_BLOCK_WORDS
+            .enumerate()
+            .filter(|(_, line)| prose(line.as_str()))
+            .map(|(position, _)| position);
+        let first = kept.next();
+        let lines = first.map_or(0, |first| kept.last().unwrap_or(first) - first + 1);
+        lines >= MIN_BLOCK_LINES
+            && normalize(&without_directive_lines(&self.raw))
+                .split_whitespace()
+                .count()
+                >= MIN_BLOCK_WORDS
     }
 
     /// Where this block is: the single owner of the total order every ordered output sorts by.
@@ -329,7 +352,7 @@ const SPHINX_FIELDS_WITHOUT_ARGUMENT: [&str; 6] =
 /// Removed: Google `GOOGLE_SECTIONS` blocks, underlined `NUMPY_SECTIONS` blocks, Sphinx
 /// `SPHINX_FIELDS` lines with their continuations, closed ```` ``` ```` fences and doctest input.
 /// Anything unrecognised stays narrative, so a parser gap can only keep a finding; comment runs
-/// are narrative in full but for a tool directive on its own line. Known ceiling: an un-underlined paragraph at a `NumPy` section's
+/// are narrative in full. Known ceiling: an un-underlined paragraph at a `NumPy` section's
 /// indentation is removed with it.
 ///
 /// # Examples
@@ -342,7 +365,7 @@ const SPHINX_FIELDS_WITHOUT_ARGUMENT: [&str; 6] =
 /// ```
 #[must_use]
 pub fn narrative(text: &str) -> String {
-    normalize_comparable(&without_scaffolding(&without_directive_lines(text)))
+    normalize_comparable(&without_scaffolding(text))
 }
 
 /// The lines [`narrative`] keeps, as written.
@@ -641,7 +664,9 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
         comment_blocks(path, source, parsed.tokens(), &index)
             .into_iter()
             .map(|mut block| {
-                if block.line_end < first_statement || is_commented_out_code(&block.raw) {
+                if block.line_end < first_statement
+                    || is_commented_out_code(&without_directive_lines(&block.raw))
+                {
                     block.narrative.clear();
                 }
                 block
@@ -792,8 +817,9 @@ fn is_tool_directive(text: &str) -> bool {
         })
 }
 
-/// Whether one line of a block is a tool directive alone, `# pylint: disable=…`: `TPX003`
-/// neither compares it nor counts it toward [`MIN_BLOCK_LINES`]; volume still counts it.
+/// Whether one line of a comment run is a tool directive alone, `# pylint: disable=…`: `TPX003`
+/// neither compares it nor counts it toward the floor ([`ProseBlock::is_comparable`]); volume
+/// still counts it.
 fn is_directive_line(line: &str) -> bool {
     let line = line.trim_start();
     line.starts_with('#') && is_tool_directive(line)
@@ -874,7 +900,10 @@ fn block(
         line_start: index.line_index(range.start()).get(),
         line_end: index.line_index(range.end()).get(),
         normalized: normalize(&raw),
-        narrative: narrative(&raw),
+        narrative: match kind {
+            ProseKind::Docstring => narrative(&raw),
+            ProseKind::Comment => narrative(&without_directive_lines(&raw)),
+        },
         raw,
     }
 }
@@ -1424,20 +1453,23 @@ mod tests {
 
         assert_eq!(with[0].narrative, without[0].narrative);
         assert!(
-            with[0].is_large_enough(),
+            with[0].is_comparable(),
             "the two lines of prose still count"
         );
     }
 
+    /// A docstring line is text, whatever it starts with: only a comment can be a directive.
     #[test]
-    fn directive_words_without_a_hash_stay_prose() {
-        let docstring = "\"\"\"Explain the lint policy.\n\n    \
-                         pylint: disable=invalid-name applies per module, never globally.\n    \"\"\"";
+    fn a_docstring_keeps_its_directive_shaped_lines() {
+        let source = "def f():\n    \"\"\"Explain how this module silences one lint rule.\n\n    \
+                      # pylint: disable=invalid-name\n    \"\"\"\n";
+
+        let extracted = blocks("a.py", source);
 
         assert!(
-            narrative(docstring).contains("never globally"),
+            extracted[0].narrative.contains("pylint"),
             "{}",
-            narrative(docstring)
+            extracted[0].narrative
         );
     }
 
