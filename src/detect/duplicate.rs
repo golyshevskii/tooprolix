@@ -15,9 +15,7 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::fmt;
 
-use crate::extract::{
-    Coordinates, MIN_BLOCK_WORDS, ProseBlock, ProseKind, without_scaffolding, write_address,
-};
+use crate::extract::{Coordinates, MIN_BLOCK_WORDS, ProseBlock, write_address};
 
 /// Width of a word shingle, in words.
 ///
@@ -407,7 +405,7 @@ pub fn duplicates(blocks: &[ProseBlock], min_similarity: f64) -> Report<'_> {
     });
     // A set without shingles joins nothing, which leaves a lone summary its exact twins.
     let sets = shingle_sets(blocks.iter().map(|block| {
-        if is_lone_summary(block) {
+        if block.lone_summary {
             ""
         } else {
             block.narrative.as_str()
@@ -445,17 +443,6 @@ pub fn duplicates(blocks: &[ProseBlock], min_similarity: f64) -> Report<'_> {
 /// 1.000 (`corpus/annotations.md` §1.5); no threshold can fix that.
 fn is_compared(block: &ProseBlock) -> bool {
     block.is_comparable() && block.narrative.split_whitespace().count() >= MIN_BLOCK_WORDS
-}
-
-/// Whether a docstring's narrative is one line: a summary filled in per callable, where one
-/// changed word is another claim rather than a near copy.
-fn is_lone_summary(block: &ProseBlock) -> bool {
-    block.kind == ProseKind::Docstring
-        && without_scaffolding(&block.raw)
-            .lines()
-            .filter(|line| line.contains(char::is_alphanumeric))
-            .nth(1)
-            .is_none()
 }
 
 /// Connects every group of identical narratives and returns each block's group (its smallest
@@ -597,7 +584,7 @@ mod tests {
         Components, Report, SIMILARITY_THRESHOLD, Shingle, duplicates, exact_groups,
         for_each_candidate_pair, jaccard, shingle_sets,
     };
-    use crate::extract::{ProseBlock, ProseKind, extract, narrative, normalize};
+    use crate::extract::{ProseBlock, ProseKind, compared_form, extract, narrative, normalize};
 
     /// A block built directly, for coordinates the parser cannot produce.
     fn block(
@@ -614,6 +601,7 @@ mod tests {
             line_end,
             normalized: normalize(text),
             narrative: narrative(text),
+            lone_summary: compared_form(kind, text).1,
             raw: text.to_owned(),
         }
     }
@@ -881,6 +869,7 @@ preserve_existing_api_key: bool = False
                 line_end: position * 3 + 2,
                 normalized: normalize(&text),
                 narrative: narrative(&text),
+                lone_summary: false,
                 raw: text,
             })
             .collect()

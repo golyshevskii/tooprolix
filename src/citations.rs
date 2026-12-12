@@ -28,11 +28,20 @@ impl Modules {
     /// of two parts or more that starts with a module. One bare word is too often just a word, and
     /// a module of the block's own name may be the block's file.
     pub(crate) fn cited_by(&self, block: &ProseBlock) -> bool {
+        // Both forms hold a dot followed by a token character; most prose has none, and the scan
+        // below copies the block.
+        let raw = &block.raw;
+        if !raw
+            .match_indices('.')
+            .any(|(dot, _)| raw[dot + 1..].starts_with(is_token_char))
+        {
+            return false;
+        }
         let own = module_name(&block.path);
         let own = last_part(&own);
         let another = |name: &str| self.0.contains(name) && last_part(name) != own;
-        without_scaffolding(&block.raw)
-            .split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '/')))
+        without_scaffolding(raw)
+            .split(|c: char| !is_token_char(c))
             .map(|token| token.trim_matches(['.', '/', '-']))
             .any(|token| {
                 if let Some(path) = token.strip_suffix(".py") {
@@ -65,6 +74,10 @@ fn module_name(file: &Path) -> String {
         parts.pop();
     }
     parts.join(".")
+}
+
+fn is_token_char(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '/')
 }
 
 fn last_part(name: &str) -> &str {

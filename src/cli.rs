@@ -1009,7 +1009,7 @@ fn read(files: &[PathBuf], config: &Config) -> (Vec<Source>, Vec<Skipped>, Vec<S
         let _parsing = budget.hold(text.len());
         let mut blocks = extract::extract(file, &text)?;
         for block in &mut blocks {
-            if block.is_large_enough() && modules.cited_by(block) {
+            if !block.narrative.is_empty() && block.is_large_enough() && modules.cited_by(block) {
                 block.narrative.clear();
             }
         }

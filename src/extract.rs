@@ -135,6 +135,9 @@ pub struct ProseBlock {
     /// migration, an example, or a note naming another module;
     /// [`crate::detect::duplicate::duplicates`] skips such a block, volume still counts it.
     pub narrative: String,
+    /// Whether this is a docstring whose narrative is one line: a summary filled in per callable,
+    /// where one changed word is another claim rather than a near copy. Set by [`compared_form`].
+    pub(crate) lone_summary: bool,
 }
 
 impl ProseBlock {
@@ -166,13 +169,17 @@ impl ProseBlock {
             let line = line.trim_start();
             line.starts_with('#') && !is_directive_line(line)
         };
+        // Dropping directives only removes lines and words, so the old floor is the cheap gate.
+        if !self.is_large_enough() {
+            return false;
+        }
         let has_directive = matches!(self.kind, ProseKind::Comment)
             && self
                 .raw
                 .universal_newlines()
                 .any(|line| is_directive_line(line.as_str()));
         if !has_directive {
-            return self.is_large_enough();
+            return true;
         }
         let mut kept = self
             .raw
@@ -366,6 +373,23 @@ const SPHINX_FIELDS_WITHOUT_ARGUMENT: [&str; 6] =
 #[must_use]
 pub fn narrative(text: &str) -> String {
     normalize_comparable(&without_scaffolding(text))
+}
+
+/// A block's [`narrative`] and whether it is a [`ProseBlock::lone_summary`], from one pass over
+/// the scaffolding. A comment run drops its tool directives first.
+pub(crate) fn compared_form(kind: ProseKind, raw: &str) -> (String, bool) {
+    match kind {
+        ProseKind::Docstring => {
+            let kept = without_scaffolding(raw);
+            let lone = kept
+                .lines()
+                .filter(|line| line.contains(char::is_alphanumeric))
+                .nth(1)
+                .is_none();
+            (normalize_comparable(&kept), lone)
+        }
+        ProseKind::Comment => (narrative(&without_directive_lines(raw)), false),
+    }
 }
 
 /// The lines [`narrative`] keeps, as written.
@@ -894,16 +918,15 @@ fn block(
     range: TextRange,
 ) -> ProseBlock {
     let raw = source[range].to_owned();
+    let (narrative, lone_summary) = compared_form(kind, &raw);
     ProseBlock {
         kind,
         path: path.to_path_buf(),
         line_start: index.line_index(range.start()).get(),
         line_end: index.line_index(range.end()).get(),
         normalized: normalize(&raw),
-        narrative: match kind {
-            ProseKind::Docstring => narrative(&raw),
-            ProseKind::Comment => narrative(&without_directive_lines(&raw)),
-        },
+        narrative,
+        lone_summary,
         raw,
     }
 }
@@ -1295,6 +1318,7 @@ mod tests {
             raw: String::new(),
             normalized: String::new(),
             narrative: String::new(),
+            lone_summary: false,
         };
 
         assert_eq!(block.size_lines(), 1);
