@@ -559,7 +559,7 @@ Every record not listed here is TP; locations, reasons and fixes are in the arti
 * templated summary (1): R5-88
 * a section banner (1): R5-4
 
-## 15. Round 6 — RED, the last (2026-12-12)
+## 15. Round 6 — RED (2026-12-12)
 
 `PREREGISTRATION.md` §12 (amendment 8, `1d7856f`, pushed before any repository was cloned). Detector
 `3db9200`, binary sha256 `6304ee0c…`. The `holdout6` profile pins every run; the runs are not
@@ -593,8 +593,9 @@ for R6-9, 14, 21, 22, 23, 30, 52, 63, 64, 93, 105, 106, 107, 109, 112, 115, 119.
 **`RED: 95% Wilson upper bound 0.498 of FP share 0.408 against the pre-registered threshold 0.400
 (49 FP / 120 clusters)`, exit code 1.** Strict 52/120, Claude 54/120, codex 39/120. No repository
 carries it: the most FP are OpenAdapt (6/9), ai-engineering-from-scratch-zh (6/6), WebsiteBench
-(5/8), neuro-san-studio (5/7) and innovation-lab-examples (5/6). Round 6 was the last (§12.4):
-`TPX003` stays in preview and no round 7 is run.
+(5/8), neuro-san-studio (5/7) and innovation-lab-examples (5/6). §5.4 applies: round 6 joins
+rounds 1–5 as development data, and `TPX003` stays in preview. Amendment 9 withdraws §12.4's "the
+last round".
 
 ### 15.3 Disclosed
 

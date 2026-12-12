@@ -628,3 +628,11 @@ At most 37 FP. Reported beside it as §9.6. Round 6 is the last round of this ga
 leaves preview in the release that ships `3db9200`. RED: §5.4 applies, `TPX003` stays in preview,
 and no round 7 is run. Committed: results and verdicts in `annotations.md`; the runs' pins in the
 profile, the artifact in a commit the next one reverts.
+
+## 13. Amendment 9 — later rounds stay open (2026-12-12)
+
+Written after round 6's result. The owner withdraws §12.4's "Round 6 is the last round of this gate"
+and "no round 7 is run". Round 6's verdict stands, RED (`annotations.md` §15), and so does §5.4:
+rounds 1–6 are development data. A later round needs its own amendment, naming its detector commit,
+a fresh pool and its gate, pushed before any of its repositories is cloned. `TPX003` stays in
+preview until such a round passes.
