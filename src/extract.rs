@@ -8,13 +8,15 @@
 //!   included.
 //! * **Comments** — own-line comments glue across blank lines and a lone `\` join; code, a
 //!   trailing or an excluded comment ends the run. A trailing comment is its own block unless it
-//!   is another tool's directive (`# fmt: skip`).
+//!   is another tool's directive (`# fmt: skip`); an own-line directive stays in its run, and
+//!   `TPX003` neither compares it nor counts it as a line.
 //! * **Excluded** — a line-1 shebang, an encoding cookie on lines 1–2, `# noqa…`, `# type: …`, and
 //!   the opt-out marker ([`crate::rules::is_marker`]).
 //! * **Normalisation** — [`normalize`], as `corpus/measure.py::normalise` measured it.
 //! * **Duplicate candidates** — [`MIN_BLOCK_LINES`] and [`MIN_BLOCK_WORDS`]; smaller blocks are
 //!   kept for volume.
 
+use std::borrow::Cow;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -151,10 +153,17 @@ impl ProseBlock {
     }
 
     /// Whether the block is large enough for `TPX003` to compare: both halves, each needed on the
-    /// corpus.
+    /// corpus. A tool directive on its own line does not count toward the lines: it would lift a
+    /// one-line note over the floor.
     #[must_use]
     pub fn is_large_enough(&self) -> bool {
-        self.size_lines() >= MIN_BLOCK_LINES && self.size_words() >= MIN_BLOCK_WORDS
+        let directives = self
+            .raw
+            .universal_newlines()
+            .filter(|line| is_directive_line(line.as_str()))
+            .count();
+        self.size_lines().saturating_sub(directives) >= MIN_BLOCK_LINES
+            && self.size_words() >= MIN_BLOCK_WORDS
     }
 
     /// Where this block is: the single owner of the total order every ordered output sorts by.
@@ -320,7 +329,7 @@ const SPHINX_FIELDS_WITHOUT_ARGUMENT: [&str; 6] =
 /// Removed: Google `GOOGLE_SECTIONS` blocks, underlined `NUMPY_SECTIONS` blocks, Sphinx
 /// `SPHINX_FIELDS` lines with their continuations, closed ```` ``` ```` fences and doctest input.
 /// Anything unrecognised stays narrative, so a parser gap can only keep a finding; comment runs
-/// are narrative in full. Known ceiling: an un-underlined paragraph at a `NumPy` section's
+/// are narrative in full but for a tool directive on its own line. Known ceiling: an un-underlined paragraph at a `NumPy` section's
 /// indentation is removed with it.
 ///
 /// # Examples
@@ -333,7 +342,7 @@ const SPHINX_FIELDS_WITHOUT_ARGUMENT: [&str; 6] =
 /// ```
 #[must_use]
 pub fn narrative(text: &str) -> String {
-    normalize_comparable(&without_scaffolding(text))
+    normalize_comparable(&without_scaffolding(&without_directive_lines(text)))
 }
 
 /// The lines [`narrative`] keeps, as written.
@@ -706,7 +715,7 @@ fn comment_blocks(
         }
         // A trailing comment is its own block; the code before it already ends any run.
         if has_leading_content(range.start(), source) {
-            if !is_trailing_tool_directive(&source[range]) {
+            if !is_tool_directive(&source[range]) {
                 blocks.push(comment_run(path, source, index, range, range));
             }
             continue;
@@ -760,26 +769,53 @@ fn is_blank_gap(gap: &str) -> bool {
             .is_empty()
 }
 
-/// Whether a trailing comment is another tool's directive: coverage, formatter, type checker,
-/// linter or security scanner.
+/// Whether a comment is another tool's directive: coverage, formatter, type checker, linter or
+/// security scanner.
 ///
-/// Trailing only: dropping an own-line `# fmt: off` would split a run and hide its volume.
+/// A trailing one is no block. An own-line one stays in its run, since dropping `# fmt: off` would
+/// split the run and hide its volume; `TPX003` skips it ([`is_directive_line`]).
 /// A prefix without its own `:` must be a whole word: `# pragmatic choice` is prose.
-fn is_trailing_tool_directive(text: &str) -> bool {
+fn is_tool_directive(text: &str) -> bool {
     const WORDS: [&str; 2] = ["pragma", "nosec"];
     const KEYS: [&str; 7] = [
         "fmt:", "ty:", "pyright:", "mypy:", "ruff:", "isort:", "pylint:",
     ];
-    let lowered = text
-        .trim_start_matches('#')
-        .trim_start()
-        .to_ascii_lowercase();
-    KEYS.iter().any(|key| lowered.starts_with(key))
+    let body = text.trim_start_matches('#').trim_start();
+    let starts_with = |prefix: &str| {
+        body.get(..prefix.len())
+            .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+    };
+    KEYS.iter().any(|key| starts_with(key))
         || WORDS.iter().any(|word| {
-            lowered
-                .strip_prefix(word)
-                .is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphanumeric()))
+            starts_with(word)
+                && !body[word.len()..].starts_with(|c: char| c.is_ascii_alphanumeric())
         })
+}
+
+/// Whether one line of a block is a tool directive alone, `# pylint: disable=…`: `TPX003`
+/// neither compares it nor counts it toward [`MIN_BLOCK_LINES`]; volume still counts it.
+fn is_directive_line(line: &str) -> bool {
+    let line = line.trim_start();
+    line.starts_with('#') && is_tool_directive(line)
+}
+
+/// `text` without its [`is_directive_line`] lines.
+fn without_directive_lines(text: &str) -> Cow<'_, str> {
+    if !text
+        .universal_newlines()
+        .any(|line| is_directive_line(line.as_str()))
+    {
+        return Cow::Borrowed(text);
+    }
+    let mut kept = String::with_capacity(text.len());
+    for line in text
+        .universal_newlines()
+        .filter(|line| !is_directive_line(line.as_str()))
+    {
+        kept.push_str(line.as_str());
+        kept.push('\n');
+    }
+    Cow::Owned(kept)
 }
 
 /// Whether a comment is a machine directive rather than prose.
@@ -1371,6 +1407,38 @@ mod tests {
 
             assert!(blocks("a.py", &source).is_empty(), "{directive}");
         }
+    }
+
+    /// Volume still counts the directive: `new_tool_directive_prefixes_do_not_hide_comment_volume`.
+    #[test]
+    fn an_own_line_tool_directive_is_not_compared() {
+        let note = "import pytest\n\
+                    # The imports stay below importorskip so old environments skip cleanly,\n\
+                    # and the tests reach the protected helpers by design.\n";
+
+        let with = blocks(
+            "a.py",
+            &format!("{note}# pylint: disable=wrong-import-position\nimport os\n"),
+        );
+        let without = blocks("b.py", &format!("{note}import os\n"));
+
+        assert_eq!(with[0].narrative, without[0].narrative);
+        assert!(
+            with[0].is_large_enough(),
+            "the two lines of prose still count"
+        );
+    }
+
+    #[test]
+    fn directive_words_without_a_hash_stay_prose() {
+        let docstring = "\"\"\"Explain the lint policy.\n\n    \
+                         pylint: disable=invalid-name applies per module, never globally.\n    \"\"\"";
+
+        assert!(
+            narrative(docstring).contains("never globally"),
+            "{}",
+            narrative(docstring)
+        );
     }
 
     #[test]

@@ -780,6 +780,19 @@ preserve_existing_api_key: bool = False
         blocks
     }
 
+    #[test]
+    fn a_tool_directive_does_not_lift_a_one_line_note_over_the_line_floor() {
+        let source = "import os\n\
+                      # Retain the established Agent API spelling for every external caller.\n\
+                      # pylint: disable-next=invalid-name\n\
+                      def listApps(self):\n    return 1\n";
+        let blocks = corpus(&[("left.py", source), ("right.py", source)]);
+
+        let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+        assert!(report.clusters.is_empty(), "got {}", render(&report));
+    }
+
     /// One cluster per line, in output order.
     fn render(report: &Report<'_>) -> String {
         let mut rendered = String::new();
