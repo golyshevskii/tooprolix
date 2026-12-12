@@ -166,6 +166,7 @@ class Draw:
     per_repo: int
     limit: int | None = None
     minimum: int = 0
+    seed: int | None = None
 
 
 @dataclass(frozen=True)
@@ -352,6 +353,7 @@ def load_preregistration(path: Path) -> Preregistration:
                     per_repo=int(draw["per_repo"]),
                     limit=None if draw.get("limit") is None else int(draw["limit"]),
                     minimum=int(draw["minimum"]),
+                    seed=None if draw.get("seed") is None else int(draw["seed"]),
                 )
                 for draw in body["draws"]
             ),
@@ -392,7 +394,9 @@ def _expected(profile: Profile, runs_dir: Path) -> dict[tuple[str, str, int], tu
     expected: dict[tuple[str, str, int], tuple[Cluster, str]] = {}
     for draw in profile.draws:
         pools = sample_clusters.load_runs(runs_dir, draw.population)
-        drawn = sample_clusters.round_robin(pools, draw.per_repo, minimum=draw.minimum, limit=draw.limit)
+        drawn = sample_clusters.round_robin(
+            pools, draw.per_repo, minimum=draw.minimum, limit=draw.limit, seed=draw.seed
+        )
         for cluster in drawn:
             population = "exact" if cluster.is_exact else "near"
             expected[(cluster.repo, cluster.path, cluster.line)] = (cluster, population)

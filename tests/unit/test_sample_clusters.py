@@ -115,6 +115,47 @@ class TestDeterminism:
         assert [cluster.path for cluster in sampled] == ["a.py", "z.py"]
 
 
+class TestASeededDraw:
+    """
+    From round 6 a pre-registered seed shuffles each repository's pool before the round-robin, so a
+    large repository is not represented by the directory that sorts first.
+    """
+
+    @staticmethod
+    def pools(*repos: str) -> dict[str, list[sample_clusters.Cluster]]:
+        return {
+            repo: sample_clusters.tpx003_clusters(
+                repo, {"findings": [finding(f"{repo}.py", line, 0.8) for line in range(1, 51)]}
+            )
+            for repo in repos
+        }
+
+    def test_a_seed_draws_past_the_first_addresses(self) -> None:
+        sampled = sample_clusters.round_robin(self.pools("repo"), per_repo=5, minimum=0, seed=20261212)
+        assert [cluster.line for cluster in sampled] != [1, 2, 3, 4, 5]
+
+    def test_the_seed_decides_the_draw(self) -> None:
+        one, two = (
+            sample_clusters.round_robin(self.pools("repo"), per_repo=5, minimum=0, seed=seed) for seed in (1, 2)
+        )
+        assert one != two
+
+    def test_a_repository_draws_the_same_clusters_whatever_other_repositories_exist(self) -> None:
+        alone = sample_clusters.round_robin(self.pools("repo"), per_repo=5, minimum=0, seed=7)
+        beside = sample_clusters.round_robin(self.pools("other", "repo"), per_repo=5, minimum=0, seed=7)
+        assert [cluster for cluster in beside if cluster.repo == "repo"] == alone
+
+    def test_a_seeded_draw_is_a_function_of_the_addresses_not_of_their_arrival(self) -> None:
+        findings = [finding("a.py", line, 0.8) for line in range(1, 51)]
+        drawn = [
+            sample_clusters.round_robin(
+                {"repo": sample_clusters.tpx003_clusters("repo", {"findings": order})}, per_repo=5, minimum=0, seed=3
+            )
+            for order in (findings, findings[::-1])
+        ]
+        assert drawn[0] == drawn[1]
+
+
 class TestTheSampleHasAFloor:
     """AC1 requires at least 20 findings; the tool must have a red path when it cannot reach it."""
 

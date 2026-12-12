@@ -532,3 +532,99 @@ disagreements before anything is counted, and both readings are recorded.
 At most 37 FP. Reported beside it as §9.6. PASS: `TPX003` leaves preview. RED: §5.4 applies and the
 rule stays in preview. Committed: results and verdicts in `annotations.md`; runs and artifacts stay
 in the PR.
+
+## 12. Amendment 8 — round 6, the last
+
+Written and pushed before any repository below was cloned. Visible then: the verdicts of rounds 1–5
+(round 5 is RED, `annotations.md` §14) and the detector changes they shaped. The threshold stays 0.40,
+the criterion the Wilson upper bound over 120 records, and the rule §4. Two things change, both
+before the data: the order in which each repository's findings are drawn (§12.2), and a reading the
+owner applied while settling round 5 is written down (§12.3).
+
+### 12.1 Population
+
+The query of §11.1 re-run on 2026-12-12 with `stars:>1000 pushed:>2026-09-13`: 240 returned. Filters
+1–6 apply, filter 5 counted from 2026-12-12. Filter 7 excludes every repository §3.0.1, §9.2 and
+§11.1 list, compared by GitHub repository id so that a transferred one is caught, and every
+repository of their owners. Ordered ASCII ascending on the clone URL; filter 6 is checked in that
+order, and the first 20 that pass are round 6. No substitution.
+
+| stage | repositories |
+| --- | --- |
+| returned by the query | 240 |
+| filter 1 | −4 |
+| filter 7 | −83 |
+| filter 4 | −36 |
+| filters 2, 3, 5 | −0 |
+| filter 6, before the twentieth | −63 |
+| **round 6** | **20** |
+
+| order | clone URL | resolved SHA | licence | `.py` |
+| --- | --- | --- | --- | --- |
+| 1 | `https://github.com/OpenAdaptAI/OpenAdapt.git` | `dcea11fcc55826d11fdd183fd431385553578983` | MIT | 4005 |
+| 2 | `https://github.com/PrismorSec/prismor.git` | `445b0703c59d75e575d0efa5c2db527f481da379` | Apache-2.0 | 800 |
+| 3 | `https://github.com/TIGER-AI-Lab/WebsiteBench.git` | `073bdea2de81b0e74a4314ba615f840a16931cc9` | Apache-2.0 | 2147 |
+| 4 | `https://github.com/XiaoLuoLYG/GOD.git` | `f7eea84fb3a5393fe60c031a652409fdbc28fac8` | Apache-2.0 | 3012 |
+| 5 | `https://github.com/agentlas-ai/Agentlas-OS.git` | `53129ba36b6d5900c9459bec61d3909a70750e84` | Apache-2.0 | 715 |
+| 6 | `https://github.com/agents-universe/agents-universe.git` | `0d7370e487f324113baf9c8d49628ebfc01488dc` | Apache-2.0 | 494 |
+| 7 | `https://github.com/apecloud/ApeRAG.git` | `8668010b5227d1bdccc63e3709a53afda19f9227` | Apache-2.0 | 350 |
+| 8 | `https://github.com/awslabs/cli-agent-orchestrator.git` | `6673446e63625386fd551c8dd0843e9b4f995525` | Apache-2.0 | 1545 |
+| 9 | `https://github.com/blogminhquy/javis-os.git` | `838ea70c983f2f94307168ab07bb11d76cb4e122` | MIT | 2120 |
+| 10 | `https://github.com/cognizant-ai-lab/neuro-san-studio.git` | `7ee7924fd9b73311e8523bd29885300e388929af` | Apache-2.0 | 500 |
+| 11 | `https://github.com/cuga-project/cuga-agent.git` | `1d8a947281bffed446b96fee0492b1f6121063ff` | Apache-2.0 | 1233 |
+| 12 | `https://github.com/dagoSte/squadra.git` | `ed4ab8acb7a2b2814a3bf3f28b882cfdb8a61266` | MIT | 383 |
+| 13 | `https://github.com/dimensionalOS/dimos.git` | `389692364c52763e9bb360c2bc22d5f5d66bf50c` | Apache-2.0 | 2201 |
+| 14 | `https://github.com/droidrun/mobilerun.git` | `5b93756c2e3cfa8ddb70d7f424094d4b85826321` | MIT | 427 |
+| 15 | `https://github.com/fancyboi999/ai-engineering-from-scratch-zh.git` | `b7f2110bc56b6439e4612dc2189521408c0a0a1e` | MIT | 2137 |
+| 16 | `https://github.com/fetchai/innovation-lab-examples.git` | `ebc730e42e56afd553abd0c67d6ce5a932cb1908` | MIT | 594 |
+| 17 | `https://github.com/ffroliva/gflow-cli.git` | `956097e4bacdd943416d9d411b844eabf8d1fc2b` | MIT | 1365 |
+| 18 | `https://github.com/hardness1020/learn-agent-architecture.git` | `0bdbc6e2a24d35dd5aaaefa10ef2c5868c90d7dd` | MIT | 327 |
+| 19 | `https://github.com/img2threejs/img2threejs.git` | `fe2b55080d5413cfd7adfa46168e8afca69e493a` | Apache-2.0 | 372 |
+| 20 | `https://github.com/mims-harvard/ToolUniverse.git` | `2eb7385fa5242c789f5f3600f2a0866b64225cf8` | Apache-2.0 | 6226 |
+
+### 12.2 Detector, draw and runs
+
+Detector, build and runs as §11.2: `3db9200`, binary sha256
+`6304ee0c6820f51a94b7e738bd3e360da2c05f45b35632c0e944251683460713`. Checkouts are blobless and
+sparse: `*.py`, `*.pyi`, `.gitattributes`, `.gitignore` and `pyproject.toml`, all the detector reads.
+A run that skips more than 1% of its files is not a measurement: it is reported and left out of the
+draw, with no substitution.
+
+90 exact and 30 near, round-robin over the repositories as §9.4, except that **each repository's
+pool is shuffled before the round-robin**: `sample_clusters.round_robin(..., seed=20261212)` takes
+the pool in `(path, line)` order and shuffles it with `random.Random(f"20261212/{repo}")`.
+
+In `(path, line)` order a large repository is represented by the directory that sorts first. In
+round 5 all nine OpenContracts records came from `config/` (32 of its 140 clusters) and all nine
+cognee records from `cognee-connectors/` (14 of 595). An independent review found this after round
+5's result; which way the shuffle moves a fresh round is not known. The size stays 120: the owner
+declined a larger sample chosen after a red result. Assuming independent records, this gate passes a
+detector whose true FP share is 0.30 with probability 0.62, 0.325 with 0.39, and 0.40 with 0.024.
+
+### 12.3 Annotation
+
+§4 with the three readings of §9.5 and a fourth, which the owner applied to R5-33, R5-44, R5-100,
+R5-102 and R5-114 while settling round 5:
+
+4. **A generated file is not where the fix goes.** A member in a file whose opening lines declare it
+   generated (`generated`, `do not edit`) is set aside; the cluster is TP only if the remaining
+   members satisfy §4.
+
+R5-1 and R5-3, in the same files, were labelled TP before this reading was written; round 5 is not
+re-labelled (§5.4).
+
+The annotators get §4, §9.5 and this section verbatim and the records, nothing else: no threshold,
+no count, no earlier verdict. Claude subagents label in shuffled order; codex (`gpt-6.3-astra`,
+high) re-labels blind. A disagreement reaches the owner as the record with both readings and their
+reasons, never with a count or a total, and `classification.py` counts only after the last one is
+settled. Both readings are recorded.
+
+### 12.4 The gate
+
+> Profile `holdout6`: **PASS iff the 95% Wilson upper bound of the FP share over the 120 records of
+> round 6, main reading, is ≤ 0.40.**
+
+At most 37 FP. Reported beside it as §9.6. Round 6 is the last round of this gate. PASS: `TPX003`
+leaves preview in the release that ships `3db9200`. RED: §5.4 applies, `TPX003` stays in preview,
+and no round 7 is run. Committed: results and verdicts in `annotations.md`; the runs' pins in the
+profile, the artifact in a commit the next one reverts.

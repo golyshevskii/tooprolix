@@ -534,6 +534,30 @@
           "files_walked": 1700
         }
       }
+    },
+    "holdout6": {
+      "purpose": "the gate after amendment 8; round 6 alone, each pool in seeded order. Written before any of the twenty was cloned",
+      "threshold": 0.4,
+      "criterion": "wilson_upper",
+      "draws": [
+        {
+          "population": "exact",
+          "per_repo": 90,
+          "limit": 90,
+          "minimum": 0,
+          "seed": 20261212
+        },
+        {
+          "population": "near",
+          "per_repo": 30,
+          "limit": 30,
+          "minimum": 0,
+          "seed": 20261212
+        }
+      ],
+      "is_gate": true,
+      "threshold_reading": "main",
+      "repositories": 20
     }
   }
 }

@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -188,10 +189,17 @@ def tpx003_clusters(repo: str, report: Mapping[str, Any], population: Population
 
 
 def round_robin(
-    pools: Mapping[str, Sequence[Cluster]], per_repo: int, minimum: int = MINIMUM_SAMPLE, limit: int | None = None
+    pools: Mapping[str, Sequence[Cluster]],
+    per_repo: int,
+    minimum: int = MINIMUM_SAMPLE,
+    limit: int | None = None,
+    seed: int | None = None,
 ) -> list[Cluster]:
     """
     Return the first `per_repo` clusters of each repository, repositories interleaved by name.
+
+    With a `seed`, each pool is first shuffled by `random.Random(f"{seed}/{repo}")`, so a repository
+    is not represented by the directory that sorts first, and its draw ignores which others exist.
 
     Interleaving means a reviewer who stops early has still seen every repository. `limit` truncates
     the interleaved sequence, never the individual pools: cutting pools first is the
@@ -202,9 +210,14 @@ def round_robin(
     """
     ordered = sorted(pools)
     sampled: list[Cluster] = []
+    shuffled = {repo: list(pools[repo]) for repo in ordered}
+    if seed is not None:
+        for repo, pool in shuffled.items():
+            # `tpx003_clusters` orders each pool by address, so the shuffle sees the same list every time.
+            random.Random(f"{seed}/{repo}").shuffle(pool)
     for index in range(per_repo):
         for repo in ordered:
-            pool = pools[repo]
+            pool = shuffled[repo]
             if index < len(pool):
                 sampled.append(pool[index])
     if limit is not None:

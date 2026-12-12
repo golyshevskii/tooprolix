@@ -494,3 +494,67 @@ boundary). The other 24 records carry forward.
 | all | 11/30 = 0.367 | 7/30 = 0.233 | 0.118 – 0.409 |
 
 Calibration data, not held-out evidence: the 0.40 bar set against 0.367 does not move.
+
+## 14. Round 5 — RED (2026-12-10)
+
+`PREREGISTRATION.md` §11 (amendment 7, `fb97005`). Detector `3db9200`, binary sha256 `6304ee0c…`;
+no release ships it yet. The `holdout5` profile pins every run; the runs are not committed. The
+artifact is at `12041bc` and the next commit removes it; with the runs regenerated from the pinned
+checkouts, `uv run python3 corpus/classification.py --artifact corpus/holdout5_classification.json
+--runs <runs> --profile holdout5` prints the RED line.
+
+### 14.1 Runs
+
+Checkouts are blobless and sparse: `*.py`, `*.pyi`, `.gitattributes`, `.gitignore` and
+`pyproject.toml`, all the detector reads. The detector emits 1405 clusters (1152 exact, 253 near);
+`v0.7.0` emits 2615 on the same checkouts. Yuxi, yao-meta-skill and full-stack-ai-agent-template have
+none. full-stack-ai-agent-template skips 279 of its 392 files (Jinja-templated Python), past §9.4's
+1%, so it is not a measurement; it has no cluster to draw. agentic-awesome-skills skips 3 files,
+trustgraph and crawl4ai 1 each.
+
+### 14.2 The verdict
+
+Four Claude subagents labelled the 120 records in shuffled order, then codex re-labelled them blind;
+they agreed on 106 under the main reading. The owner settled the 14: Claude's reading for R5-16, 30,
+87; codex's for R5-31, 33, 39, 44, 58, 59, 67, 89, 100, 102, 114. R5-33, 44, 100, 102 and 114 were one
+ruling, that a generated file is not where the fix goes; amendment 8 writes it down.
+
+| population | FP / n | rate | 95% Wilson | ρ=0.10 | ρ=0.20 |
+|---|---|---|---|---|---|
+| exact | 27/90 | 0.300 | 0.215 – 0.401 | 0.200 – 0.423 | 0.188 – 0.442 |
+| near | 12/30 | 0.400 | 0.246 – 0.577 | 0.240 – 0.585 | 0.234 – 0.593 |
+| **all** | **39/120** | **0.325** | **0.248 – 0.413** | 0.230 – 0.437 | 0.216 – 0.458 |
+
+`DEFF = 1 + (m − 1)ρ`, `m` the row's records per repository (120 over 17 for all).
+
+**`RED: 95% Wilson upper bound 0.413 of FP share 0.325 against the pre-registered threshold 0.400
+(39 FP / 120 clusters)`, exit code 1.** Strict 46/120, Claude 30/120, codex 40/120. OpenContracts
+(7/9), ADR (5/9) and rocketride-server (5/10) carry 17 of the 39. `PREREGISTRATION.md` §5.4 applies:
+round 5 joins rounds 1–4 as development data, and `TPX003` stays in preview.
+
+### 14.3 Disclosed
+
+* **The owner saw both annotators' totals before settling.** §11.3 has disagreements settled before
+  anything is counted; the owner was told Claude 30, codex 40, 28 shared and the limit of 37 first.
+* **The annotators' brief went beyond §4 and §9.5.** It added a list of settled precedents and the
+  sentence "If an owner can be named, the cost of the fix does not matter".
+* **The draw represents a large repository by its first directory.** All nine OpenContracts records
+  are in `config/` (32 of 140 clusters, generated modules), all nine cognee records in
+  `cognee-connectors/` (14 of 595). An independent review found this after the result; amendment 8
+  shuffles each pool by a pre-registered seed.
+* **R5-1 and R5-3 stay TP.** Both annotators labelled them TP before the ruling on generated files,
+  under which they are FP (41/120). Round 5 is not re-labelled.
+
+### 14.4 Verdicts
+
+Every record not listed here is TP; locations, reasons and fixes are in the artifact. FP by shape:
+
+* side-by-side public API (12): R5-23, R5-35, R5-37, R5-45, R5-46, R5-73, R5-74, R5-85, R5-95, R5-96, R5-101, R5-113
+* a note that already cites its owner (10): R5-6, R5-16, R5-17, R5-31, R5-39, R5-58, R5-59, R5-75, R5-83, R5-89
+* generated code (6): R5-33, R5-44, R5-92, R5-100, R5-102, R5-114
+* a docstring the model reads as its prompt or tool description (4): R5-24, R5-77, R5-104, R5-112
+* commented-out code (2): R5-32, R5-86
+* a self-contained skill (2): R5-65, R5-91
+* scaffolded from a template (1): R5-60
+* templated summary (1): R5-88
+* a section banner (1): R5-4

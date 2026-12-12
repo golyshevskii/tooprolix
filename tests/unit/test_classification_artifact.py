@@ -341,6 +341,32 @@ class TestTheArtifactCannotDefineWhatItIsGradedAgainst:
         assert holdout.threshold == 0.40
 
 
+class TestRoundSixDrawsInSeededOrder:
+    """`PREREGISTRATION.md` §12: each repository's pool is shuffled by the pre-registered seed."""
+
+    def test_round_6_is_frozen_with_its_seed_before_any_run_exists(self) -> None:
+        holdout6 = profile("holdout6")
+
+        assert (holdout6.is_gate, holdout6.threshold, holdout6.criterion) == (True, 0.40, "wilson_upper")
+        assert [(draw.population, draw.limit, draw.seed) for draw in holdout6.draws] == [
+            ("exact", 90, 20261212),
+            ("near", 30, 20261212),
+        ]
+
+    def test_the_seed_reaches_the_draw(self, tmp_path: Path, holdout_runs: Path) -> None:
+        seeded = _probe(
+            tmp_path,
+            draws=[
+                {**draw, "seed": 1} for draw in json.loads(PREREGISTRATION.read_text())["profiles"]["holdout"]["draws"]
+            ],
+        )
+
+        assert (
+            classification._expected(seeded, holdout_runs).keys()
+            != classification._expected(holdout_profile(), holdout_runs).keys()
+        )
+
+
 class TestTheRunItselfIsGradedBeforeItsFindingsAreRead:
     """A hash proves a file did not change, not that the run walked the whole tree."""
 
