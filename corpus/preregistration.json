@@ -557,7 +557,169 @@
       ],
       "is_gate": true,
       "threshold_reading": "main",
-      "repositories": 20
+      "repositories": 20,
+      "runs": {
+        "01-OpenAdapt": {
+          "sha256": "9dd7df0aece8d1fea4039463efe83bcbb859648c6617b5a6d0302f9343a75678",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 3999
+        },
+        "02-prismor": {
+          "sha256": "a8a5da862dffaf5803f869cae9e65531dc125b0de4d1cc3177b445e1e3241d61",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 800
+        },
+        "03-WebsiteBench": {
+          "sha256": "d33b4164f40c94eb0820ce4c78c4661f4713c9073b9fc13fd67078cb7bcb03e4",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2147
+        },
+        "04-GOD": {
+          "sha256": "cbf5ec569678b59c2ec16636b8bcf263ec46570706d430503590e39c6b2d0d9e",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2866
+        },
+        "05-Agentlas-OS": {
+          "sha256": "9550fa13252ff1196049fd50578a209cf502edea03322d7d425509cc717044fd",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 715
+        },
+        "06-agents-universe": {
+          "sha256": "f5ec33cc86892cef984c4e437692c6cbba43ae00355ce88df8215671dab31874",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 494
+        },
+        "07-ApeRAG": {
+          "sha256": "18e06808db2d82d60b9a2462fd03ac1fe79916171c66e27146cf6796d01eebfd",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 347
+        },
+        "08-cli-agent-orchestrator": {
+          "sha256": "9199669ebef930fbf5e5a3ed56080684e78cb556825c4ce4b07f7ac2a6bbe7e4",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1543
+        },
+        "09-javis-os": {
+          "sha256": "feb7dac4b3b361ccf021f7dd7ac5ebfc4fc1972b69c30aceb44b6d0a8781f0dc",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2120
+        },
+        "10-neuro-san-studio": {
+          "sha256": "a4dae8b5025fa26290b859f6550806f9f2e5142f5d666cca9a195d2add0d0643",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 500
+        },
+        "11-cuga-agent": {
+          "sha256": "e3c9e98acb3092df673c0c70da112b9a6bec0ebf372ff09a406ff6c7824d2780",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1232
+        },
+        "12-squadra": {
+          "sha256": "8c488f559209ed537684d7dcf610e2e8aa348ca0b2d60c7b7f1b5ceb362d765c",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 383
+        },
+        "13-dimos": {
+          "sha256": "4c6f1951f0a175067d77edcb60d8b2378ba4f9b7f96cbc13c76d7d9968847fcb",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2197
+        },
+        "14-mobilerun": {
+          "sha256": "14b5ec7dcaeece6b833b3404fdb2aa47094b3a1b2ee486dfe9e3f45131efd11c",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 427
+        },
+        "15-ai-engineering-from-scratch-zh": {
+          "sha256": "c8dc9c637004d540da9cec245c91698e29050260815f7094d2b8b37ce10e1ff9",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2136
+        },
+        "16-innovation-lab-examples": {
+          "sha256": "af5f8e212a83de32dad5f6cc4afebdb729453ab06efb3e3cf0ecf2c86be943b7",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 594
+        },
+        "17-gflow-cli": {
+          "sha256": "82e2575f8981714dd591f524c8df57b3674fb7f2924c84b02eb5f88719895af0",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1365
+        },
+        "18-learn-agent-architecture": {
+          "sha256": "7393ebdc927470a8f01c395b3865e1432fdcf82c6b8728a553e80b33bc71d6b8",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 327
+        },
+        "19-img2threejs": {
+          "sha256": "09fe277e29d7f35db85e2b490dd080c6d8d0c8f591cf6f9a86f40b00310cbcae",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 372
+        },
+        "20-ToolUniverse": {
+          "sha256": "b9297b4061f6ea573402e07766816e638a46ff7977b49fb98c1808548f5c7d82",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 6226
+        }
+      }
     }
   }
 }
