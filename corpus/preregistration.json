@@ -371,7 +371,169 @@
       ],
       "is_gate": true,
       "threshold_reading": "main",
-      "repositories": 20
+      "repositories": 20,
+      "runs": {
+        "01-rocketride-server": {
+          "sha256": "3e0ec7b7c380fdacf7b191d7b5f426f06f2616061b1a7ba38f0868d4c3797873",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1915
+        },
+        "02-skills": {
+          "sha256": "b52a8d9633155b944ee1aae4ebc16894d96cfebbf8b4de229f39b72365fcb66e",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 443
+        },
+        "03-agentic-awesome-skills": {
+          "sha256": "4d47201419ca7a14337ad28d59d4644e7237355ec633ac82eea00d2b85dbe875",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 3,
+          "excluded": 0,
+          "files_walked": 2559
+        },
+        "04-Agent-S": {
+          "sha256": "da0f0fa97f5633c0abb829ef46e350ed25be71fe239618493ea6d6dc560b0611",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 267
+        },
+        "05-linkedin-mcp-server": {
+          "sha256": "e50faccfc175dac2d920ab5e1eba42fc96c6a03f3817f02e5d1630dc34789077",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 390
+        },
+        "06-cognee": {
+          "sha256": "95a873c52facb99b3db877b10570d28a0ebe145844381bc755d6310c971332e8",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 3958
+        },
+        "07-trulens": {
+          "sha256": "33890d69e12327b8e033681f22ccec7132b8adb00da1d839fec14fc6bf4f281e",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 656
+        },
+        "08-trustgraph": {
+          "sha256": "259587368ee09864001a4eccdc3e959e9dbcacc4e5cba8e854d6412cea7d968e",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 1,
+          "excluded": 0,
+          "files_walked": 1205
+        },
+        "09-ADR": {
+          "sha256": "5a7a57b29a48eae91387d3100d5252814150e30ac871504ece6395f9a211aabf",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 449
+        },
+        "10-crawl4ai": {
+          "sha256": "3d541d8fcb0c2d1009895d3469f1b1e2086f6ba30c5cd8f31b5d12d411cdc365",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 1,
+          "excluded": 0,
+          "files_walked": 542
+        },
+        "11-full-stack-ai-agent-template": {
+          "sha256": "759ba32557ba5149f434f5fe5629749e9b7cd40501d491d33ec22f8c4491ecfb",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 279,
+          "excluded": 0,
+          "files_walked": 392
+        },
+        "12-Yuxi": {
+          "sha256": "8c488f559209ed537684d7dcf610e2e8aa348ca0b2d60c7b7f1b5ceb362d765c",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 872
+        },
+        "13-yao-meta-skill": {
+          "sha256": "8c488f559209ed537684d7dcf610e2e8aa348ca0b2d60c7b7f1b5ceb362d765c",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 264
+        },
+        "14-CowAgent": {
+          "sha256": "363a2082960df58dacaa4969f1b079aafc4648f112f2bb31f9f8d98aff9d6b6e",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1303
+        },
+        "15-Tracekit": {
+          "sha256": "1f6a32f12d160ab6d9f51d8714e861451f24bfdc9b1357b24a9ef8ecb3f81828",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 571
+        },
+        "16-Tracely-ai": {
+          "sha256": "cbc6b1ab9f1c25326c68cd29016c7cdfe2f3e9f955ddce2336c1272eae25012f",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 429
+        },
+        "17-mcp-brasil": {
+          "sha256": "ea200ae7f7131142f67f2f67c675469e287826c9b1474f7e0127545cf82fb3ea",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 842
+        },
+        "18-Gym": {
+          "sha256": "db80fcd34622e53d4cb5c7fcee7b005d48dbc97ae4b36d8078aee6909127f3e1",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 5964
+        },
+        "19-webrouter": {
+          "sha256": "8fc21ed029c88754f9299a4dd001dc0595b19dfa0a71d0ff6b41163f232ef03f",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1172
+        },
+        "20-OpenContracts": {
+          "sha256": "eb6ccbafaec9ea54ea9d31c58509d7c477caa8c15fdd5ea1d4d758643ad51fd9",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1700
+        }
+      }
     }
   }
 }
