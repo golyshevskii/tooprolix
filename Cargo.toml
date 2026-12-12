@@ -68,9 +68,8 @@ unwrap_used = "deny"
 # binary 26.7% (`strip`, then `lto`/`codegen-units` for 14% more); no runtime effect survives.
 #
 # `panic = "abort"` IS FORBIDDEN in any profile: abort exits 134 (SIGABRT) instead of the 0/1/2
-# contract and loses `cli::emit`'s buffered stdout. Enforced by
-# `tests/cli.rs::no_cargo_profile_aborts_on_panic` and
-# `a_panic_in_a_release_build_stays_a_code_and_keeps_its_output`.
+# contract and loses `cli::emit`'s buffered stdout. `src/main.rs` refuses to compile with it, from
+# any source; `tests/cli.rs::no_cargo_profile_aborts_on_panic` keeps it out of this file.
 [profile.release]
 lto = "fat"
 codegen-units = 1
