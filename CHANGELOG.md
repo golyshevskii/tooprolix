@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1](https://github.com/golyshevskii/tooprolix/compare/v0.7.0...v0.7.1) - 2026-12-12
+
+### Added
+
+- *(duplicate)* compare explanations, not summaries, copied files, citations or tool directives, in TPX003 ([#111](https://github.com/golyshevskii/tooprolix/pull/111))
+
+### Other
+
+- refuse to compile with panic = "abort" and drop the panic example ([#113](https://github.com/golyshevskii/tooprolix/pull/113))
+
 ## [0.7.0](https://github.com/golyshevskii/tooprolix/compare/v0.6.1...v0.7.0) - 2026-12-09
 
 ### Added
