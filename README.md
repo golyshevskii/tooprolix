@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="assets/tooprolix.gif" width="68" height="68" alt="">
+  <img src="assets/TPX.gif" width="132" height="48" alt="">
 </p>
-
-<h1 align="center">tooprolix</h1>
 
 <p align="center">
   <strong>Less narration. More signal.</strong>

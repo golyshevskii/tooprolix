@@ -51,9 +51,9 @@ class TestRelativeAddressesAreMadeAbsolute:
 
     def test_a_relative_image_source_becomes_a_raw_url(self) -> None:
         # A `blob/` URL is an HTML page and would render as a broken image.
-        text = '<img src="assets/tooprolix.gif" width="128">\n'
+        text = '<img src="assets/TPX.gif" width="128">\n'
 
-        assert transform(text, root=REPO_ROOT) == f'<img src="{RAW}assets/tooprolix.gif" width="128">\n'
+        assert transform(text, root=REPO_ROOT) == f'<img src="{RAW}assets/TPX.gif" width="128">\n'
 
     def test_a_relative_html_href_becomes_a_blob_url(self) -> None:
         text = '<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-12130f.svg" alt="MIT"></a>\n'
