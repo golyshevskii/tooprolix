@@ -61,6 +61,8 @@ A block that names another module of the run is not compared: it already points 
 it says. The name is a path ending in `.py` or a dotted module path of two parts or more
 (`core/limits.py`, `pkg.core.limits.LIMIT`); a single word, a module outside the run, the block's
 own module (also through its package) and a name inside a tool directive do not count.
+In `cli/limits.py`, `limits.py` can refer to the file itself. Both `core/limits.py` and
+`core.limits.DEFAULT` point elsewhere when `core/limits.py` is in the run.
 
 A file that `.gitattributes` marks `linguist-generated` or `linguist-vendored`, as GitHub reads those
 attributes, takes no part in `TPX003`: nobody can merge copies a generator writes. Its volume still
