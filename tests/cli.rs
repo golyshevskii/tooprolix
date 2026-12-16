@@ -2902,6 +2902,27 @@ fn an_explicitly_named_path_is_checked_even_when_it_is_excluded() {
     assert!(stdout_of(&named_directory).contains("TPX001"));
 }
 
+#[test]
+#[cfg(unix)]
+fn exclude_preserves_the_extension_of_an_explicit_symlink() {
+    let scratch = Scratch::new("exclude-explicit-symlink");
+    scratch.write(
+        "pyproject.toml",
+        "[tool.tooprolix]\ncomment-max-volume = 0\nexclude = [\"vendor\"]\n",
+    );
+    let target = scratch.write("data.txt", "# why\n");
+    std::os::unix::fs::symlink(target, scratch.root.join("alias.py"))
+        .expect("a symlink is creatable");
+
+    let output = scratch.check_from("", "alias.py");
+
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert!(
+        stdout_of(&output).starts_with("alias.py:1: TPX001"),
+        "{output:?}"
+    );
+}
+
 /// `exclude` does not switch symlink following back on: adding a filter layer is how a walk gets
 /// rebuilt with different options.
 #[test]
@@ -4444,6 +4465,31 @@ fn two_reporting_flags_at_once_are_refused_rather_than_ranked() {
             stderr_of(&output)
         );
     }
+}
+
+#[test]
+fn a_closed_stderr_pipe_preserves_exit_codes_and_json() {
+    let check = |target: &str| {
+        let (reader, writer) = std::io::pipe().expect("stderr pipe is creatable");
+        drop(reader);
+        Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+            .args(["check", target, "--format", "json"])
+            .current_dir(repository_root())
+            .stderr(writer)
+            .output()
+            .expect("the binary cargo just built is executable")
+    };
+
+    let missing = check("tests/fixtures/does-not-exist");
+    assert_eq!(missing.status.code(), Some(2), "{missing:?}");
+    assert!(missing.stdout.is_empty());
+
+    let broken = "tests/fixtures/broken/syntax_error.py";
+    let normal = tooprolix(&["check", broken, "--format", "json"]);
+    let partial = check(broken);
+    assert_eq!(partial.status.code(), Some(1), "{partial:?}");
+    assert_eq!(document_of(&partial)["complete"], false);
+    assert_eq!(stdout_of(&partial), stdout_of(&normal));
 }
 
 /// A consumer that stops reading (`| head`) gets exit 0 and no panic, as in ruff, without losing

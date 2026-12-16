@@ -364,7 +364,14 @@ pub fn run<I: IntoIterator<Item = OsString>>(arguments: I) -> ExitCode {
     status(arguments).into()
 }
 
-/// [`run`] with the answer still an [`ExitStatus`], the failure already written to stderr.
+// A failed diagnostic must not discard the stdout report or change the exit status.
+macro_rules! diagnostic {
+    ($($arg:tt)*) => {
+        let _ = writeln!(std::io::stderr().lock(), $($arg)*);
+    };
+}
+
+/// [`run`] with the answer still an [`ExitStatus`], reporting failures to stderr when available.
 pub(crate) fn status<I: IntoIterator<Item = OsString>>(arguments: I) -> ExitStatus {
     execute(arguments).unwrap_or_else(|error| {
         // A closed pipe (`| head`) is the reader's choice: exit 0 as ruff does, not the Rust
@@ -372,7 +379,7 @@ pub(crate) fn status<I: IntoIterator<Item = OsString>>(arguments: I) -> ExitStat
         if reader_stopped_reading(&error) {
             return ExitStatus::Success;
         }
-        eprintln!("error: {error}");
+        diagnostic!("error: {error}");
         ExitStatus::Error
     })
 }
@@ -450,7 +457,7 @@ pub fn execute<I: IntoIterator<Item = OsString>>(arguments: I) -> Result<ExitSta
     let (config, walked_roots) = prepare_walks(&paths)?;
     if config.ignores_everything() {
         // "Nothing was found" must not look like "nothing could be found".
-        eprintln!(
+        diagnostic!(
             "warning: every rule ({}) is disabled by `ignore` in {}; this run cannot report a \
              finding",
             rules::shipping_codes(),
@@ -470,14 +477,14 @@ pub fn execute<I: IntoIterator<Item = OsString>>(arguments: I) -> Result<ExitSta
     // A walk that hit an unreadable `.py` already reported it; "no Python files" would contradict.
     if files.is_empty() && unwalkable.is_empty() {
         if paths.len() == 1 {
-            eprintln!("warning: no Python files under {}", paths[0].display());
+            diagnostic!("warning: no Python files under {}", paths[0].display());
         } else {
-            eprintln!("warning: no Python files under the selected paths");
+            diagnostic!("warning: no Python files under the selected paths");
         }
         // Name `exclude` when it emptied the walk. Gated on what the walk removed, not on the
         // configured globs: a glob that matched nothing emptied nothing.
         if excluded_measurable > 0 {
-            eprintln!(
+            diagnostic!(
                 // Not a completeness claim: `complete` stays true, `exclude` is a boundary.
                 "warning: `exclude` in {} removed {excluded_measurable} path(s) that could have \
                  been measured; nothing outside the excluded set was left to check",
@@ -650,7 +657,7 @@ fn report_skipped(skipped: &[Skipped], config: &Config) {
         .map(|entry| format!("  {}: {}", entry.path, entry.reason))
         .collect();
     lines.sort();
-    eprintln!(
+    diagnostic!(
         "warning: {} file(s) skipped:\n{}",
         skipped.len(),
         lines.join("\n")
@@ -658,7 +665,7 @@ fn report_skipped(skipped: &[Skipped], config: &Config) {
 
     // Only when TPX003 actually ran.
     if !config.ignores(Rule::DuplicateProse) {
-        eprintln!(
+        diagnostic!(
             "warning: TPX003 was computed over an incomplete set of files; a missing file makes a \
              different cluster graph, not the same clusters minus a file"
         );
@@ -774,12 +781,13 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
     if !root.exists() {
         return Err(Error::Missing(root.to_path_buf()));
     }
-    if root.is_file() && !is_python_source(root) {
+    let is_file = root.is_file();
+    if is_file && !is_python_source(root) {
         return Err(Error::NotPython(root.to_path_buf()));
     }
 
-    // Without `exclude` the walk uses the path as typed, untouched by canonicalisation.
-    let walked = if excluded.is_empty() {
+    // An explicit .py symlink can point to a file with a different extension.
+    let walked = if is_file || excluded.is_empty() {
         root.to_path_buf()
     } else {
         // Globs match relative to the config file, so walk the canonical root; `reroot` restores
@@ -1178,7 +1186,7 @@ fn warn_sorted(mut warnings: Vec<String>) {
     warnings.sort();
     warnings.dedup();
     for warning in warnings {
-        eprintln!("{warning}");
+        diagnostic!("{warning}");
     }
 }
 
