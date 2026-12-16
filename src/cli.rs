@@ -774,12 +774,13 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
     if !root.exists() {
         return Err(Error::Missing(root.to_path_buf()));
     }
-    if root.is_file() && !is_python_source(root) {
+    let is_file = root.is_file();
+    if is_file && !is_python_source(root) {
         return Err(Error::NotPython(root.to_path_buf()));
     }
 
-    // Without `exclude` the walk uses the path as typed, untouched by canonicalisation.
-    let walked = if excluded.is_empty() {
+    // An explicit .py symlink can point to a file with a different extension.
+    let walked = if is_file || excluded.is_empty() {
         root.to_path_buf()
     } else {
         // Globs match relative to the config file, so walk the canonical root; `reroot` restores
