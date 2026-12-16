@@ -86,8 +86,8 @@ lost, only folded.
 ## Output channels and ordering
 
 Findings and their final summary go to **stdout**; diagnostics go to **stderr**. Finding lines are
-sorted by address and byte-identical between runs. Piping stdout somewhere never loses a warning,
-and never mixes one into the data.
+sorted by address and byte-identical between runs. If stderr cannot accept a diagnostic, the CLI
+still writes the report to stdout and preserves the exit code.
 
 A complete non-clean run ends with the total and each non-zero code count, in code order:
 

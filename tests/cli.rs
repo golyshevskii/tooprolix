@@ -4467,6 +4467,31 @@ fn two_reporting_flags_at_once_are_refused_rather_than_ranked() {
     }
 }
 
+#[test]
+fn a_closed_stderr_pipe_preserves_exit_codes_and_json() {
+    let check = |target: &str| {
+        let (reader, writer) = std::io::pipe().expect("stderr pipe is creatable");
+        drop(reader);
+        Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+            .args(["check", target, "--format", "json"])
+            .current_dir(repository_root())
+            .stderr(writer)
+            .output()
+            .expect("the binary cargo just built is executable")
+    };
+
+    let missing = check("tests/fixtures/does-not-exist");
+    assert_eq!(missing.status.code(), Some(2), "{missing:?}");
+    assert!(missing.stdout.is_empty());
+
+    let broken = "tests/fixtures/broken/syntax_error.py";
+    let normal = tooprolix(&["check", broken, "--format", "json"]);
+    let partial = check(broken);
+    assert_eq!(partial.status.code(), Some(1), "{partial:?}");
+    assert_eq!(document_of(&partial)["complete"], false);
+    assert_eq!(stdout_of(&partial), stdout_of(&normal));
+}
+
 /// A consumer that stops reading (`| head`) gets exit 0 and no panic, as in ruff, without losing
 /// skip diagnostics. The reader closes before the child writes, so there is no race. Both formats:
 /// JSON is one `write_all`, text is a loop.
