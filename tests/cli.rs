@@ -2677,6 +2677,7 @@ fn a_note_naming_another_module_of_the_run_is_not_compared() {
     let scratch = Scratch::new("cited-owner");
     scratch.write("src/pkg/core/limits.py", "LIMIT = 3\n");
     scratch.write("src/pkg/core/__init__.py", "");
+    scratch.write("tools/itself.py", "");
     for (name, note, cited) in [
         (
             "path",
@@ -2721,6 +2722,11 @@ fn a_note_naming_another_module_of_the_run_is_not_compared() {
         (
             "itself",
             "Run python tools/itself.py from the root before every release here.",
+            true,
+        ),
+        (
+            "local",
+            "Run python local.py from this directory before every release here.",
             false,
         ),
     ] {
@@ -2730,8 +2736,6 @@ fn a_note_naming_another_module_of_the_run_is_not_compared() {
                 &format!("{tree}_{name} = 1\n# {note}\n# It was decided once, in review.\n"),
             );
         }
-        scratch.write("tools/itself.py", "");
-
         let output = scratch.check(&[]);
 
         assert_eq!(

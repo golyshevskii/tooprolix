@@ -44,7 +44,11 @@ impl Modules {
             return false;
         }
         let own = module_name(&block.path);
-        let own = last_part(&own);
+        // Match the same dotted suffixes as Modules::of, including the bare filename stem.
+        let is_own = |name: &str| {
+            own.strip_suffix(name)
+                .is_some_and(|prefix| prefix.is_empty() || prefix.ends_with('.'))
+        };
         let module = |name: &str| name.len() <= self.longest && self.names.contains(name);
         without_scaffolding(&compared_text(block.kind, raw))
             .split(|c: char| !is_token_char(c))
@@ -53,14 +57,14 @@ impl Modules {
                 if let Some(path) = token.strip_suffix(".py") {
                     let name = path.replace('/', ".");
                     let name = name.trim_end_matches(".__init__");
-                    return module(name) && last_part(name) != own;
+                    return module(name) && !is_own(name);
                 }
                 // `pkg.api.Client.send` names `pkg.api`: the longest module the token starts with,
                 // so a note on its own module does not name that module's package.
                 let mut name = token;
                 while let Some((parent, _)) = name.rsplit_once('.') {
                     if module(name) {
-                        return last_part(name) != own;
+                        return !is_own(name);
                     }
                     name = parent;
                 }
@@ -87,10 +91,6 @@ fn module_name(file: &Path) -> String {
 
 fn is_token_char(c: char) -> bool {
     c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '/')
-}
-
-fn last_part(name: &str) -> &str {
-    name.rsplit('.').next().unwrap_or(name)
 }
 
 #[cfg(test)]
@@ -121,6 +121,23 @@ mod tests {
 
         assert!(!modules.cited_by(&note("pkg/core/limits.py", text)));
         assert!(modules.cited_by(&note("old/mirror.py", text)));
+    }
+
+    #[test]
+    fn qualified_references_distinguish_modules_with_the_same_basename() {
+        let own = "src/score/limits.py";
+        let modules = modules(&[own, "core/limits.py"]);
+        let cites = |target: &str| {
+            let text = format!("# See {target} for the default.\n# Decided once.\n");
+            modules.cited_by(&note(own, &text))
+        };
+
+        assert!(!cites("score/limits.py"));
+        assert!(!cites("src.score.limits.DEFAULT"));
+        assert!(!cites("limits.py"));
+        assert!(!cites("limits.DEFAULT"));
+        assert!(cites("core/limits.py"));
+        assert!(cites("core.limits.DEFAULT"));
     }
 
     #[test]
