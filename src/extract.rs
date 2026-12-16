@@ -10,8 +10,9 @@
 //!   trailing or an excluded comment ends the run. A trailing comment is its own block unless it
 //!   is another tool's directive (`# fmt: skip`); an own-line directive stays in its run, and
 //!   `TPX003` neither compares it nor counts it as a line.
-//! * **Excluded** — a line-1 shebang, an encoding cookie on lines 1–2, `# noqa…`, `# type: …`, and
-//!   the opt-out marker ([`crate::rules::is_marker`]).
+//! * **Excluded** — a shebang at the start of the file (after an optional UTF-8 BOM), an own-line
+//!   encoding cookie on line 1 or on line 2 after a blank line or a comment without a cookie,
+//!   `# noqa…`, `# type: …`, and the opt-out marker ([`crate::rules::is_marker`]).
 //! * **Normalisation** — [`normalize`], as `corpus/measure.py::normalise` measured it.
 //! * **Duplicate candidates** — [`MIN_BLOCK_LINES`] and [`MIN_BLOCK_WORDS`]; smaller blocks are
 //!   kept for volume.
@@ -876,15 +877,19 @@ fn without_directive_lines(text: &str) -> Cow<'_, str> {
 
 /// Only an own-line comment can be a shebang or an encoding declaration.
 fn is_header_comment(source: &str, range: TextRange, index: &LineIndex) -> bool {
+    // Only two line boundaries matter. Avoid a binary search for every comment.
+    let starts = index.line_starts();
+    if starts.get(2).is_some_and(|&third| range.start() >= third) {
+        return false;
+    }
     let text = &source[range];
     if text.starts_with("#!") && range.start() == source.bom_start_offset() {
         return true;
     }
-    let line = index.line_index(range.start()).get();
-    if line > 2 || !has_encoding_cookie(text) {
+    if !has_encoding_cookie(text) {
         return false;
     }
-    if line == 1 {
+    if starts.get(1).is_none_or(|&second| range.start() < second) {
         return true;
     }
     // Python only consults line two after a blank line or a comment without a cookie.
@@ -1225,6 +1230,14 @@ mod tests {
         assert_eq!(extracted.len(), 2, "got {extracted:?}");
         assert_eq!(extracted[0].raw, "#! keep this value");
         assert_eq!(extracted[1].raw, "# encoding: use the default");
+    }
+
+    #[test]
+    fn an_indented_hash_bang_is_prose() {
+        let extracted = blocks("a.py", "  #! keep this value\n");
+
+        assert_eq!(extracted.len(), 1, "got {extracted:?}");
+        assert_eq!(extracted[0].raw, "#! keep this value");
     }
 
     #[test]
