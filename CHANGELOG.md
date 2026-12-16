@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.2](https://github.com/golyshevskii/tooprolix/compare/v0.7.1...v0.7.2) - 2026-12-16
+
+### Fixed
+
+- *(citations)* distinguish qualified references to same-named modules ([#120](https://github.com/golyshevskii/tooprolix/pull/120))
+- *(extract)* keep prose outside valid Python header positions ([#119](https://github.com/golyshevskii/tooprolix/pull/119))
+- *(cli)* honor explicit symlinks and preserve reports on stderr failure ([#118](https://github.com/golyshevskii/tooprolix/pull/118))
+
+### Other
+
+- *(readme)* shrink the TPX logo gif ([#116](https://github.com/golyshevskii/tooprolix/pull/116))
+- *(readme)* replace the logo with the TPX wordmark ([#114](https://github.com/golyshevskii/tooprolix/pull/114))
+
 ## [0.7.1](https://github.com/golyshevskii/tooprolix/compare/v0.7.0...v0.7.1) - 2026-12-12
 
 ### Added
