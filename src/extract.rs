@@ -24,8 +24,8 @@ use ruff_python_ast::statement_visitor::{StatementVisitor, walk_stmt};
 use ruff_python_ast::token::TokenKind;
 use ruff_python_ast::{self as ast, Stmt};
 use ruff_python_parser::{ParseError, parse_module};
-use ruff_python_trivia::has_leading_content;
-use ruff_source_file::{LineIndex, UniversalNewlines};
+use ruff_python_trivia::{has_leading_content, is_python_whitespace};
+use ruff_source_file::{LineIndex, LineRanges, UniversalNewlines};
 use ruff_text_size::{Ranged, TextRange};
 use thiserror::Error as ThisError;
 
@@ -764,12 +764,12 @@ fn comment_blocks(
         .filter(|token| token.kind() == TokenKind::Comment)
     {
         let range = token.range();
-        let line = index.line_index(range.start()).get();
-        if is_pragma(&source[range], line) {
+        let trailing = has_leading_content(range.start(), source);
+        if (!trailing && is_header_comment(source, range, index)) || is_pragma(&source[range]) {
             continue;
         }
         // A trailing comment is its own block; the code before it already ends any run.
-        if has_leading_content(range.start(), source) {
+        if trailing {
             if !is_tool_directive(&source[range]) {
                 blocks.push(comment_run(path, source, index, range, range));
             }
@@ -874,19 +874,29 @@ fn without_directive_lines(text: &str) -> Cow<'_, str> {
     Cow::Owned(kept)
 }
 
+/// Only an own-line comment can be a shebang or an encoding declaration.
+fn is_header_comment(source: &str, range: TextRange, index: &LineIndex) -> bool {
+    let text = &source[range];
+    if text.starts_with("#!") && range.start() == source.bom_start_offset() {
+        return true;
+    }
+    let line = index.line_index(range.start()).get();
+    if line > 2 || !has_encoding_cookie(text) {
+        return false;
+    }
+    if line == 1 {
+        return true;
+    }
+    // Python only consults line two after a blank line or a comment without a cookie.
+    let first = source
+        .line_str(source.bom_start_offset())
+        .trim_start_matches(is_python_whitespace);
+    first.is_empty() || (first.starts_with('#') && !has_encoding_cookie(first))
+}
+
 /// Whether a comment is a machine directive rather than prose.
-///
-/// `text` is the comment verbatim, `#` included; `line` is its 1-based line.
-fn is_pragma(text: &str, line: usize) -> bool {
-    // Keyed on line 1, not byte 0: a UTF-8 BOM pushes the shebang to byte 3.
-    if line == 1 && text.starts_with("#!") {
-        return true;
-    }
+fn is_pragma(text: &str) -> bool {
     let body = text.trim_start_matches('#').trim_start();
-    // PEP 263 puts the encoding declaration on line 1 or line 2 and nowhere else.
-    if line <= 2 && has_encoding_cookie(body) {
-        return true;
-    }
     let lowered = body.to_ascii_lowercase();
     // The marker line is decided by its single owner, `rules::is_marker`. Near-misses are not
     // excluded: dropping one mid-run would split the run; `crate::cli` warns about them instead.
@@ -1204,6 +1214,39 @@ mod tests {
 
         assert_eq!(extracted.len(), 1, "got {extracted:?}");
         assert_eq!((extracted[0].line_start, extracted[0].line_end), (1, 2));
+    }
+
+    #[test]
+    fn header_like_comments_after_code_are_prose() {
+        let source = "x = 1  #! keep this value\ny = 2  # encoding: use the default\n";
+
+        let extracted = blocks("a.py", source);
+
+        assert_eq!(extracted.len(), 2, "got {extracted:?}");
+        assert_eq!(extracted[0].raw, "#! keep this value");
+        assert_eq!(extracted[1].raw, "# encoding: use the default");
+    }
+
+    #[test]
+    fn a_cookie_like_comment_after_code_or_a_cookie_is_prose() {
+        for prefix in ["x = 1  ", "x = 1\n", "# coding: utf-8\n"] {
+            let source = format!("{prefix}# encoding: use the default\n");
+            let extracted = blocks("a.py", &source);
+
+            assert_eq!(extracted.len(), 1, "{source:?} gave {extracted:?}");
+            assert_eq!(extracted[0].raw, "# encoding: use the default");
+        }
+    }
+
+    #[test]
+    fn valid_encoding_cookies_are_excluded_even_with_a_byte_order_mark() {
+        for source in [
+            "\u{feff}# coding: utf-8\n",
+            "\u{feff}#!/usr/bin/env python3\r\n# coding=utf-8\r\n",
+            "\u{feff}\n  # coding: utf-8\n",
+        ] {
+            assert!(blocks("a.py", source).is_empty(), "{source:?}");
+        }
     }
 
     /// Each pragma test sits the pragma above a two-line run, so a leak is visible in the block
