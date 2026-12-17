@@ -1116,8 +1116,13 @@ fn explicit_socket_aliases_are_skipped_once() {
     let _listener = std::os::unix::net::UnixListener::bind(scratch.root.join("pipe.py"))
         .expect("a Unix socket is creatable");
 
-    let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
-        .args(["check", "pipe.py", "./pipe.py", "--format=json"])
+    let mut command = Command::new(env!("CARGO_BIN_EXE_tooprolix"));
+    command.args(["check", "pipe.py", "./pipe.py"]);
+    if scratch.root.join("PIPE.py").exists() {
+        command.arg("PIPE.py");
+    }
+    let output = command
+        .arg("--format=json")
         .current_dir(&scratch.root)
         .output()
         .expect("the binary cargo just built is executable");

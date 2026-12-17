@@ -940,7 +940,7 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
         file.parent()
             .zip(file.file_name())
             .and_then(|(parent, name)| {
-                // The parent of a bare argument like `pipe.py` is the empty path.
+                // The parent of a bare argument like `link.py` is the empty path.
                 let parent = if parent.as_os_str().is_empty() {
                     Path::new(".")
                 } else {
@@ -969,7 +969,15 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
     });
 
     let mut seen_skipped = HashSet::new();
-    skipped.retain(|entry| seen_skipped.insert(entry_identity(Path::new(&entry.path))));
+    skipped.retain(|entry| {
+        let path = Path::new(&entry.path);
+        // Preserve filesystem case folding for explicit non-regular files such as sockets.
+        seen_skipped.insert(if path.is_symlink() {
+            entry_identity(path)
+        } else {
+            path_identity(path)
+        })
+    });
 
     Walked {
         files,
