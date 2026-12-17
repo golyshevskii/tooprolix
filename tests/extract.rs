@@ -38,3 +38,36 @@ fn the_error_type_is_reachable_through_the_crate_root() {
     assert!(matches!(error, tooprolix::Error::UnsupportedSource(_)));
     assert!(error.to_string().contains("not a source"));
 }
+
+#[test]
+fn extract_handles_long_additions_on_a_small_stack() {
+    // Stack overflow aborts the process, so run this test alone in a child.
+    const CHILD: &str = "TOOPROLIX_EXTRACT_STACK_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        let status = std::process::Command::new(std::env::current_exe().expect("test executable"))
+            .arg("--exact")
+            .arg(std::thread::current().name().expect("test name"))
+            .env(CHILD, "1")
+            .status()
+            .expect("launch the stack test");
+        assert!(status.success(), "extract child exited with {status}");
+        return;
+    }
+
+    std::thread::Builder::new()
+        .stack_size(2 * 1024 * 1024)
+        .spawn(|| {
+            let sum = "1+".repeat(60_000);
+            for source in [
+                format!("x=1\n# y = {sum}1\n"),
+                format!("y = {sum}1\n# the total\n"),
+            ] {
+                let blocks = extract(Path::new("sum.py"), &source).expect("valid Python");
+                assert_eq!(blocks.len(), 1);
+                assert_eq!(blocks[0].kind, ProseKind::Comment);
+            }
+        })
+        .expect("start a 2 MiB worker")
+        .join()
+        .expect("extract finished");
+}

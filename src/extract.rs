@@ -41,6 +41,9 @@ pub const MIN_BLOCK_LINES: usize = 2;
 /// The conservative end of a measured 6–10 plateau (`corpus/REPORT.md`).
 pub const MIN_BLOCK_WORDS: usize = 8;
 
+/// CLI worker stack and fallback for library callers. AST drop recurses even after Ruff returns.
+pub(crate) const PARSE_STACK: usize = 64 << 20;
+
 /// Everything that can go wrong while reading prose out of a source file.
 #[derive(Debug, ThisError)]
 #[non_exhaustive]
@@ -624,7 +627,15 @@ pub fn extract(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
     if !is_python_source(path) {
         return Err(Error::UnsupportedSource(path.to_path_buf()));
     }
-    let mut blocks = python_blocks(path, source)?;
+    // Keep both syntax trees (source and commented-out code) on the grown stack through drop.
+    // Long operator chains took up to 128 stack bytes per input byte in debug and 64 in
+    // release on macOS arm64. Double those estimates, bounded by the CLI worker stack.
+    let bytes_per_byte = if cfg!(debug_assertions) { 256 } else { 128 };
+    let reserve = source
+        .len()
+        .saturating_mul(bytes_per_byte)
+        .clamp(256 << 10, PARSE_STACK);
+    let mut blocks = stacker::maybe_grow(reserve, PARSE_STACK, || python_blocks(path, source))?;
 
     blocks.sort_by(|left, right| left.coordinates().cmp(&right.coordinates()));
     Ok(blocks)
