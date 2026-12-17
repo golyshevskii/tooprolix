@@ -926,6 +926,7 @@ dependencies = [
  "ruff_text_size",
  "serde",
  "serde_json",
+ "stacker",
  "thiserror",
  "toml",
 ]

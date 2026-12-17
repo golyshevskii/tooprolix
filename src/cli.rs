@@ -1127,12 +1127,6 @@ impl Drop for Held<'_> {
     }
 }
 
-/// The stack of each [`in_parallel`] thread.
-///
-/// Dropping a syntax tree recurses once per nesting level and an overflow aborts the process; the
-/// parser grows its own stack. 64 MiB holds 300 000 nested calls; untouched pages stay virtual.
-const WORKER_STACK: usize = 64 << 20;
-
 /// `work` applied to every item on all available cores, the results in input order.
 ///
 /// Every item runs on a worker, so how deep a file may nest does not depend on the core count.
@@ -1157,7 +1151,8 @@ pub(crate) fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R 
         let workers: Vec<_> = (0..threads)
             .filter_map(|_| {
                 std::thread::Builder::new()
-                    .stack_size(WORKER_STACK)
+                    // Leave room for the worker frames above the parser.
+                    .stack_size(extract::PARSE_STACK + (1 << 20))
                     .spawn_scoped(scope, claim)
                     .ok()
             })
