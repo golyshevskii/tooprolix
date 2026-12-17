@@ -148,8 +148,7 @@ impl PerFileLimits {
                 .per_file_limits
                 .iter()
                 .filter_map(|entry| {
-                    let mut builder = per_file_matcher(base);
-                    builder.add_line(None, &entry.glob).ok()?;
+                    let builder = per_file_matcher(base, &entry.glob).ok()?;
                     Some((entry.kind, entry.max_volume, builder.build().ok()?))
                 })
                 .collect()
@@ -646,12 +645,18 @@ pub(crate) fn exclude_matcher(config: &Config) -> Result<Override, Error> {
 
 /// A matcher builder that reads globs the way `exclude`'s [`OverrideBuilder`] does: an unclosed
 /// `[` is an error, where plain gitignore would read `a[` as a literal name that matches nothing.
-fn per_file_matcher(base: &Path) -> GitignoreBuilder {
+fn per_file_matcher(base: &Path, glob: &str) -> Result<GitignoreBuilder, ignore::Error> {
     #[cfg(test)]
     PER_FILE_BUILDS.set(PER_FILE_BUILDS.get() + 1);
     let mut builder = GitignoreBuilder::new(base);
     builder.allow_unclosed_class(false);
-    builder
+    // A TOML key starting with # names a path. Gitignore would discard it as a comment.
+    if glob.starts_with('#') {
+        builder.add_line(None, &format!(r"\{glob}"))?;
+    } else {
+        builder.add_line(None, glob)?;
+    }
+    Ok(builder)
 }
 
 /// Reads one `per-file-*-max-volume` table: `"glob" = words`, in file order.
@@ -686,8 +691,7 @@ fn read_per_file(
                  write a plain glob with `/` separators"
             )));
         }
-        per_file_matcher(Path::new("."))
-            .add_line(None, &glob)
+        per_file_matcher(Path::new("."), &glob)
             .map_err(|error| bad(format!("`{raw}` is not a valid glob: {error}")))?;
         entries.push(PerFileLimit {
             kind,

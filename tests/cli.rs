@@ -408,6 +408,28 @@ fn per_file_tables_set_the_limit_for_the_files_they_match() {
     );
 }
 
+#[test]
+fn per_file_comment_limit_matches_a_literal_leading_hash() {
+    let scratch = Scratch::new("per-file-hash");
+    scratch.write(
+        "pyproject.toml",
+        "[tool.tooprolix.per-file-comment-max-volume]\n\"#demo.py\" = 0\n",
+    );
+    scratch.write("h/#demo.py", "# hello\n");
+    scratch.write("h/demo.py", "# hello\n");
+
+    let output = scratch.check(&["--format", "json"]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let document = document_of(&output);
+    assert_eq!(document["complete"], true, "{document}");
+    let findings = document["findings"]
+        .as_array()
+        .expect("findings is an array");
+    assert_eq!(findings.len(), 1, "{document}");
+    assert_eq!(findings[0]["code"], "TPX001");
+    assert_eq!(findings[0]["path"], "./h/#demo.py");
+}
+
 /// Whitespace between own-line comments cannot reset accumulated `TPX001` volume, or the limit
 /// could be dodged by pressing Enter. The whole stdout is pinned: the summary proves one finding.
 #[test]
@@ -1047,6 +1069,44 @@ fn multiple_explicit_paths() {
     assert_eq!(missing.status.code(), Some(2), "{missing:?}");
     assert_eq!(stdout_of(&missing), "", "{missing:?}");
     assert!(stderr_of(&missing).contains("does-not-exist"));
+}
+
+#[test]
+#[cfg(unix)]
+fn skipped_symlinks_to_one_target_are_reported_once_per_entry() {
+    let scratch = Scratch::new("shared-symlink-target");
+    scratch.write("data.txt", "");
+    for dir in ["a", "b"] {
+        let root = scratch.root.join(dir);
+        std::fs::create_dir(&root).expect("a scratch directory is creatable");
+        std::os::unix::fs::symlink("../data.txt", root.join("link.py"))
+            .expect("a symlink is creatable");
+    }
+
+    let both = ["a/link.py", "b/link.py"];
+    for (roots, expected) in [
+        (["a", "./a"], &both[..1]),
+        (["b", "a"], &both[..]),
+        (["a", "b"], &both[..]),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+            .arg("check")
+            .args(roots)
+            .args(["--format", "json"])
+            .current_dir(&scratch.root)
+            .output()
+            .expect("the binary cargo just built is executable");
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        let document = document_of(&output);
+        assert_eq!(document["complete"], false, "{document}");
+        let skipped: Vec<&str> = document["skipped"]
+            .as_array()
+            .expect("skipped is an array")
+            .iter()
+            .map(|entry| entry["path"].as_str().expect("a skipped path"))
+            .collect();
+        assert_eq!(skipped, expected, "{roots:?}");
+    }
 }
 
 /// An explicitly named file wins over every spelling of the same file reached by a walk.

@@ -932,12 +932,12 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
             files.push(file);
         }
     }
-    // A walked file is a regular file, never a symlink, so its directory's identity plus its name
-    // is its own: one `canonicalize` per directory, not per file (9% of a 15 000-file run).
+    // A walked regular file and a skipped symlink are both identified by directory and name.
+    // Following the final component would collapse separate links to the same target.
+    // Cache one `canonicalize` per directory, not per file (9% of a 15 000-file run).
     let mut directories: HashMap<PathBuf, Option<PathBuf>> = HashMap::new();
-    for file in nested_files {
-        let identity = file
-            .parent()
+    let mut entry_identity = |file: &Path| {
+        file.parent()
             .zip(file.file_name())
             .and_then(|(parent, name)| {
                 directories
@@ -946,8 +946,10 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
                     .as_ref()
                     .map(|directory| directory.join(name))
             })
-            .unwrap_or_else(|| path_identity(&file));
-        if measured.insert(identity) {
+            .unwrap_or_else(|| file.to_path_buf())
+    };
+    for file in nested_files {
+        if measured.insert(entry_identity(&file)) {
             files.push(file);
         }
     }
@@ -961,10 +963,7 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
     });
 
     let mut seen_skipped = HashSet::new();
-    skipped.retain(|entry| {
-        let identity = path_identity(Path::new(&entry.path));
-        seen_skipped.insert(identity)
-    });
+    skipped.retain(|entry| seen_skipped.insert(entry_identity(Path::new(&entry.path))));
 
     Walked {
         files,
