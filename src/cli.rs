@@ -940,6 +940,12 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
         file.parent()
             .zip(file.file_name())
             .and_then(|(parent, name)| {
+                // The parent of a bare argument like `pipe.py` is the empty path.
+                let parent = if parent.as_os_str().is_empty() {
+                    Path::new(".")
+                } else {
+                    parent
+                };
                 directories
                     .entry(parent.to_path_buf())
                     .or_insert_with(|| std::fs::canonicalize(parent).ok())

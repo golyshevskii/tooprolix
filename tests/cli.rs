@@ -1109,6 +1109,30 @@ fn skipped_symlinks_to_one_target_are_reported_once_per_entry() {
     }
 }
 
+#[test]
+#[cfg(unix)]
+fn explicit_socket_aliases_are_skipped_once() {
+    let scratch = Scratch::new("socket");
+    let _listener = std::os::unix::net::UnixListener::bind(scratch.root.join("pipe.py"))
+        .expect("a Unix socket is creatable");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+        .args(["check", "pipe.py", "./pipe.py", "--format=json"])
+        .current_dir(&scratch.root)
+        .output()
+        .expect("the binary cargo just built is executable");
+
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let document = document_of(&output);
+    assert_eq!(document["complete"], false, "{document}");
+    assert_eq!(
+        document["skipped"].as_array().map(Vec::len),
+        Some(1),
+        "{document}"
+    );
+    assert_eq!(document["skipped"][0]["path"], "pipe.py");
+}
+
 /// An explicitly named file wins over every spelling of the same file reached by a walk.
 #[test]
 #[cfg(unix)]
