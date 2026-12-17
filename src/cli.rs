@@ -1151,7 +1151,8 @@ pub(crate) fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R 
         let workers: Vec<_> = (0..threads)
             .filter_map(|_| {
                 std::thread::Builder::new()
-                    .stack_size(extract::PARSE_STACK)
+                    // Leave room for the worker frames above the parser.
+                    .stack_size(extract::PARSE_STACK + (1 << 20))
                     .spawn_scoped(scope, claim)
                     .ok()
             })
