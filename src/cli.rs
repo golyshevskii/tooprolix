@@ -969,14 +969,25 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
     });
 
     let mut seen_skipped = HashSet::new();
+    #[cfg(unix)]
+    let mut seen_links = HashSet::new();
     skipped.retain(|entry| {
         let path = Path::new(&entry.path);
-        // Preserve filesystem case folding for explicit non-regular files such as sockets.
-        seen_skipped.insert(if path.is_symlink() {
-            entry_identity(path)
-        } else {
-            path_identity(path)
-        })
+        if let Ok(metadata) = path.symlink_metadata()
+            && metadata.is_symlink()
+        {
+            // On a case-insensitive filesystem the same link can have several spellings.
+            // A hard-linked symlink has multiple directory entries, so keep those by name.
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                if metadata.nlink() == 1 {
+                    return seen_links.insert((metadata.dev(), metadata.ino()));
+                }
+            }
+            return seen_skipped.insert(entry_identity(path));
+        }
+        seen_skipped.insert(path_identity(path))
     });
 
     Walked {

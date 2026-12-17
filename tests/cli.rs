@@ -1116,26 +1116,41 @@ fn explicit_socket_aliases_are_skipped_once() {
     let _listener = std::os::unix::net::UnixListener::bind(scratch.root.join("pipe.py"))
         .expect("a Unix socket is creatable");
 
-    let mut command = Command::new(env!("CARGO_BIN_EXE_tooprolix"));
-    command.args(["check", "pipe.py", "./pipe.py"]);
-    if scratch.root.join("PIPE.py").exists() {
-        command.arg("PIPE.py");
+    for link in ["link.py", "other.py"] {
+        std::os::unix::fs::symlink("pipe.py", scratch.root.join(link))
+            .expect("a symlink is creatable");
     }
-    let output = command
-        .arg("--format=json")
-        .current_dir(&scratch.root)
-        .output()
-        .expect("the binary cargo just built is executable");
 
-    assert_eq!(output.status.code(), Some(1), "{output:?}");
-    let document = document_of(&output);
-    assert_eq!(document["complete"], false, "{document}");
-    assert_eq!(
-        document["skipped"].as_array().map(Vec::len),
-        Some(1),
-        "{document}"
-    );
-    assert_eq!(document["skipped"][0]["path"], "pipe.py");
+    for (paths, alias, expected) in [
+        (vec!["pipe.py", "./pipe.py"], "PIPE.py", vec!["pipe.py"]),
+        (
+            vec!["link.py", "./link.py", "other.py"],
+            "LINK.py",
+            vec!["link.py", "other.py"],
+        ),
+    ] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_tooprolix"));
+        command.arg("check").args(paths);
+        if scratch.root.join(alias).exists() {
+            command.arg(alias);
+        }
+        let output = command
+            .arg("--format=json")
+            .current_dir(&scratch.root)
+            .output()
+            .expect("the binary cargo just built is executable");
+
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        let document = document_of(&output);
+        assert_eq!(document["complete"], false, "{document}");
+        let skipped: Vec<&str> = document["skipped"]
+            .as_array()
+            .expect("skipped is an array")
+            .iter()
+            .map(|entry| entry["path"].as_str().expect("a skipped path"))
+            .collect();
+        assert_eq!(skipped, expected, "{document}");
+    }
 }
 
 /// An explicitly named file wins over every spelling of the same file reached by a walk.
