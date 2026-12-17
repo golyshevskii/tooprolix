@@ -932,22 +932,30 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
             files.push(file);
         }
     }
-    // A walked file is a regular file, never a symlink, so its directory's identity plus its name
-    // is its own: one `canonicalize` per directory, not per file (9% of a 15 000-file run).
+    // A walked regular file and a skipped symlink are both identified by directory and name.
+    // Following the final component would collapse separate links to the same target.
+    // Cache one `canonicalize` per directory, not per file (9% of a 15 000-file run).
     let mut directories: HashMap<PathBuf, Option<PathBuf>> = HashMap::new();
-    for file in nested_files {
-        let identity = file
-            .parent()
+    let mut entry_identity = |file: &Path| {
+        file.parent()
             .zip(file.file_name())
             .and_then(|(parent, name)| {
+                // The parent of a bare argument like `link.py` is the empty path.
+                let parent = if parent.as_os_str().is_empty() {
+                    Path::new(".")
+                } else {
+                    parent
+                };
                 directories
                     .entry(parent.to_path_buf())
                     .or_insert_with(|| std::fs::canonicalize(parent).ok())
                     .as_ref()
                     .map(|directory| directory.join(name))
             })
-            .unwrap_or_else(|| path_identity(&file));
-        if measured.insert(identity) {
+            .unwrap_or_else(|| file.to_path_buf())
+    };
+    for file in nested_files {
+        if measured.insert(entry_identity(&file)) {
             files.push(file);
         }
     }
@@ -961,9 +969,25 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
     });
 
     let mut seen_skipped = HashSet::new();
+    #[cfg(unix)]
+    let mut seen_links = HashSet::new();
     skipped.retain(|entry| {
-        let identity = path_identity(Path::new(&entry.path));
-        seen_skipped.insert(identity)
+        let path = Path::new(&entry.path);
+        if let Ok(metadata) = path.symlink_metadata()
+            && metadata.is_symlink()
+        {
+            // On a case-insensitive filesystem the same link can have several spellings.
+            // A hard-linked symlink has multiple directory entries, so keep those by name.
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                if metadata.nlink() == 1 {
+                    return seen_links.insert((metadata.dev(), metadata.ino()));
+                }
+            }
+            return seen_skipped.insert(entry_identity(path));
+        }
+        seen_skipped.insert(path_identity(path))
     });
 
     Walked {
