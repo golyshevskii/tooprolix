@@ -28,6 +28,8 @@ thiserror = "2.0.0"
 ruff_python_ast = "=0.0.23"
 # `stacker`, as in ruff and ty: deep nesting grows the parser's stack instead of aborting the run.
 ruff_python_parser = { version = "=0.0.23", features = ["stacker"] }
+# Cover the visitor and recursive AST drop after the parser returns.
+stacker = "0.1.25"
 # Already in Cargo.lock under the parser, so naming them adds no compiled code:
 #   * `ruff_source_file` — byte offset to 1-based line number.
 #   * `ruff_text_size` — the `Ranged` trait (`token.range()`), not re-exported by the AST crate.

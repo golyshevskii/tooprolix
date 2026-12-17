@@ -38,3 +38,46 @@ fn the_error_type_is_reachable_through_the_crate_root() {
     assert!(matches!(error, tooprolix::Error::UnsupportedSource(_)));
     assert!(error.to_string().contains("not a source"));
 }
+
+#[test]
+fn extract_handles_deep_expressions_on_library_threads() {
+    // Stack overflow aborts the process, so run this test alone in a child.
+    const CHILD: &str = "TOOPROLIX_EXTRACT_STACK_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        let child = std::process::Command::new(std::env::current_exe().expect("test executable"))
+            .args([
+                "--exact",
+                stringify!(extract_handles_deep_expressions_on_library_threads),
+            ])
+            .env(CHILD, "1")
+            .output()
+            .expect("launch the stack test");
+        assert!(
+            child.status.success() && String::from_utf8_lossy(&child.stdout).contains("1 passed"),
+            "expected exactly one successful stack test: {child:?}"
+        );
+        return;
+    }
+
+    // A unary chain fits one operator per byte. Exercise a small thread and one just
+    // above the growth threshold for 100,000 operators in the respective profile.
+    for mib in [2, if cfg!(debug_assertions) { 25 } else { 13 }] {
+        std::thread::Builder::new()
+            .stack_size(mib << 20)
+            .spawn(|| {
+                let sum = "1+".repeat(60_000);
+                for source in [
+                    format!("y = {}1\n# the result\n", "-".repeat(100_000)),
+                    format!("x=1\n# y = {sum}1\n"),
+                    format!("y = {sum}1\n# the total\n"),
+                ] {
+                    let blocks = extract(Path::new("sum.py"), &source).expect("valid Python");
+                    assert_eq!(blocks.len(), 1);
+                    assert_eq!(blocks[0].kind, ProseKind::Comment);
+                }
+            })
+            .expect("start a library worker")
+            .join()
+            .expect("extract finished");
+    }
+}
