@@ -22,8 +22,8 @@ keywords = [
     "static-analysis",
 ]
 # PEP 639 SPDX expression plus files; `scripts/check_artifact.py` grades both archives.
-license = "MIT"
-license-files = ["LICENSE", "THIRD-PARTY-LICENSES.html"]
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-APACHE", "LICENSE-MIT", "THIRD-PARTY-LICENSES.html"]
 # No `Python :: 3.x` rows: the wheel is `py3-none-<platform>` with no Python code in it.
 classifiers = [
     "Development Status :: 3 - Alpha",

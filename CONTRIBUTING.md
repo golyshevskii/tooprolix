@@ -138,7 +138,7 @@ uvx maturin==1.14.1 build --release --locked --out dist   # a wheel for this mac
 # The date is REQUIRED: it is the oracle the check compares against. Use `unknown` for an sdist
 # built with no SOURCE_DATE_EPOCH.
 scripts/install-smoke.sh dist/tooprolix-*.whl "$(git log -1 --format=%cs)"
-# MIT metadata, a physical LICENSE, docs/ in the sdist, and the TRANSFORMED README as description.
+# MIT OR Apache-2.0 metadata, both licence texts, docs/ in the sdist, and the TRANSFORMED README as description.
 uv run --no-project python scripts/check_artifact.py dist/tooprolix-*.whl README.md
 ```
 

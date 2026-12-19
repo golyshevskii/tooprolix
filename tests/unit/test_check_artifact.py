@@ -16,18 +16,24 @@ import pytest
 from check_artifact import REQUIRED_HEADERS, REQUIRED_LICENSE_FILES, main, tag_set
 
 DESCRIPTION = "# tooprolix\n\nThe transformed README.\n"
-EXPECTED_LICENSE_FILES = ("LICENSE", "THIRD-PARTY-LICENSES.html")
+EXPECTED_LICENSE_FILES = ("LICENSE-APACHE", "LICENSE-MIT", "THIRD-PARTY-LICENSES.html")
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_LICENSE_BYTES = {path: (PROJECT_ROOT / path).read_bytes() for path in EXPECTED_LICENSE_FILES}
 LICENSE_HEADERS = "".join(f"License-File: {path}\n" for path in EXPECTED_LICENSE_FILES)
 HEADERS = (
     "Metadata-Version: 2.4\nName: tooprolix\nVersion: 0.0.0\n"
-    f"License-Expression: MIT\n{LICENSE_HEADERS}Requires-Python: >=3.11\n"
+    f"License-Expression: MIT OR Apache-2.0\n{LICENSE_HEADERS}Requires-Python: >=3.11\n"
 )
 
 
 def _metadata(headers: str = HEADERS, description: str = DESCRIPTION) -> bytes:
     return f"{headers}\n{description}".encode()
+
+
+def _licence_files(missing: str | None, replaced: tuple[str, bytes] | None) -> list[tuple[str, bytes]]:
+    """Every required licence file with its committed bytes, minus `missing`, with `replaced` swapped in."""
+    contents = {**EXPECTED_LICENSE_BYTES, **dict([replaced] if replaced else [])}
+    return [(name, data) for name, data in contents.items() if name != missing]
 
 
 #: Filename carries the compressed tag set; `.dist-info/WHEEL` has one `Tag:` line per tag.
@@ -39,10 +45,8 @@ def _wheel(
     path: Path,
     *,
     metadata: bytes | None = None,
-    licence: bool = True,
-    third_party_licences: bool = True,
-    licence_bytes: bytes | None = None,
-    third_party_licence_bytes: bytes | None = None,
+    missing: str | None = None,
+    replaced: tuple[str, bytes] | None = None,
     compressed: str = "py3-none-any",
     wheel_file: str | None = None,
 ) -> Path:
@@ -51,18 +55,8 @@ def _wheel(
         archive.writestr("tooprolix-0.0.0.dist-info/METADATA", metadata or _metadata())
         archive.writestr("tooprolix-0.0.0.dist-info/WHEEL", wheel_file or f"Wheel-Version: 1.0\nTag: {compressed}\n")
         archive.writestr("tooprolix-0.0.0.data/scripts/tooprolix", b"\x7fELF")
-        if licence:
-            archive.writestr(
-                "tooprolix-0.0.0.dist-info/licenses/LICENSE",
-                EXPECTED_LICENSE_BYTES["LICENSE"] if licence_bytes is None else licence_bytes,
-            )
-        if third_party_licences:
-            archive.writestr(
-                "tooprolix-0.0.0.dist-info/licenses/THIRD-PARTY-LICENSES.html",
-                EXPECTED_LICENSE_BYTES["THIRD-PARTY-LICENSES.html"]
-                if third_party_licence_bytes is None
-                else third_party_licence_bytes,
-            )
+        for name, data in _licence_files(missing, replaced):
+            archive.writestr(f"tooprolix-0.0.0.dist-info/licenses/{name}", data)
     return wheel
 
 
@@ -70,10 +64,8 @@ def _sdist(
     path: Path,
     *,
     metadata: bytes | None = None,
-    licence: bool = True,
-    third_party_licences: bool = True,
-    licence_bytes: bytes | None = None,
-    third_party_licence_bytes: bytes | None = None,
+    missing: str | None = None,
+    replaced: tuple[str, bytes] | None = None,
     docs: bool = True,
 ) -> Path:
     sdist = path / "tooprolix-0.0.0.tar.gz"
@@ -85,17 +77,8 @@ def _sdist(
             archive.addfile(info, io.BytesIO(data))
 
         add("tooprolix-0.0.0/PKG-INFO", metadata or _metadata())
-        if licence:
-            add(
-                "tooprolix-0.0.0/LICENSE", EXPECTED_LICENSE_BYTES["LICENSE"] if licence_bytes is None else licence_bytes
-            )
-        if third_party_licences:
-            add(
-                "tooprolix-0.0.0/THIRD-PARTY-LICENSES.html",
-                EXPECTED_LICENSE_BYTES["THIRD-PARTY-LICENSES.html"]
-                if third_party_licence_bytes is None
-                else third_party_licence_bytes,
-            )
+        for name, data in _licence_files(missing, replaced):
+            add(f"tooprolix-0.0.0/{name}", data)
         if docs:
             add("tooprolix-0.0.0/docs/cli-contract.md", b"x\n")
             add("tooprolix-0.0.0/docs/rules-and-configuration.md", b"x\n")
@@ -144,13 +127,7 @@ class TestEachPromiseIsRefusedSeparately:
     def test_each_declared_required_licence_file_must_exist(
         self, tmp_path: Path, readme: Path, kind: str, required: str
     ) -> None:
-        has_project_licence = required != "LICENSE"
-        has_third_party_licences = required != "THIRD-PARTY-LICENSES.html"
-        archive = (
-            _wheel(tmp_path, licence=has_project_licence, third_party_licences=has_third_party_licences)
-            if kind == "wheel"
-            else _sdist(tmp_path, licence=has_project_licence, third_party_licences=has_third_party_licences)
-        )
+        archive = _wheel(tmp_path, missing=required) if kind == "wheel" else _sdist(tmp_path, missing=required)
 
         assert main([str(archive), str(readme)]) == 1
 
@@ -160,18 +137,16 @@ class TestEachPromiseIsRefusedSeparately:
     def test_each_required_licence_file_must_match_the_committed_bytes(
         self, tmp_path: Path, readme: Path, kind: str, required: str, contents: bytes
     ) -> None:
-        licence_bytes = contents if required == "LICENSE" else None
-        third_party_licence_bytes = contents if required == "THIRD-PARTY-LICENSES.html" else None
-        archive = (
-            _wheel(tmp_path, licence_bytes=licence_bytes, third_party_licence_bytes=third_party_licence_bytes)
-            if kind == "wheel"
-            else _sdist(tmp_path, licence_bytes=licence_bytes, third_party_licence_bytes=third_party_licence_bytes)
-        )
+        replaced = (required, contents)
+        archive = _wheel(tmp_path, replaced=replaced) if kind == "wheel" else _sdist(tmp_path, replaced=replaced)
 
         assert main([str(archive), str(readme)]) == 1
 
-    def test_a_licence_that_is_not_mit_fails(self, tmp_path: Path, readme: Path) -> None:
-        headers = HEADERS.replace("License-Expression: MIT", "License-Expression: Apache-2.0")
+    @pytest.mark.parametrize("expression", ["MIT", "Apache-2.0", "Apache-2.0 OR MIT"])
+    def test_a_licence_that_is_not_the_dual_licence_fails(self, tmp_path: Path, readme: Path, expression: str) -> None:
+        # One half alone is the likeliest regression; the swapped order is the same licence, spelt
+        # differently from the `pyproject.toml` value the contract pins.
+        headers = HEADERS.replace("License-Expression: MIT OR Apache-2.0", f"License-Expression: {expression}")
 
         assert main([str(_wheel(tmp_path, metadata=_metadata(headers))), str(readme)]) == 1
 

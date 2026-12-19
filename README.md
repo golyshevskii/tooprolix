@@ -97,3 +97,8 @@ test that stays green when its guarantee is broken is deleted.
 | [`corpus/REPORT.md`](corpus/REPORT.md) | How the thresholds were calibrated on the pinned corpus |
 | [`corpus/annotations.md`](corpus/annotations.md) | Hand-labelled precision and the held-out false-positive gate |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Toolchain, gates, commit and release conventions; `make help` lists the tasks |
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT)
+at your option.

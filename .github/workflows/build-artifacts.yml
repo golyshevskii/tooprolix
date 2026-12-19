@@ -6,7 +6,7 @@ name: Build artifacts
 # `.git/config`.
 #
 # Branches: `main`, `v*` and pull requests; a bare `push:` also builds release-plz pushes.
-# No `paths:` filter: it always misses a shipped file (README.md, build.rs, LICENSE, docs/**).
+# No `paths:` filter: it always misses a shipped file (README.md, build.rs, LICENSE-*, docs/**).
 #
 # Three platforms plus an sdist, each wheel smoke-tested on its own OS. Floors: glibc 2.17
 # (`manylinux: 2_17`), macOS 11.0, Windows 10.
@@ -119,9 +119,9 @@ jobs:
       - name: twine check
         run: uvx twine check --strict "$SDIST" "$WHEEL_FROM_SDIST"
 
-      # Licence, LICENSE file, docs/ and description source, which `twine check` never inspects.
+      # Licence, licence files, docs/ and description source, which `twine check` never inspects.
       # README.md on disk is already the transformed one.
-      - name: The archives carry MIT, required licence files, docs/, and the transformed README
+      - name: The archives carry MIT OR Apache-2.0, required licence files, docs/, and the transformed README
         run: |
           uv run --no-project python scripts/check_artifact.py "$SDIST" README.md
           uv run --no-project python scripts/check_artifact.py "$WHEEL_FROM_SDIST" README.md
@@ -246,7 +246,7 @@ jobs:
       # `expect_tag` comes from the matrix, not the build; both `.dist-info/WHEEL` and the filename
       # must match it, compared as tag sets. No ELF symbol audit: the manylinux 2_17 container is
       # the whole glibc guarantee, so dropping it from the linux leg needs `auditwheel` instead.
-      - name: The wheel is the promised tag and carries MIT, its LICENSE, and the transformed README
+      - name: The wheel is the promised tag and carries MIT OR Apache-2.0, its licence files, and the transformed README
         shell: bash
         run: |
           uv run --no-project python scripts/check_artifact.py "$WHEEL" README.md \

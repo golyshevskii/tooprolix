@@ -3,7 +3,7 @@ Grade a built wheel or sdist by opening it, not by re-reading the configuration 
 
 `twine check --strict` validates the metadata envelope and markup only; it never checks the licence
 files, `docs/` in the sdist, or which file the description came from. Each of those once broke with
-every other gate green (e.g. `license-files = []` strips `LICENSE`; deleting the key does not).
+every other gate green (e.g. `license-files = []` strips the licence texts; deleting the key does not).
 
 Usage, once per built artifact, after the README has been transformed and before anything is
 uploaded:
@@ -23,10 +23,10 @@ from pathlib import Path
 
 #: PEP 639 spellings, as maturin emits them.
 #: `Requires-Python` is the distribution floor, not `MIN_INTERPRETER`; test_measure.py keeps them apart.
-REQUIRED_HEADERS: dict[str, str] = {"License-Expression": "MIT", "Requires-Python": ">=3.11"}
+REQUIRED_HEADERS: dict[str, str] = {"License-Expression": "MIT OR Apache-2.0", "Requires-Python": ">=3.11"}
 
 #: PEP 639 paths that must be declared and physically present in both distribution archives.
-REQUIRED_LICENSE_FILES: tuple[str, ...] = ("LICENSE", "THIRD-PARTY-LICENSES.html")
+REQUIRED_LICENSE_FILES: tuple[str, ...] = ("LICENSE-APACHE", "LICENSE-MIT", "THIRD-PARTY-LICENSES.html")
 
 #: Documents `README.md` links to. The shipped README points at GitHub URLs, so the sdist is the
 #: only offline copy.
@@ -218,7 +218,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {problem}", file=sys.stderr)
         return 1
 
-    print(f"check_artifact: {artifact.name} carries MIT metadata, required licence files, and the transformed README")
+    print(
+        f"check_artifact: {artifact.name} carries MIT OR Apache-2.0 metadata, required licence files, and the transformed README"
+    )
     return 0
 
 
