@@ -56,10 +56,10 @@ class TestRelativeAddressesAreMadeAbsolute:
         assert transform(text, root=REPO_ROOT) == f'<img src="{RAW}assets/TPX.gif" width="128">\n'
 
     def test_a_relative_html_href_becomes_a_blob_url(self) -> None:
-        text = '<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-12130f.svg" alt="MIT"></a>\n'
+        text = '<a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT-12130f.svg" alt="MIT"></a>\n'
 
         assert transform(text, root=REPO_ROOT) == (
-            f'<a href="{BLOB}LICENSE"><img src="https://img.shields.io/badge/license-MIT-12130f.svg" alt="MIT"></a>\n'
+            f'<a href="{BLOB}LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT-12130f.svg" alt="MIT"></a>\n'
         )
 
     @pytest.mark.parametrize(
@@ -89,12 +89,12 @@ class TestRelativeAddressesAreMadeAbsolute:
         ],
     )
     def test_an_address_that_already_resolves_from_anywhere_is_left_alone(self, address: str) -> None:
-        # `[real](LICENSE)` is there because a document with no relative address is refused.
-        text = f'[x]({address}) and <a href="{address}">y</a> and [real](LICENSE)\n'
+        # `[real](LICENSE-MIT)` is there because a document with no relative address is refused.
+        text = f'[x]({address}) and <a href="{address}">y</a> and [real](LICENSE-MIT)\n'
 
         transformed = transform(text, root=REPO_ROOT)
 
-        assert transformed == text.replace("(LICENSE)", f"({BLOB}LICENSE)")
+        assert transformed == text.replace("(LICENSE-MIT)", f"({BLOB}LICENSE-MIT)")
         assert transformed.count(address) == 2
 
 
@@ -134,7 +134,7 @@ class TestTheShapesTheSharedRegexWasBlindTo:
         assert transform(text, root=REPO_ROOT) == f"<a href='{BLOB}docs/rules-and-configuration.md'>rules</a>\n"
 
     def test_an_address_inside_a_fenced_code_block_is_left_alone(self) -> None:
-        text = "[real](LICENSE)\n\n```markdown\n[an example](docs/cli-contract.md)\n```\n"
+        text = "[real](LICENSE-MIT)\n\n```markdown\n[an example](docs/cli-contract.md)\n```\n"
 
         transformed = transform(text, root=REPO_ROOT)
 
@@ -142,7 +142,7 @@ class TestTheShapesTheSharedRegexWasBlindTo:
         assert transformed.count(BLOB) == 1
 
     def test_an_address_inside_an_inline_code_span_is_left_alone(self) -> None:
-        text = "[real](LICENSE) and `see [x](docs/cli-contract.md)` verbatim.\n"
+        text = "[real](LICENSE-MIT) and `see [x](docs/cli-contract.md)` verbatim.\n"
 
         transformed = transform(text, root=REPO_ROOT)
 
@@ -152,7 +152,7 @@ class TestTheShapesTheSharedRegexWasBlindTo:
     def test_a_shape_the_rewriter_misses_is_a_build_failure_not_a_silent_pass(self) -> None:
         # The unquoted attribute is deliberately unhandled by the rewriter; the renderer still sees it.
         with pytest.raises(ReadmeNotInExpectedFormatError, match="survived"):
-            transform("[real](LICENSE) <a href=docs/cli-contract.md>x</a>\n", root=REPO_ROOT)
+            transform("[real](LICENSE-MIT) <a href=docs/cli-contract.md>x</a>\n", root=REPO_ROOT)
 
 
 class TestTheTransformNeverChangesCode:
@@ -164,14 +164,14 @@ class TestTheTransformNeverChangesCode:
     """
 
     def test_a_tilde_fence_stops_the_build_instead_of_being_corrupted(self) -> None:
-        text = "[real](LICENSE)\n\n~~~markdown\n[x](docs/cli-contract.md)\n~~~\n"
+        text = "[real](LICENSE-MIT)\n\n~~~markdown\n[x](docs/cli-contract.md)\n~~~\n"
 
         with pytest.raises(ReadmeNotInExpectedFormatError, match="changed code content"):
             transform(text, root=REPO_ROOT)
 
     def test_an_indented_code_block_stops_the_build_too(self) -> None:
         # Never enumerated in the script; covered by comparing rendered code.
-        text = "[real](LICENSE)\n\nAn example:\n\n    [x](docs/cli-contract.md)\n"
+        text = "[real](LICENSE-MIT)\n\nAn example:\n\n    [x](docs/cli-contract.md)\n"
 
         with pytest.raises(ReadmeNotInExpectedFormatError, match="changed code content"):
             transform(text, root=REPO_ROOT)
@@ -190,12 +190,12 @@ class TestTheVerifierDoesNotShareTheRewritersEyes:
         assert rendered_addresses(source) == ["docs/cli-contract.md"]
 
     def test_it_does_not_see_addresses_inside_code(self) -> None:
-        source = "```\n[x](docs/cli-contract.md)\n```\n\n`[y](LICENSE)`\n"
+        source = "```\n[x](docs/cli-contract.md)\n```\n\n`[y](LICENSE-MIT)`\n"
 
         assert rendered_addresses(source) == []
 
     def test_it_reports_the_absolute_urls_it_finds_so_the_caller_can_judge_them(self) -> None:
-        assert rendered_addresses(f"[x]({BLOB}LICENSE)\n") == [f"{BLOB}LICENSE"]
+        assert rendered_addresses(f"[x]({BLOB}LICENSE-MIT)\n") == [f"{BLOB}LICENSE-MIT"]
 
 
 class TestItFailsLoudRatherThanSilently:
@@ -210,27 +210,27 @@ class TestItFailsLoudRatherThanSilently:
         with pytest.raises(ReadmeNotInExpectedFormatError, match="docs/moved-away.md.* is missing"):
             transform("see [the contract](docs/moved-away.md).\n", root=REPO_ROOT)
 
-    @pytest.mark.parametrize("address", ["docs", "docs/", ".", "./", "docs/..", "docs/.", "LICENSE/..#missing"])
+    @pytest.mark.parametrize("address", ["docs", "docs/", ".", "./", "docs/..", "docs/.", "LICENSE-MIT/..#missing"])
     def test_an_address_that_resolves_to_a_directory_is_a_build_failure(self, address: str) -> None:
         """
         `Path.exists()` is true of directories; the message must say "a directory", not "missing".
 
-        `LICENSE/..#missing` normalises to the root once the fragment is split off.
+        `LICENSE-MIT/..#missing` normalises to the root once the fragment is split off.
         """
         with pytest.raises(ReadmeNotInExpectedFormatError, match="names no file .* is a directory"):
-            transform(f"[real](LICENSE) [bad]({address})\n", root=REPO_ROOT)
+            transform(f"[real](LICENSE-MIT) [bad]({address})\n", root=REPO_ROOT)
 
     @pytest.mark.parametrize("address", ["?plain=1", "?raw=true"])
     def test_a_query_with_no_document_in_front_of_it_is_a_build_failure(self, address: str) -> None:
         """A query-only address has an empty path, and `root / ""` is the root, which exists."""
         with pytest.raises(ReadmeNotInExpectedFormatError, match="carries no path"):
-            transform(f"[real](LICENSE) [bad]({address})\n", root=REPO_ROOT)
+            transform(f"[real](LICENSE-MIT) [bad]({address})\n", root=REPO_ROOT)
 
     @pytest.mark.parametrize("address", ["1:missing.md", "2024:notes.md", "9:x/y.md"])
     def test_a_colon_that_is_not_a_url_scheme_is_still_a_relative_address(self, address: str) -> None:
         # A URL scheme starts with a letter (RFC 3986), so these are relative.
         with pytest.raises(ReadmeNotInExpectedFormatError, match="names no file"):
-            transform(f"[real](LICENSE) [bad]({address})\n", root=REPO_ROOT)
+            transform(f"[real](LICENSE-MIT) [bad]({address})\n", root=REPO_ROOT)
 
     def test_an_address_that_escapes_the_repository_is_a_build_failure(self) -> None:
         # Exists on this machine, not on GitHub.
