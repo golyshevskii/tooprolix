@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.3](https://github.com/golyshevskii/tooprolix/compare/v0.7.2...v0.7.3) - 2026-12-19
+
+### Fixed
+
+- *(cli)* report distinct skipped symlinks and honor leading hashes in per-file globs ([#122](https://github.com/golyshevskii/tooprolix/pull/122))
+- *(extract)* grow the stack for deeply nested Python in library calls ([#121](https://github.com/golyshevskii/tooprolix/pull/121))
+
+### Other
+
+- license under MIT OR Apache-2.0 ([#124](https://github.com/golyshevskii/tooprolix/pull/124))
+
 ## [0.7.2](https://github.com/golyshevskii/tooprolix/compare/v0.7.1...v0.7.2) - 2026-12-16
 
 ### Fixed
