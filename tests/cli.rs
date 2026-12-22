@@ -1986,6 +1986,47 @@ fn the_walk_respects_gitignore_and_the_fixture_can_prove_it() {
     );
 }
 
+/// `0` bans every comment and docstring, a wordless one too: `# ---` and `"..."` passed as 0 words.
+#[test]
+fn a_zero_limit_bans_prose_without_words() {
+    let scratch = Scratch::new("wordless-ban");
+    scratch.write(
+        "pyproject.toml",
+        "[tool.tooprolix]\ncomment-max-volume = 0\ndocstring-max-volume = 0\n",
+    );
+    scratch.write("a.py", "\"...\"\n# ---\n");
+
+    let output = scratch.check(&[]);
+
+    assert!(
+        stdout_of(&output).ends_with("Found 2 findings (TPX001: 1, TPX002: 1).\n"),
+        "{output:?}"
+    );
+}
+
+/// The document lists what `exclude` removed; a link was dropped when its target was measured.
+#[cfg(unix)]
+#[test]
+fn an_excluded_symlink_is_listed_although_its_target_is_measured() {
+    let scratch = Scratch::new("excluded-link");
+    scratch.write(
+        "pyproject.toml",
+        "[tool.tooprolix]\nexclude = [\"link.py\"]\n",
+    );
+    scratch.write("real.py", "x = 1\n");
+    std::os::unix::fs::symlink("real.py", scratch.root.join("link.py")).expect("a link");
+
+    let walked = scratch.check(&["--format", "json"]);
+    let named = scratch.check(&["link.py", "--format", "json"]);
+
+    assert_eq!(
+        document_of(&walked)["excluded"],
+        serde_json::json!(["./link.py"])
+    );
+    // Named directly, the link was measured, so it is no boundary of this run.
+    assert_eq!(document_of(&named)["excluded"], serde_json::json!([]));
+}
+
 /// The walk does not follow symlinks, so one file behind two names is one file.
 #[test]
 #[cfg(unix)]
@@ -2315,6 +2356,20 @@ fn a_clean_run_says_so_in_text_and_is_only_a_document_in_json() {
 /// Over the default 100-word limit, so a single file can carry `TPX001`.
 fn long_comment(subject: &str) -> String {
     format!("# The {subject} is described here at length and entirely on purpose.\n").repeat(20)
+}
+
+/// The tree of a source is as deep as the source is long, so no fixed stack is enough: 1.2 million
+/// operators overflowed 64 MiB, in code and in a comment tried as code.
+#[test]
+fn a_tree_deeper_than_the_worker_stack_is_parsed_rather_than_a_crash() {
+    let scratch = Scratch::new("deeper-than-the-stack");
+    let deep = "-".repeat(1_200_000);
+    scratch.write("code.py", &format!("{deep}1\n"));
+    scratch.write("comment.py", &format!("import os\n# a = {deep}1\n"));
+
+    let output = tooprolix(&["check", scratch.root.to_str().expect("a UTF-8 path")]);
+
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
 }
 
 /// The parser recurses once per nesting level, and a stack overflow is an abort: no exit code, no

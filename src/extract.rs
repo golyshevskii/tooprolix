@@ -42,7 +42,8 @@ pub const MIN_BLOCK_LINES: usize = 2;
 /// The middle of a measured 6–10 plateau (`corpus/REPORT.md`).
 pub const MIN_BLOCK_WORDS: usize = 8;
 
-/// Stack budget shared by the CLI and library callers. AST drop recurses even after Ruff returns.
+/// The stack of a CLI worker and the least a library caller grows, enough for any ordinary source.
+/// AST drop recurses even after Ruff returns.
 pub(crate) const PARSE_STACK: usize = 64 << 20;
 
 /// Everything that can go wrong while reading prose out of a source file.
@@ -126,8 +127,8 @@ pub struct ProseBlock {
     pub line_end: usize,
     /// The prose verbatim, as it appears in the file, markers and all.
     pub raw: String,
-    /// [`normalize`]d form of [`Self::raw`] — the whole block, and the unit
-    /// [`MIN_BLOCK_WORDS`] and the volume rules are measured in.
+    /// [`normalize`]d form of [`Self::raw`] — the whole block, of a docstring only its literals
+    /// without their prefixes — and the unit [`MIN_BLOCK_WORDS`] and the volume rules are measured in.
     pub normalized: String,
     /// [`narrative`] form of [`Self::raw`] — the block **without** its API-reference scaffolding,
     /// and the string `TPX003` compares.
@@ -389,10 +390,26 @@ pub fn narrative(text: &str) -> String {
 /// comment run without its tool directives.
 pub(crate) fn compared_text(kind: ProseKind, raw: &str) -> Cow<'_, str> {
     match kind {
-        // The literal starts with its prefix, so trimming letters stops at the opening quote.
-        ProseKind::Docstring => Cow::Borrowed(raw.trim_start_matches(['r', 'R', 'u', 'U'])),
+        ProseKind::Docstring => Cow::Borrowed(without_string_prefix(raw)),
         ProseKind::Comment => without_directive_lines(raw),
     }
+}
+
+/// A docstring's literal without its prefix, which is syntax and not a word. Trimming letters stops
+/// at the opening quote.
+fn without_string_prefix(literal: &str) -> &str {
+    literal.trim_start_matches(['r', 'R', 'u', 'U'])
+}
+
+/// The parts of the docstring in `range` without their prefixes and the comments between them.
+fn words_of_literal(source: &str, tokens: &Tokens, range: TextRange) -> String {
+    tokens
+        .in_range(range)
+        .iter()
+        .filter(|token| token.kind() == TokenKind::String)
+        .map(|token| without_string_prefix(&source[token.range()]))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// A block's [`narrative`] of its [`compared_text`] and whether it is a
@@ -634,35 +651,38 @@ pub fn extract(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
         return Err(Error::UnsupportedSource(path.to_path_buf()));
     }
     // Keep both syntax trees (source and commented-out code) on the grown stack through drop.
-    let mut blocks = if needs_parse_stack(source) {
-        stacker::grow(PARSE_STACK, || python_blocks(path, source))
-    } else {
-        python_blocks(path, source)
+    let mut blocks = match missing_parse_stack(source) {
+        Some(stack) => stacker::grow(stack, || python_blocks(path, source)),
+        None => python_blocks(path, source),
     }?;
 
     blocks.sort_by(|left, right| left.coordinates().cmp(&right.coordinates()));
     Ok(blocks)
 }
 
-/// Long operator chains took up to 128 stack bytes per input byte in debug and 64 in
-/// release on macOS arm64. Double those estimates, bounded by the CLI worker stack.
-fn needs_parse_stack(source: &str) -> bool {
-    let Some(remaining) = stacker::remaining_stack() else {
-        return true;
-    };
-    if remaining >= PARSE_STACK {
-        return false;
+/// The stack to grow for `source`, or `None` when the current one is enough.
+///
+/// Long operator chains took up to 128 stack bytes per input byte in debug and 64 in release on
+/// macOS arm64. Double those estimates: a fixed size, however large, aborts on a longer source.
+/// The system commits only the pages a tree really reaches.
+fn missing_parse_stack(source: &str) -> Option<usize> {
+    let per_byte = if cfg!(debug_assertions) { 256 } else { 128 };
+    let remaining = stacker::remaining_stack().unwrap_or(0);
+    if remaining >= 256 << 10 {
+        if source.len() <= remaining / per_byte {
+            return None;
+        }
+        // Long names and prose cannot nest operators. Only scan when the byte count alone
+        // would grow the stack. Even keyword operators need a separator between them.
+        if nesting_bytes(source) <= remaining / per_byte {
+            return None;
+        }
     }
-    if remaining < 256 << 10 {
-        return true;
-    }
-    let budget = remaining / if cfg!(debug_assertions) { 256 } else { 128 };
-    if source.len() <= budget {
-        return false;
-    }
-    // Long names and prose cannot nest operators. Only scan when the byte count alone
-    // would grow the stack. Even keyword operators need a separator between them.
-    source.bytes().filter(|b| !b.is_ascii_alphabetic()).count() > budget
+    Some(PARSE_STACK.max(nesting_bytes(source).saturating_mul(per_byte)))
+}
+
+fn nesting_bytes(source: &str) -> usize {
+    source.bytes().filter(|b| !b.is_ascii_alphabetic()).count()
 }
 
 /// Reads `path` into a string, as [`extract`]'s companion for callers that have a filesystem.
@@ -758,6 +778,7 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
     let mut inner_codes = Vec::new();
     for docstring in collector.found.into_iter().rev() {
         let mut block = block(path, ProseKind::Docstring, source, &index, docstring.range);
+        block.normalized = normalize(&words_of_literal(source, parsed.tokens(), docstring.range));
         block.public_reference = docstring.public;
         if let Some(range) = docstring.code
             && docstring.public
