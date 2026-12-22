@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0](https://github.com/golyshevskii/tooprolix/compare/v0.7.3...v0.8.0) - 2026-12-22
+
+### Added
+
+- *(duplicate)* [**breaking**] release TPX003 after a green holdout round 7 ([#125](https://github.com/golyshevskii/tooprolix/pull/125))
+
+### Fixed
+
+- *(volume)* count only a docstring's words and let a zero limit ban wordless prose ([#128](https://github.com/golyshevskii/tooprolix/pull/128))
+- survive very deep expressions and thousands of copied files ([#127](https://github.com/golyshevskii/tooprolix/pull/127))
+
+### Other
+
+- match the documentation and the release checks to what ships ([#129](https://github.com/golyshevskii/tooprolix/pull/129))
+
 ## [0.7.3](https://github.com/golyshevskii/tooprolix/compare/v0.7.2...v0.7.3) - 2026-12-19
 
 ### Fixed
