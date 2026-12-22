@@ -446,7 +446,7 @@ def _check_run_health(
     )
     walked = int(sidecar.read_text(encoding="utf-8").strip())
     if expected is None:
-        # A holdout has no pinned count (compared by hand, §7 step 1); the sidecar must still exist.
+        # A holdout has no pinned count (compared by hand); the sidecar must still exist.
         return
     _require(
         walked == expected.files_walked,
@@ -595,7 +595,7 @@ def gate(artifact: Artifact, profile: Profile) -> tuple[bool, str]:
     """
     Return `(passed, explanation)` for the combined FP share against the pre-registered threshold.
 
-    Only the combined rate is a criterion (§5.1), so a worse half cannot be dropped after the fact.
+    Only the combined rate is a criterion (`PREREGISTRATION.md` §1), so a worse half cannot be dropped after the fact.
     An empty population is red, never a pass.
     """
     if profile.threshold is None:

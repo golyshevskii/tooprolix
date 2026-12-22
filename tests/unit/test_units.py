@@ -191,7 +191,7 @@ class TestOneOwnerForTheRunTable:
             run_all_table("\n".join([*rows, rows[0]]))
 
     def test_every_run_all_sh_row_has_a_byte_pin(self) -> None:
-        """Counts alone stayed green while crewAI's weakest edge moved (annotations.md §13)."""
+        """Counts alone stayed green while crewAI's weakest edge moved (0.806 -> 0.833)."""
         import bench
 
         table = run_all_table()

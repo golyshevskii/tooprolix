@@ -393,7 +393,7 @@ mod tests {
                 documented.code,
                 "the catalogue and the rule registry disagree about the codes, in order"
             );
-            // TPX003 passed its held-out false-positive gate (corpus/annotations.md §14.3).
+            // TPX003 passed its held-out false-positive gate (corpus/annotations.md §5).
             assert_eq!(documented.status, "Released", "{}", rule.code());
         }
 

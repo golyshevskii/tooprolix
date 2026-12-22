@@ -1459,7 +1459,7 @@ preserve_existing_api_key: bool = False
     }
 
     /// The normaliser used to erase `>`, scoring opposite claims at 1.000 (`corpus/annotations.md`
-    /// §4.7).
+    /// §3).
     ///
     /// Pins only that the score is below 1.0, not that nothing is reported: the pair scores 0.769,
     /// the same as genuine findings, so suppressing it is a threshold question. The fix moves it

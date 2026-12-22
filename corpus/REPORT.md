@@ -5,8 +5,8 @@
 >
 > * expected per-repository findings of the shipped CLI — `EXPECTED` in `corpus/run_all.sh`, asserted
 >   against regenerated runs whose bytes `corpus/runs.sha256` pins;
-> * labelled precision and the held-out false-positive gate (RED in round 4: 52/120, upper bound
->   0.523 against 0.40) — `corpus/annotations.md` §12, pre-registered in `corpus/PREREGISTRATION.md`;
+> * labelled precision and the held-out false-positive gate (PASS in round 7: 31/120, upper bound
+>   0.343 against 0.40) — `corpus/annotations.md` §5, pre-registered in `corpus/PREREGISTRATION.md`;
 > * the current extraction and rule semantics — `docs/rules-and-configuration.md`.
 >
 > "Task N" and "EPIC.md Decisions" refer to the first-release epic, tracked outside this repository.
@@ -158,7 +158,7 @@ pairs (the six alone: 1462 / 1159).
 
 There is no knee: over 0.6-0.9 each 0.05 step removes 112 to 267 near clusters, and a knee finder's
 answer moves with the grid (0.75 on this table's five original columns, 0.85 on all nine). Volume cannot pick the value; labelled precision by score band could, and a change
-goes through `corpus/PREREGISTRATION.md` §5.4. 85 of the 600 near clusters score exactly 0.75.
+goes through `corpus/PREREGISTRATION.md` §5. 85 of the 600 near clusters score exactly 0.75.
 `measure.py` pairs no longer track the detector: 190523 of the ten's 200182 at 0.75 are
 scikit-learn's, mostly one licence header in 615 files, 612 of them module headers the detector
 does not compare.
@@ -197,7 +197,7 @@ on the audited repository are silenced, which is the boilerplate mass.
 
 > **REVERSED 2026-07-26 by the owner (EPIC.md Decisions #1).** Volume ships as `TPX001`/`TPX002`
 > with an opt-out marker, so the question became how many markers it costs: **10** on the audited
-> repository at the shipped 200/150 (§7, `corpus/annotations.md` §3). The record below is unedited
+> repository at the shipped 200/150 (§7). The record below is unedited
 > in substance.
 
 On the audited repository the largest block is **55 lines** (the gate truth table, which must never
@@ -255,8 +255,8 @@ What was fixed (details in git history):
 
 # Conflicts and risks the next tasks inherit
 
-Status as of `v0.5.8`: 1 and 2 are closed by the held-out gate and the labelled samples
-(`corpus/annotations.md` §1 and §7); 4 does not apply to the Rust detector (exact index, no
+Status as of round 7: 1 and 2 are closed by the held-out gate and the labelled samples
+(`corpus/annotations.md` §1 and §5); 4 does not apply to the Rust detector (exact index, no
 document-frequency cap, `src/detect/duplicate.rs`). 3 and 5 stand.
 
 1. **Issue AC5 fails as written:** it demands zero findings on the audited repository, which has
@@ -403,7 +403,7 @@ is a real edge and the prefix filter in `src/detect/duplicate.rs` removes none.
 
 ## 7.7 Which unit of volume is more precise (issue AC1b)
 
-Protocol and the 51 annotations: `corpus/annotations.md` §2. Calibrated to equal alert volume
+Protocol: `corpus/annotations.md` §2; the 51 verdicts: `corpus/unit_labels.tsv`. Calibrated to equal alert volume
 (8 comment + 165 docstring alerts, one cell at 164 because of ties), on the 51-block disagreement set:
 
 | unit | precision on the disagreement set |
@@ -425,13 +425,11 @@ English**; a word is the same unit in every language and checkable by eye.
 
 ## 7.8 The anti-false-positive gate (issue AC4/AC5) is not closed here
 
-> Red since round 2: 29/80, upper bound 0.472 (annotations §10).
->
-> Round 1 alone, on ten held-out repositories, had passed at FP share 0.275 against a pre-registered
-> 0.40 (`corpus/PREREGISTRATION.md`, `corpus/annotations.md` §7).
+> Closed later, on held-out repositories: round 7 passed on 2026-12-22, after red rounds 2, 4, 5 and 6
+> (`corpus/annotations.md` §4 and §5, `corpus/PREREGISTRATION.md`).
 
 The pinned corpus has no hand-cleaned repository to tell findings from false positives, so the gate
-moved to the second epic. `corpus/annotations.md` §3 states what is not offered as a substitute.
+moved to the second epic.
 AC1, AC1b, AC2 and AC3 are unaffected.
 
 ---

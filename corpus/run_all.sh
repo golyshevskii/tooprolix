@@ -221,7 +221,7 @@ for row in "${EXPECTED[@]}"; do
 done
 
 # Equal counts can hide a moved location or similarity (crewAI 0.806 -> 0.833). Before re-pinning,
-# re-draw the dry-run sample: a moved record needs a fresh verdict (annotations.md §9).
+# re-draw the dry-run sample: a moved record needs a fresh verdict (annotations.md §3).
 if ! (cd "$RUNS_DIR" && shasum -a 256 -c --quiet "$REPO_ROOT/corpus/runs.sha256"); then
 	echo "FAIL the bytes above differ from corpus/runs.sha256; diff them against the previous binary's" \
 		"runs, then re-pin with: (cd corpus/runs && shasum -a 256 *.json > ../runs.sha256)" >&2
