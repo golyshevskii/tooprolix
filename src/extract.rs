@@ -19,6 +19,7 @@
 
 use std::borrow::Cow;
 use std::fmt;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 
 use ruff_python_ast::statement_visitor::{StatementVisitor, walk_stmt};
@@ -136,12 +137,20 @@ pub struct ProseBlock {
     /// `reject when size 0` there. Empty means nothing but scaffolding, a module header (a comment
     /// that ends before the first statement after the module docstring), commented-out code, or
     /// text cleared by [`crate::cli`]: a file `.gitattributes` marks generated or vendored, a
-    /// migration, an example, or a note naming another module;
+    /// migration, an example, or a note naming another module, or a file whose header says a tool
+    /// writes it;
     /// [`crate::detect::duplicate::duplicates`] skips such a block, volume still counts it.
     pub narrative: String,
     /// Whether this is a docstring whose narrative is one line: a summary filled in per callable,
     /// where one changed word is another claim rather than a near copy. Set by [`compared_form`].
     pub(crate) lone_summary: bool,
+    /// Whether this is the docstring of a public object, which `help()` shows with that object, so
+    /// `TPX003` does not report copies that are all such. A name opening with `_`, a test and
+    /// anything inside a function are not public.
+    pub(crate) public_reference: bool,
+    /// For [`Self::public_reference`], a hash of the code its docstring documents, or `None` under
+    /// two statements: where two copies share it, the function was copied and one can go.
+    pub(crate) code: Option<u64>,
 }
 
 impl ProseBlock {
@@ -166,23 +175,20 @@ impl ProseBlock {
         self.size_lines() >= MIN_BLOCK_LINES && self.size_words() >= MIN_BLOCK_WORDS
     }
 
-    /// [`Self::is_large_enough`] for a comment run without its tool directives, from the first
-    /// line of prose to the last: a directive must not lift a one-line note over the floor.
+    /// [`Self::is_large_enough`] for a comment run without its tool directives and rulings, from
+    /// the first line of prose to the last: neither may lift a one-line note over the floor.
     pub(crate) fn is_comparable(&self) -> bool {
-        let prose = |line: &str| {
-            let line = line.trim_start();
-            line.starts_with('#') && !is_directive_line(line)
-        };
-        // Dropping directives only removes lines and words, so the old floor is the cheap gate.
+        let prose = |line: &str| line.contains(char::is_alphanumeric) && !is_directive_line(line);
+        // Dropping lines only removes lines and words, so the old floor is the cheap gate.
         if !self.is_large_enough() {
             return false;
         }
-        let has_directive = matches!(self.kind, ProseKind::Comment)
-            && self
+        if matches!(self.kind, ProseKind::Docstring)
+            || self
                 .raw
                 .universal_newlines()
-                .any(|line| is_directive_line(line.as_str()));
-        if !has_directive {
+                .all(|line| prose(line.as_str()))
+        {
             return true;
         }
         let mut kept = self
@@ -681,20 +687,45 @@ fn docstring_of(body: &[Stmt]) -> Option<TextRange> {
     expression.value.as_string_literal_expr().map(Ranged::range)
 }
 
-/// Collects the range of every class and function docstring in a statement tree.
-struct DocstringRanges {
-    ranges: Vec<TextRange>,
+struct Docstring {
+    range: TextRange,
+    /// [`ProseBlock::public_reference`].
+    public: bool,
+    /// The two or more statements after a class or function docstring.
+    code: Option<TextRange>,
 }
 
-impl<'a> StatementVisitor<'a> for DocstringRanges {
+/// Collects every class and function docstring in a statement tree.
+struct Docstrings {
+    found: Vec<Docstring>,
+    /// Whether a public name in the body being visited is reachable from its module.
+    public: bool,
+}
+
+impl<'a> StatementVisitor<'a> for Docstrings {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
-        if let Stmt::ClassDef(ast::StmtClassDef { body, .. })
-        | Stmt::FunctionDef(ast::StmtFunctionDef { body, .. }) = stmt
-            && let Some(range) = docstring_of(body)
-        {
-            self.ranges.push(range);
-        }
+        let (Stmt::ClassDef(ast::StmtClassDef { name, body, .. })
+        | Stmt::FunctionDef(ast::StmtFunctionDef { name, body, .. })) = stmt
+        else {
+            walk_stmt(self, stmt);
+            return;
+        };
+        let is_class = matches!(stmt, Stmt::ClassDef(_));
+        // The names pytest collects: nobody reads a test through `help()`.
+        let is_test = name.starts_with(if is_class { "Test" } else { "test_" });
+        let outer = self.public;
+        let public = outer && !name.starts_with('_') && !is_test;
+        self.found.extend(docstring_of(body).map(|range| Docstring {
+            range,
+            public,
+            code: match &body[1..] {
+                [first, .., last] => Some(TextRange::new(first.start(), last.end())),
+                _ => None,
+            },
+        }));
+        self.public = public && is_class;
         walk_stmt(self, stmt);
+        self.public = outer;
     }
 }
 
@@ -703,23 +734,38 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
     let index = LineIndex::from_source_text(source);
     let body = &parsed.syntax().body;
 
-    let mut collector = DocstringRanges {
-        ranges: docstring_of(body).into_iter().collect(),
+    let mut collector = Docstrings {
+        found: docstring_of(body)
+            .map(|range| Docstring {
+                range,
+                public: is_public_module(path),
+                code: None,
+            })
+            .into_iter()
+            .collect(),
+        public: true,
     };
     collector.visit_body(body);
 
     let mut blocks: Vec<ProseBlock> = collector
-        .ranges
+        .found
         .into_iter()
-        .map(|range| block(path, ProseKind::Docstring, source, &index, range))
+        .map(|docstring| ProseBlock {
+            public_reference: docstring.public,
+            code: docstring
+                .code
+                .filter(|_| docstring.public)
+                .map(|range| hash_of_code(source, parsed.tokens().in_range(range))),
+            ..block(path, ProseKind::Docstring, source, &index, docstring.range)
+        })
         .collect();
     // A module header (licence, authorship, provenance) is per-file boilerplate: volume counts it,
     // TPX003 does not compare it. The module docstring does not end the header.
-    let first_statement = body
-        .get(usize::from(docstring_of(body).is_some()))
-        .map_or(usize::MAX, |stmt| {
-            index.line_index(stmt.range().start()).get()
-        });
+    let first_statement = body.get(usize::from(docstring_of(body).is_some()));
+    let header = first_statement.map_or(source, |stmt| &source[..stmt.start().to_usize()]);
+    let first_statement = first_statement.map_or(usize::MAX, |stmt| {
+        index.line_index(stmt.range().start()).get()
+    });
     blocks.extend(
         comment_blocks(path, source, parsed.tokens(), &index)
             .into_iter()
@@ -732,7 +778,62 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
                 block
             }),
     );
+    if is_generated(header) {
+        for block in &mut blocks {
+            block.narrative.clear();
+        }
+    }
     Ok(blocks)
+}
+
+/// A hash of `tokens` without comments and layout, the same in every run.
+fn hash_of_code(source: &str, tokens: &[ruff_python_ast::token::Token]) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    for token in tokens {
+        match token.kind() {
+            TokenKind::Comment | TokenKind::NonLogicalNewline => {}
+            // Their text is the indentation and line ending of the file, not code.
+            kind @ (TokenKind::Indent | TokenKind::Dedent | TokenKind::Newline) => {
+                kind.hash(&mut hasher);
+            }
+            _ => source[token.range()].hash(&mut hasher),
+        }
+    }
+    hasher.finish()
+}
+
+/// Whether `help()` shows the docstring of the module at `path` to a user of the package.
+fn is_public_module(path: &Path) -> bool {
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+    stem == "__init__" || !(stem.starts_with('_') || stem.starts_with("test_"))
+}
+
+/// Whether a file's `header`, its comments and module docstring before the first statement, says
+/// that a tool writes it: a line with `@generated`, one with `generated` and an order not to edit,
+/// or one opening with `Generated by` or `Generated from`. Inside a docstring that opening needs its
+/// capital: a wrapped sentence can go on with `generated by the server`.
+fn is_generated(header: &str) -> bool {
+    header.universal_newlines().any(|line| {
+        let text = line.trim_start_matches(|c: char| !c.is_alphanumeric() && c != '@');
+        let lowered = text.to_ascii_lowercase();
+        if !lowered.contains("generated") {
+            return false;
+        }
+        let mut opening = lowered.as_str();
+        for word in ["this file ", "is ", "was ", "auto", "matically ", "-"] {
+            opening = opening.strip_prefix(word).unwrap_or(opening);
+        }
+        let opens_a_line =
+            line.trim_start().starts_with('#') || text.starts_with(char::is_uppercase);
+        lowered.contains("@generated")
+            || ["do not edit", "do not modify", "don't edit"]
+                .iter()
+                .any(|order| lowered.contains(order))
+            || opens_a_line
+                && ["generated by ", "generated from "]
+                    .iter()
+                    .any(|notice| opening.starts_with(notice))
+    })
 }
 
 /// Whether a comment run is disabled code, not prose: without its `#` markers and shared
@@ -977,6 +1078,8 @@ fn block(
         normalized: normalize(&raw),
         narrative,
         lone_summary,
+        public_reference: false,
+        code: None,
         raw,
     }
 }
@@ -1003,7 +1106,11 @@ mod tests {
     /// The `#`-run spans the blank line between the fixture's two comment groups.
     #[test]
     fn extracts_the_python_fixture() {
-        let extracted = blocks("tests/fixtures/extract/sample.py", SAMPLE_PY);
+        let mut extracted = blocks("tests/fixtures/extract/sample.py", SAMPLE_PY);
+        for block in &mut extracted {
+            // The value of a std hash may change with the toolchain.
+            block.code = block.code.map(|_| 0);
+        }
 
         let duplicate_candidates: Vec<&ProseBlock> = extracted
             .iter()
@@ -1410,6 +1517,8 @@ mod tests {
             normalized: String::new(),
             narrative: String::new(),
             lone_summary: false,
+            public_reference: false,
+            code: None,
         };
 
         assert_eq!(block.size_lines(), 1);

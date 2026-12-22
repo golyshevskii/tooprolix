@@ -12,6 +12,8 @@ expression: duplicate_candidates
         normalized: "module docstring that carries comfortably more than eight words it spans several physical lines on purpose so the module branch of the contract is visible in the snapshot",
         narrative: "module docstring that carries comfortably more than eight words it spans several physical lines on purpose so the module branch of the contract is visible in the snapshot",
         lone_summary: false,
+        public_reference: true,
+        code: None,
     },
     ProseBlock {
         kind: Comment,
@@ -22,6 +24,8 @@ expression: duplicate_candidates
         normalized: "this own line comment block is glued from three adjacent lines and holds comfortably more than eight normalised words so the size conjunction keeps it in the output as one block rather than three two lines here still short",
         narrative: "this own line comment block is glued from three adjacent lines and holds comfortably more than eight normalised words so the size conjunction keeps it in the output as one block rather than three two lines here still short",
         lone_summary: false,
+        public_reference: false,
+        code: None,
     },
     ProseBlock {
         kind: Docstring,
@@ -32,6 +36,10 @@ expression: duplicate_candidates
         normalized: "a class docstring with plenty of words so that the class branch survives the minimum block size conjunction",
         narrative: "a class docstring with plenty of words so that the class branch survives the minimum block size conjunction",
         lone_summary: false,
+        public_reference: true,
+        code: Some(
+            0,
+        ),
     },
     ProseBlock {
         kind: Docstring,
@@ -42,6 +50,8 @@ expression: duplicate_candidates
         normalized: "a method docstring written across enough physical lines and words to stay in the output",
         narrative: "a method docstring written across enough physical lines and words to stay in the output",
         lone_summary: false,
+        public_reference: true,
+        code: None,
     },
     ProseBlock {
         kind: Docstring,
@@ -52,6 +62,8 @@ expression: duplicate_candidates
         normalized: "a nested function docstring which a walk over top level statements only would silently lose",
         narrative: "a nested function docstring which a walk over top level statements only would silently lose",
         lone_summary: false,
+        public_reference: false,
+        code: None,
     },
     ProseBlock {
         kind: Docstring,
@@ -62,6 +74,8 @@ expression: duplicate_candidates
         normalized: "a docstring inside an if block reachable only through a full statement walk rather than a scan of the module body",
         narrative: "a docstring inside an if block reachable only through a full statement walk rather than a scan of the module body",
         lone_summary: false,
+        public_reference: true,
+        code: None,
     },
     ProseBlock {
         kind: Docstring,
@@ -72,5 +86,7 @@ expression: duplicate_candidates
         normalized: "a docstring whose reference scaffolding is not part of what tpx003 compares args payload the body to send already encoded by the caller and long enough to matter to the word count timeout how long to wait for the server in seconds returns whatever the server answered with",
         narrative: "a docstring whose reference scaffolding is not part of what tpx003 compares",
         lone_summary: true,
+        public_reference: true,
+        code: None,
     },
 ]
