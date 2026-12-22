@@ -22,13 +22,19 @@ unknown option exits **2** and points at `tooprolix --help`.
 or after the two `--format` forms. Every selected path feeds one combined report and one TPX003
 input set; there is one summary or one schema-v2 JSON document, not one output per root.
 
-Repeated and overlapping targets are canonicalised for identity only. Each physical file is
-measured once, while findings retain the winning typed spelling: an explicitly named file wins over
+Repeated and overlapping targets are canonicalised for identity only. Each file is measured once by its
+resolved path (two hard links are two files), while findings retain the winning typed spelling: an explicitly named file wins over
 the same file found by a directory walk, and the first explicit spelling wins between repeats. A
 missing or unsupported explicit target stops the whole invocation before any report is written.
 
-All targets must resolve to the same `pyproject.toml`, or all to none; anything else is an exit-2
+All targets must resolve to the same configuration, or all to the defaults; anything else is an exit-2
 startup error (see [repository configuration](rules-and-configuration.md#repository-configuration)).
+
+A directory is walked for `*.py` files, in any case; stubs (`.pyi`) and notebooks are not read. The walk
+leaves out hidden entries and whatever `.gitignore`, `.ignore`, `.git/info/exclude` or git's global
+excludes file ignores, and an ignore file above the directory counts too. That is the boundary of "the
+tree" below: what it leaves out is neither reported nor counted as skipped. A file named directly is
+always checked.
 
 ### `--version`
 
@@ -53,7 +59,7 @@ follows it.
 
 ## Finding addresses
 
-Every finding points to `path:start-end`:
+Every finding points to `path:start-end`, or to `path:line` when the block is one line:
 
 ```console
 src/config.py:1-26: TPX002 docstring is 243 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it
@@ -63,10 +69,9 @@ The end line is the size of the problem, and it is the half a reader cannot infe
 not say whether that is 26 lines or 3; the address does, so you know where to stop before opening
 the file.
 
-Every address carries a range, including one-line TPX001/TPX002 findings such as `path:1-1`.
-Only TPX003 requires at least two physical lines (see
-[rules-and-configuration.md](rules-and-configuration.md)). A `path:line` form without the end line
-is not something you will meet in output.
+Only one-line TPX001/TPX002 findings have no end line, such as `path:7`: TPX003 requires at least two
+physical lines (see [rules-and-configuration.md](rules-and-configuration.md)). The JSON document
+always carries both `line` and `end_line`.
 
 ## Reading TPX003 clusters
 
@@ -140,7 +145,8 @@ printed.
 `tooprolix check . | head -5` exits **0** and prints nothing on stderr. The run itself succeeded —
 it measured the tree and produced the answer — and a reader that closed the pipe has already
 decided it has what it needs. It is deliberately **not** an exception to the guarantee above:
-nothing went unmeasured, only undelivered.
+nothing went unmeasured, only undelivered. An incomplete run cut short this way exits 0 too, and its
+skipped files are still named on stderr.
 
 Only a closed pipe is treated this way. Any other failure to write is exit **2** with the reason on
 stderr, because there the answer genuinely did not reach its destination. Both cases are measured,
@@ -158,8 +164,8 @@ Both rows hold for the text format and for `--format json`, and the second holds
 silently discarded by the standard library; a closed pipe and a full disk behave as above
 everywhere.
 
-**`--format json` piped to a reader that stops early yields a TRUNCATED document**, not a smaller
-valid one. The JSON is a single document larger than any pipe buffer, so it cannot be written
+**`--format json` piped to a reader that stops early can yield a TRUNCATED document**, not a smaller
+valid one. The JSON is a single document that can be larger than a pipe buffer, so it is not written
 atomically; if you stop reading, what you have is a prefix and parsing it is an error. Read the
 whole document, or use the text format for streaming.
 

@@ -96,8 +96,9 @@ Usage:
 
 Arguments:
   <path>... One or more Python files, directories, or `.`. Directories are walked;
-            `.gitignore` is respected, symlinks are not followed, and hidden entries
-            are skipped. They form one combined report and one TPX003 input set.
+            `.gitignore`, `.ignore` and git's own excludes are respected, symlinks are
+            not followed, and hidden entries are skipped.
+            They form one combined report and one TPX003 input set.
             There is no `--` end-of-options marker: a path whose name
             begins with `-` is read as an option, so write it as `./-name.py`.
 
@@ -112,8 +113,9 @@ Options:
             two builds of one commit answer identically. A tree with no git
             history OF ITS OWN says `unknown` rather than guessing — a copy
             unpacked inside some other repository borrows no date from it.
-  --rules   Print the rule table below and nothing else, for a script. Each of
-            these three flags takes no other argument.
+            `SOURCE_DATE_EPOCH`, set at build time, wins over git.
+  --rules   Print the rule table below and nothing else, for a script. Like
+            `--version`, it takes no other argument.
 
 Rules:
 ";
@@ -176,7 +178,7 @@ Opt out of a rule for the whole project, in pyproject.toml:
   `duplicate-min-similarity` is the Jaccard score, 0.5 to 1.0, at or above which
   TPX003 joins two blocks; `similarity` in each finding shows where it sits. Precision
   was measured only at the default 0.75; 1.0 keeps only identical three-word shingle
-  sets, which is exact copies plus text that differs only by a repeated phrase.
+  sets: exact copies, plus text that only repeats or reorders the same phrases.
 
   Inside a git repository TPX003 skips files below `migrations`, `alembic` or an
   example directory, and clusters held only by two or more `skills/<name>` or
@@ -208,12 +210,14 @@ Checking a single file:
 Exit codes:
   0   the tree was read whole and there are no findings
   1   findings were reported, OR part of the tree could not be read, or both
-  2   the run could not start (bad path, broken configuration)
+  2   the run could not start (bad path, broken configuration), or the output could
+      not be written; a closed pipe is not a failure and exits 0
 
   A file that cannot be read no longer fails the run: it is named on stderr with
   the reason, the rest of the tree is still checked, and the exit code is 1 even
-  when nothing was found — a tree that was not read whole never exits 0. Only
-  `--format json` can tell the two apart: it carries `complete` and `skipped`.
+  when nothing was found — a tree that was not read whole never exits 0. The
+  final line then says `check incomplete`, and `--format json` carries `complete`
+  and `skipped`.
 ";
 
 /// The outcomes of a run.

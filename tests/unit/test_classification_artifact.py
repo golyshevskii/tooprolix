@@ -201,6 +201,9 @@ class TestTheArtifactIsParsedStrictly:
         [
             (lambda p: p["records"][0].__setitem__("population", "sideways"), "population 'sideways'"),
             (lambda p: p["records"][0].__setitem__("reason", " "), "reason is empty"),
+            (lambda p: p["records"][0].__setitem__("reason", None), "reason is empty"),
+            (lambda p: _first(p, "TP").__setitem__("proposed_fix", None), "must name its proposed_fix"),
+            (lambda p: _first(p, "FP").__setitem__("shape", None), "must name its shape"),
             (lambda p: _first(p, "TP").__setitem__("shape", "a shape"), "a TP has no false-positive shape"),
             (lambda p: _first(p, "FP").__setitem__("proposed_fix", "a fix"), "an FP has no proposed_fix"),
             (lambda p: p["records"][0].__setitem__("members", p["records"][0]["members"][:1]), "at least two"),
@@ -209,7 +212,20 @@ class TestTheArtifactIsParsedStrictly:
             (lambda p: p.__setitem__("detector_commit", ""), "detector_commit is required"),
             (lambda p: p.__setitem__("binary_sha256", ""), "binary_sha256 is required"),
         ],
-        ids=["population", "reason", "tp-shape", "fp-fix", "one-member", "tag", "runs", "commit", "binary"],
+        ids=[
+            "population",
+            "reason",
+            "null-reason",
+            "null-fix",
+            "null-shape",
+            "tp-shape",
+            "fp-fix",
+            "one-member",
+            "tag",
+            "runs",
+            "commit",
+            "binary",
+        ],
     )
     def test_a_malformed_artifact_is_refused_at_load(
         self, tmp_path: Path, mutate: Callable[[dict[str, Any]], None], message: str

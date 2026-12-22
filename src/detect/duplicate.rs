@@ -1,7 +1,7 @@
 //! Duplicate prose detection: the same rationale written in several places.
 //!
 //! A finding is a **cluster**: a connected component of the similarity graph, whose edges are
-//! "identical narrative" and "Jaccard `>=` a minimum similarity". A licence header in 2 000
+//! "identical narrative" and "Jaccard `>=` a minimum similarity". One note copied into 2 000
 //! files is one finding, not 1 999 000 pairs.
 //!
 //! Pairs are never stored: edges go straight into one union-find. Identical narratives are joined
@@ -51,7 +51,7 @@ pub struct Cluster<'a> {
     /// `[min_similarity, 1.0]` of [`duplicates`].
     ///
     /// A spanning forest scored in coordinate order: a pair already in one component is not scored,
-    /// which keeps a dense cluster linear but can overstate the minimum over every pair. `1.0` does
+    /// which keeps the scoring of a dense cluster linear but can overstate the minimum over every pair. `1.0` does
     /// not imply an exact-text group: different texts can share a shingle set.
     pub weakest_score: f64,
 }
@@ -369,8 +369,8 @@ impl Components {
 /// Blocks too small to compare are dropped first. Two blocks join when their narratives are
 /// identical or, unless one is a lone summary line, their Jaccard similarity is at least
 /// `min_similarity`; the CLI passes `duplicate-min-similarity`, [`SIMILARITY_THRESHOLD`] by default.
-/// Any value is accepted here: above 1.0 or NaN only exact copies join, and below 0.5 the run is
-/// slower than measured.
+/// Any value works: above 1.0 or NaN only exact copies join, below 0.5 the run is slower, and
+/// blocks that share no shingle never join.
 ///
 /// # Examples
 ///

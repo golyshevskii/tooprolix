@@ -15,7 +15,7 @@ Stdlib only, not Pydantic, like the rest of `corpus/`: a measurement must not mo
 dependency resolved differently.
 
 Usage:
-    uv run python3 corpus/classification.py --artifact corpus/dry_run_classification.json
+    uv run python3 corpus/classification.py --profile dry_run
 """
 
 from __future__ import annotations
@@ -266,16 +266,16 @@ def _record(raw: Mapping[str, Any]) -> Record:
         population in RECORD_POPULATIONS,
         f"{where}: population {population!r} is not one of {', '.join(RECORD_POPULATIONS)}",
     )
-    _require(bool(str(raw.get("reason", "")).strip()), f"{where}: reason is empty")
+    _require(bool(str(raw.get("reason") or "").strip()), f"{where}: reason is empty")
     if classification == "TP":
         _require(
-            bool(str(raw.get("proposed_fix", "")).strip()),
+            bool(str(raw.get("proposed_fix") or "").strip()),
             f"{where}: a TP must name its proposed_fix — EPIC.md Decisions #16 rules out "
             '"these words are similar" as a basis',
         )
         _require(not str(raw.get("shape", "")).strip(), f"{where}: a TP has no false-positive shape")
     else:
-        _require(bool(str(raw.get("shape", "")).strip()), f"{where}: an FP must name its shape")
+        _require(bool(str(raw.get("shape") or "").strip()), f"{where}: an FP must name its shape")
         _require(not str(raw.get("proposed_fix", "")).strip(), f"{where}: an FP has no proposed_fix")
     members = raw.get("members", [])
     _require(len(members) >= 2, f"{where}: a cluster has at least two members, got {len(members)}")

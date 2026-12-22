@@ -43,7 +43,7 @@ def tag_set(compressed: str) -> frozenset[str]:
 
     A wheel's filename carries the compressed form while `.dist-info/WHEEL` has one `Tag:` line per
     tag, so only sets compare correctly on multi-tag (linux) wheels. The expansion is a cross
-    product, not a zip: `cp39.cp310-abi3-linux_x86_64` names four tags, not two.
+    product, not a zip: `cp39.cp310-abi3.none-linux_x86_64` names four tags, not two.
     """
     try:
         pythons, abis, platforms = compressed.split("-")
@@ -162,10 +162,13 @@ def _problems(path: Path, readme: Path, expect_tag: str | None) -> Iterator[str]
     for required in REQUIRED_LICENSE_FILES:
         if required not in declared_license_files:
             yield f"License-File: expected {required!r} among {declared_license_files!r}"
+    # PEP 639: beside the wheel's METADATA under `licenses/`, or at the sdist's root.
+    metadata = next(name for name in names if name.endswith(".dist-info/METADATA" if is_wheel else "/PKG-INFO"))
+    root = metadata.rpartition("/")[0]
     for declared in declared_license_files:
-        member = next((name for name in names if name == declared or name.endswith(f"/{declared}")), None)
-        if member is None:
-            yield f"License-File declares {declared!r}, which is not in the archive"
+        member = f"{root}/licenses/{declared}" if is_wheel else f"{root}/{declared}"
+        if member not in names:
+            yield f"License-File declares {declared!r}, but the archive has no {member}"
         elif declared in REQUIRED_LICENSE_FILES:
             expected = (Path(__file__).resolve().parents[1] / declared).read_bytes()
             if _member_bytes(path, member) != expected:
@@ -173,7 +176,7 @@ def _problems(path: Path, readme: Path, expect_tag: str | None) -> Iterator[str]
 
     if not is_wheel:
         for document in REQUIRED_SDIST_DOCUMENTS:
-            if not any(n.endswith(f"/{document}") for n in names):
+            if f"{root}/{document}" not in names:
                 yield f"{document} is missing from the sdist"
 
     # Grade the archive's description, not README.md: `readme = {text = "..."}` would ship something else.

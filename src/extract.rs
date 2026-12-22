@@ -39,7 +39,7 @@ pub const MIN_BLOCK_LINES: usize = 2;
 
 /// Minimum number of [`normalize`]d words in a `TPX003` candidate.
 ///
-/// The conservative end of a measured 6–10 plateau (`corpus/REPORT.md`).
+/// The middle of a measured 6–10 plateau (`corpus/REPORT.md`).
 pub const MIN_BLOCK_WORDS: usize = 8;
 
 /// Stack budget shared by the CLI and library callers. AST drop recurses even after Ruff returns.

@@ -16,7 +16,7 @@
 
 Coding agents over-explain. Comments grow into essays, docstrings restate the code, and the same
 rationale quietly spreads across five files. `tooprolix` turns that into `TPX` diagnostics you can
-act on. It reads only comments and docstrings, never rewrites your **why**, and leaves the call to
+act on. It reports only on comments and docstrings, never rewrites your **why**, and leaves the call to
 you.
 
 ## Quick start
@@ -25,11 +25,12 @@ Run `tooprolix` without installing it with [**uv**](https://docs.astral.sh/uv/):
 
 ```console
 $ uvx tooprolix check .
-src/config.py:1-26: TPX002 docstring is 243 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it
+./src/config.py:1-26: TPX002 docstring is 243 words long, over the 200-word limit — shorten it, or mark it with `# !TPX002` on the line above it
 Found 1 findings (TPX002: 1).
 ```
 
-Each finding points to `path:start-end`, so you know how big the block is before you open it.
+Each finding points to `path:start-end`, or `path:line` for a one-line block, so you know how big the
+block is before you open it.
 
 For an existing uv project, pin the tool as a development dependency and run it through uv:
 
@@ -46,7 +47,7 @@ All checks passed!
 ```
 
 Exit codes are the contract: `0` clean, `1` findings, `2` could not start. A tree that was not read
-whole **never** exits 0. See the [CLI contract](docs/cli-contract.md).
+whole **never** exits 0, unless its reader closes the pipe first. See the [CLI contract](docs/cli-contract.md).
 
 ## Rules at a glance
 

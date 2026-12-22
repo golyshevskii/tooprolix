@@ -35,8 +35,8 @@ starts a new one.
 
 A trailing comment (`x = 1  # why`) is its own one-line comment block: it never joins a run, and
 `comment-max-volume = 0` reaches it like any other comment. Its opt-out marker goes on the line
-above the statement it trails. Another tool's directive in that position — `# pragma`, `# fmt:`,
-`# ty:`, `# pyright:`, `# mypy:`, `# nosec`, `# ruff:`, `# isort:`, `# pylint:` — is not prose and
+directly above the comment's own line, which is inside the statement when that spans several. Another
+tool's directive in that position — `# pragma`, `# fmt:`, `# ty:`, `# pyright:`, `# mypy:`, `# nosec`, `# ruff:`, `# isort:`, `# pylint:` — is not prose and
 is not measured. On its own line it stays in its comment block, so it cannot split the block and
 hide its volume, but `TPX003` neither compares it nor counts it towards its two-line, eight-word
 floor.
@@ -70,7 +70,8 @@ attributes, takes no part in `TPX003`: nobody can merge copies a generator write
 counts. Every `.gitattributes` from the file's directory up to the repository root applies, with
 git's precedence: the deeper file wins, then the last line naming the attribute. `attr=false`,
 `-attr` and `!attr` do not mark, nor does a line git refuses, such as one ending in `# comment`;
-macros, a symlinked `.gitattributes`, `.git/info/attributes` and the global file are not read.
+macros, a symlinked `.gitattributes`, `.git/info/attributes` and the global file are not read, and a
+POSIX class such as `[[:lower:]]` matches nothing.
 
 Neither does a file whose own header, the comments and module docstring before its first statement,
 says a tool writes it: a line with `@generated`, one with `generated` and `do not edit` (or `don't
@@ -123,8 +124,8 @@ Discarded, and nothing else is:
 | Style | What is discarded |
 | --- | --- |
 | Google | a line that is exactly `Args:`, `Attributes:`, `Keyword Args:`, `Raises:`, `Returns:` or `Yields:`, plus the blank and deeper-indented lines under it |
-| Sphinx / reST | a line opening `:param …:`, `:type …:`, `:return:`, `:returns:`, `:rtype:`, `:raise…:`, `:key…:`, `:var…:`, `:except…:` or `:yield…:`, plus its deeper-indented continuation lines. The closing colon must be followed by whitespace or the end of the line, and the six names that take no argument (`:return:`, `:returns:`, `:rtype:`, `:vartype:`, `:yield:`, `:yields:`) must stand alone — `` :return:`x` `` is a role and `:return policy:` is an unlisted field, and both stay narrative |
-| NumPy | `Parameters`, `Returns`, `Raises`, `Yields`, `Attributes` or `Keyword Arguments` **underlined by a row of dashes exactly as long as the name** at the same indentation, plus its body up to the next underlined header. A mismatched underline is a malformed docstring, not a section, and the whole thing stays narrative |
+| Sphinx / reST | a line opening `:param …:`, `:arg …:`, `:type …:`, `:return:`, `:returns:`, `:rtype:`, `:raise…:`, `:key…:`, `:var…:`, `:ivar …:`, `:cvar …:`, `:except…:` or `:yield…:` (also `:parameter …:` and `:argument …:`), plus its deeper-indented continuation lines. The closing colon must be followed by whitespace or the end of the line, and the six names that take no argument (`:return:`, `:returns:`, `:rtype:`, `:vartype:`, `:yield:`, `:yields:`) must stand alone — `` :return:`x` `` is a role and `:return policy:` is an unlisted field, and both stay narrative |
+| NumPy | `Parameters`, `Returns`, `Raises`, `Yields`, `Attributes` or `Keyword Arguments` **underlined by a row of dashes exactly as long as the name** at the same indentation, plus its body up to the next underlined header or a line indented less than the name. A mismatched underline is a malformed docstring, not a section, and the whole thing stays narrative |
 | Examples | a fenced ` ``` ` block through its closing fence, and a `>>>` doctest run together with the `>>>`/`...` lines that continue it. A prompt must be followed by whitespace or end the line — `>>>text` is what `doctest` itself refuses to parse, so it stays narrative. The example's **output** is narrative and is kept |
 
 Everything else stays narrative, on purpose and in this direction on purpose:
@@ -205,8 +206,9 @@ unrecognised code.
 `TPX*` is a **literal token, not a glob**. `TPX0*`, `TP*` and any other starred form are simply
 unrecognised codes: they warn and suppress nothing.
 
-Codes are upper-case. A typo in the code is loud — `TPX02`, `TPX999` and `tpx002` each produce a
-warning naming the file and line. A comment directly above a block that looks like it was meant to be
+Codes are upper-case. A typo in the code is loud where it matters: above a block that is over its word
+limit, or large enough for `TPX003`, `TPX02`, `TPX999` and `tpx002` each produce a warning naming the
+file and line. A comment directly above a block that looks like it was meant to be
 a marker but is not one also warns, so a forgotten `!` does not fail silently.
 
 ## Repository configuration
@@ -245,8 +247,8 @@ bundles and copied files like any other code (see *What `TPX003` compares*).
 `duplicate-min-similarity` is the Jaccard score at or above which `TPX003` joins two blocks:
 default `0.75`, from `0.5` to `1.0`; `weakest.similarity` in the JSON output shows where each
 cluster sits. Precision, the dry run and the holdout rounds alike, was measured only at `0.75`.
-`1.0` keeps only blocks with identical three-word shingle sets: exact copies, plus the rare text
-that differs only by a repeated phrase. Between 0.6 and 0.9 each 0.05 step removes 112 to 267 of
+`1.0` keeps only blocks with identical three-word shingle sets: exact copies, plus the rare text that
+only repeats or reorders the same phrases. Between 0.6 and 0.9 each 0.05 step removes 112 to 267 of
 the ten repositories' near clusters, with no knee (`corpus/REPORT.md` §2).
 
 The docstring default was chosen by the price of false positives. The comment default fell from
@@ -286,10 +288,11 @@ appear in the JSON document's `excluded` list, and the text output stays silent 
 every measurable file is legal and reported on stderr.
 
 At **most one configuration source** is used per run: every selected path must resolve to the same
-nearest `pyproject.toml`. If every search reaches the filesystem root without finding one, the paths
-share the unconfigured defaults. A configured and an unconfigured path, or paths resolving to
-different files, are refused with exit 2 rather than making argument order choose limits or
-exclusions. The file is read and validated once per invocation. Configuration is not hierarchical:
+one. The search stops at the nearest `pyproject.toml`; one without a `[tool.tooprolix]` table means the
+defaults, as finding no file does, even when a file further up has the table. Paths that all resolve
+to the defaults share them. A configured and an unconfigured path, or paths configured by different
+files, are refused with exit 2 rather than making argument order choose limits or exclusions. The file
+is read and validated once per invocation. Configuration is not hierarchical:
 a `pyproject.toml` that sits *below a selected directory* is never read, and its `exclude` does not
 apply to a run started above it.
 

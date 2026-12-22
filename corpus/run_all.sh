@@ -34,7 +34,7 @@ if [[ ! -d "$CORPUS_ROOT" ]]; then
 fi
 if [[ ! -x "$BINARY" ]]; then
 	echo "error: $BINARY is not executable; build it with" >&2
-	echo "       PYO3_PYTHON=\"\$(uv python find)\" cargo build --release --locked" >&2
+	echo "       cargo build --release --locked" >&2
 	exit 2
 fi
 for tool in jq git rg shasum; do
