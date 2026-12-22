@@ -11,12 +11,12 @@ For output format, exit codes, and the JSON schema, see [cli-contract.md](cli-co
 | --- | --- | --- |
 | `TPX001` | A comment run longer than its word limit | Released |
 | `TPX002` | A docstring longer than its word limit | Released |
-| `TPX003` | One explanation repeated across comments and docstrings, reported once with every place it appears | Preview |
+| `TPX003` | One explanation repeated across comments and docstrings, reported once with every place it appears | Released |
 
 `tooprolix --rules` prints these same three columns; a test keeps this table identical to it. A
-`Preview` rule runs by default but has not passed its held-out false-positive gate
-([`corpus/annotations.md`](../corpus/annotations.md) §12), so its findings may change in a minor
-release.
+`Preview` rule runs by default but has not passed its held-out false-positive gate, so its findings
+may change in a minor release. `TPX003` passed on twenty fresh repositories, 31 false positives in
+120 sampled findings ([`corpus/annotations.md`](../corpus/annotations.md) §14.3).
 
 ### Volume boundaries
 
@@ -147,7 +147,7 @@ table, or one left with a bare `Send.` — takes no part in `TPX003` at all: onc
 discarded there is not enough explanation left to have been said twice. Such a block still counts in
 full towards `TPX001` and `TPX002`, which measure volume rather than repetition.
 
-**What this floor does not do.** Two unrelated callables whose narratives are the *same* templated
+**What this floor does not do.** Two unrelated callables, not both public, whose narratives are the *same* templated
 summary of eight words or more are still reported as one finding. That is the templated-summary
 class described in `corpus/annotations.md` §1.5, and §1.5 records the measurement showing it cannot
 be separated by raising the similarity threshold either — a genuine finding sits at the same score.

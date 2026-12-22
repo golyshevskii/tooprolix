@@ -9,10 +9,8 @@ full text before that is at `eb8651e`.
 
 ```bash
 cargo build --release --locked
-CORPUS_ROOT=<a directory with no ancestor .gitignore> ./corpus/run_all.sh
+CORPUS_ROOT=<a directory with no ancestor .gitignore> ./corpus/run_all.sh  # why: REPORT.md §7.1
 ```
-
-Why no ancestor `.gitignore`: the header of `corpus/run_all.sh` and `corpus/REPORT.md` §7.1.
 
 ## 1. AC1 — `TPX003` precision on a hand-annotated sample
 
@@ -410,20 +408,10 @@ ten repositories) are FP under every reading and by both annotators: 95% Wilson 
 
 ### 12.4 Verdicts
 
-Gate: every record not listed here is TP; locations, reasons and fixes are in the artifact. FP by
-shape:
-
-* a note that already cites its owner (13): R4-6, R4-29, R4-39, R4-42, R4-74, R4-90, R4-93, R4-98, R4-101, R4-110, R4-116, R4-126, R4-148
-* vendored code (8): R4-2, R4-18, R4-40, R4-61, R4-67, R4-88, R4-92, R4-105
-* generated code (7): R4-3, R4-31, R4-62, R4-85, R4-115, R4-141, R4-145
-* side-by-side public API (6): R4-16, R4-34, R4-73, R4-140, R4-144, R4-153
-* templated summary (5): R4-4, R4-8, R4-28, R4-50, R4-124
-* a copy shipped in a separate bundle or image (5): R4-60, R4-84, R4-94, R4-99, R4-129
-* a self-contained example (4): R4-10, R4-113, R4-146, R4-157
-* parameter declarations (1): R4-21
-* commented-out code (1): R4-58
-* an eval fixture copy (1): R4-121
-* a per-site table note (1): R4-135
+Locations, reasons and fixes are in the artifact; the tags by shape are at `4c40514`. FP by shape: a
+note that already cites its owner 13, vendored code 8, generated code 7, side-by-side public API 6,
+templated summary 5, a copy shipped in a separate bundle or image 5, a self-contained example 4,
+parameter declarations, commented-out code, an eval fixture copy and a per-site table note 1 each.
 
 Removed by #98–#100, all FP: self-contained example 11, a copy between bundles 11, commented-out
 code 11, parameter declarations 5, vendored code 1, a note that already cites its owner 1. Their
@@ -437,17 +425,12 @@ openai-agents-python 88 → 70 findings: module headers left with #95 (2 + 2), m
 with #100 (9 + 16). Runs regenerated at `v0.6.0` (`8086263`);
 `binary_sha256` is the executable of the PyPI `macosx_11_0_arm64` wheel.
 
-#100 removed six drawn clusters: four alembic `env.py` copies (1 TP, 3 FP) and two
-`examples/agent_patterns` ones (2 FP). The draw put six exact clusters in their place, labelled by
-Claude under §1.4 and accepted by the owner: five TP (seeding scripts, boundary; `returnTo`
-rationale; `build_invitation_url`; `clone`; call-then-await) and one FP (Jira link refusal,
-boundary). The other 24 records carry forward.
+#100 replaced six drawn clusters (1 TP, 5 FP) by six labelled by Claude and accepted by the owner (5
+TP, 1 FP): 11/30 → 7/30. #111 replaced five (2 TP, 3 FP) by five TP: 4/30. Round 7's detector
+replaced thirteen (12 TP, 1 FP) by thirteen the owner labelled on Claude's proposals (11 TP, 2 FP):
+exact 3/20, near 2/10, all 5/30 = 0.167 (0.073 – 0.336). Calibration data, not held-out evidence.
 
-FP before → now: exact 9/20 → 5/20 (0.112 – 0.469), near 2/10 → 2/10 (0.057 – 0.510), all 11/30 →
-7/30 = 0.233 (0.118 – 0.409). Calibration data, not held-out evidence: the 0.40 bar set against 0.367 does not move.
-#111 swapped five (2 TP, 3 FP) for five the owner labelled TP: all 4/30 = 0.133 (0.053 – 0.297).
-
-## 14. Rounds 5 and 6 — RED (2026-12-10, 2026-12-12)
+## 14. Rounds 5 and 6 — RED, round 7 — PASS (2026-12-10, 2026-12-12, 2026-12-22)
 
 `PREREGISTRATION.md` §11 and §12. Detector `3db9200`, binary sha256 `6304ee0c…`. The `holdout5` and
 `holdout6` profiles pin every run; the runs are not committed. Each artifact sits in a commit the next
@@ -465,7 +448,7 @@ fix; with the runs regenerated from the pinned checkouts, `uv run python3 corpus
 | 6 | **all** | **49/120** | **0.408** | **0.325 – 0.498** | 0.304 – 0.522 | 0.288 – 0.541 |
 
 `DEFF = 1 + (m − 1)ρ`, `m` the row's records per repository (120 over 17 for all, both rounds). Both
-RED, exit code 1: §5.4 applies, both rounds are development data, and `TPX003` stays in preview.
+RED, exit code 1: §5.4 applies, and both rounds are development data.
 
 ### 14.1 Round 5
 
@@ -497,3 +480,21 @@ saw a few codex labels while auditing its reads; the walk counts were recounted 
 FP by shape: a note that already cites its owner 11, side-by-side public API 9, a per-site note with
 no owner 8, a lesson's starter and solution 6, templated or generic summary 5, vendored code 4,
 generated file 3, a section banner or boilerplate 3.
+
+### 14.3 Round 7
+
+**`PASS: 95% Wilson upper bound 0.343 of FP share 0.258 against the pre-registered threshold 0.400
+(31 FP / 120 clusters)`**, and 0.900 of the TPs of `4c40514` kept against the floor of 0.80:
+`TPX003` leaves preview. `PREREGISTRATION.md` §14, detector `7e5caa8`; the artifact and the 40
+removed clusters are in `2e1dbb5`, which the next commit reverts. Exact 22/90, near 9/30; at ρ =
+0.10 and 0.20 the bound is 0.366 and 0.386. It emits 909 clusters and drops 299 of `4c40514`'s,
+10 of the 40 drawn from those TP. Three files of 19771 are skipped.
+
+Claude and codex (`gpt-6.3-astra`, high) agreed on 133 of 160 and each passes both criteria alone:
+Claude 31 FP and 0.928 kept, codex 34 and 0.853. The owner settled 27, 15 of them in the gate; strict
+37. **Disclosed:** were every disputed gate record FP, 40/120 would be RED (0.422); for R7-7, 36 and
+37 the owner asked the detector's author for a recommendation, given before any count, and took it
+(FP, TP, TP); were all three FP, 33/120 passes. FP are mostly notes citing an owner and mirrors.
+
+**The price is higher on mature libraries.** On `corpus.lock`'s ten, clusters go 1760 → 1345 and 12 of
+26 dry-run TPs leave: twins §9.5 calls FP, and real losses, overrides repeating a base and wrappers.

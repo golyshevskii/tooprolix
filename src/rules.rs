@@ -106,7 +106,7 @@ pub const CATALOGUE: [Documented; 3] = [
         code: "TPX003",
         description: "One explanation repeated across comments and docstrings, reported once with \
                       every place it appears",
-        status: "Preview",
+        status: "Released",
     },
 ];
 
@@ -393,13 +393,8 @@ mod tests {
                 documented.code,
                 "the catalogue and the rule registry disagree about the codes, in order"
             );
-            // TPX003 failed its held-out false-positive gate (corpus/annotations.md §12).
-            let status = if rule == Rule::DuplicateProse {
-                "Preview"
-            } else {
-                "Released"
-            };
-            assert_eq!(documented.status, status, "{}", rule.code());
+            // TPX003 passed its held-out false-positive gate (corpus/annotations.md §14.3).
+            assert_eq!(documented.status, "Released", "{}", rule.code());
         }
 
         // Check each description against the detector that runs under its code, so swapped

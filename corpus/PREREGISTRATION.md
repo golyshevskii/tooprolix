@@ -16,7 +16,7 @@ each was written before any finding it governs was judged TP or FP.
 | amendment 7 | round 5 on the rest of the pool (§11) | `fb97005` |
 | amendment 8 | round 6, each pool drawn in seeded order (§12) | `1d7856f` |
 | amendment 9 | later rounds stay open (§13) | `dd632c3` |
-| amendment 10 | round 7 with a floor on the findings kept (§14) | the commit that adds §14 |
+| amendment 10 | round 7 with a floor on the findings kept (§14) | `c5bbddf` |
 
 Amendments 1–3 are in `refs/pull/30/head`, amendment 4 in `refs/pull/93/head`, 7–9 in
 `refs/pull/110/head`. This file was condensed on 2026-12-06 and on 2026-12-12 (the pools moved to
