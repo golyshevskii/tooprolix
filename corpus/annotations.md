@@ -490,11 +490,11 @@ removed clusters are in `2e1dbb5`, which the next commit reverts. Exact 22/90, n
 0.10 and 0.20 the bound is 0.366 and 0.386. It emits 909 clusters and drops 299 of `4c40514`'s,
 10 of the 40 drawn from those TP. Three files of 19771 are skipped.
 
-Claude and codex (`gpt-6.3-astra`, high) agreed on 133 of 160 and each passes both criteria alone:
-Claude 31 FP and 0.928 kept, codex 34 and 0.853. The owner settled 27, 15 of them in the gate; strict
-37. **Disclosed:** were every disputed gate record FP, 40/120 would be RED (0.422); for R7-7, 36 and
-37 the owner took the detector's author's advice, given before any count (all three FP: 33/120).
-
-**The price is higher on mature libraries.** On `corpus.lock`'s ten, clusters go 1760 → 1345 and 12 of
-26 dry-run TPs leave: twins §9.5 calls FP, and real losses, overrides repeating a base, wrappers and
-copied modules, whose code is not compared. `classification.py` checks (a); (b) is from these counts.
+Claude and codex (`gpt-6.3-astra`, high) agreed on 133 of 160 and each passes both alone
+(`classification.py` checks (a) only): Claude 31 FP and 0.928 kept, codex 34 and 0.853. The owner
+settled 27, 15 of them in the gate; strict 37. **Disclosed:** were every disputed gate record FP,
+40/120 would be RED (0.422); for R7-7, 36 and 37 the owner took the detector's author's advice, given
+before any count (all three FP: 33/120). **The price.** On `corpus.lock`'s ten, clusters go 1760 → 1345
+and 12 of 26 dry-run TPs leave. 342 later blind labels on them and rounds 1–6 (development data), by
+population: FP 0.21 by Claude, 0.23 by codex, TPs kept 0.92 and 0.87; on the ten alone FP 0.43 and
+0.39. Lost: copied modules, and base overrides and wrappers, 19 TP to 14 FP there (codex 25 to 8).
