@@ -12,7 +12,7 @@
 //! reference scaffolding, so the word floor is applied to it as well as to the whole block.
 
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 use crate::extract::{Coordinates, MIN_BLOCK_WORDS, ProseBlock, write_address};
@@ -402,6 +402,8 @@ pub fn duplicates(blocks: &[ProseBlock], min_similarity: f64) -> Report<'_> {
         end_of(left)
             .cmp(&end_of(right))
             .then_with(|| left.raw.cmp(&right.raw))
+            .then_with(|| left.public_reference.cmp(&right.public_reference))
+            .then_with(|| left.code.cmp(&right.code))
     });
     // A set without shingles joins nothing, which leaves a lone summary its exact twins.
     let sets = shingle_sets(blocks.iter().map(|block| {
@@ -429,11 +431,23 @@ pub fn duplicates(blocks: &[ProseBlock], min_similarity: f64) -> Report<'_> {
         }
     });
 
+    let mut clusters = components.into_clusters(&blocks);
+    clusters.retain(|cluster| !is_reference_only(&cluster.members));
+
     Report {
-        clusters: components.into_clusters(&blocks),
+        clusters,
         comparisons,
         candidates,
     }
+}
+
+/// Whether every copy is the reference of its own public object, so none can be deleted. Two
+/// objects of the same code are one object copied, and that copy can.
+fn is_reference_only(members: &[&ProseBlock]) -> bool {
+    let mut seen = HashSet::new();
+    members
+        .iter()
+        .all(|member| member.public_reference && member.code.is_none_or(|code| seen.insert(code)))
 }
 
 /// Whether `TPX003` compares this block: the block passes the size floor, and so do the words left
@@ -586,6 +600,7 @@ mod tests {
     use std::collections::HashSet;
     use std::fmt::Write as _;
     use std::path::{Path, PathBuf};
+    use std::time::{Duration, Instant};
 
     use super::{
         Components, Report, SIMILARITY_THRESHOLD, Shingle, duplicates, exact_groups,
@@ -609,6 +624,8 @@ mod tests {
             normalized: normalize(text),
             narrative: narrative(text),
             lone_summary: compared_form(kind, text).1,
+            public_reference: false,
+            code: None,
             raw: text.to_owned(),
         }
     }
@@ -767,10 +784,21 @@ preserve_existing_api_key: bool = False
 preserve_existing_api_key: bool = False
 ";
 
+    fn extracted(files: &[(&str, &str)]) -> Vec<ProseBlock> {
+        files
+            .iter()
+            .flat_map(|(path, source)| {
+                extract(Path::new(path), source).expect("the fixture is valid Python")
+            })
+            .collect()
+    }
+
+    /// [`extracted`] as if no docstring were public reference: these fixtures pin how blocks
+    /// cluster, and carry their prose in whatever object is shortest to write.
     fn corpus(files: &[(&str, &str)]) -> Vec<ProseBlock> {
-        let mut blocks = Vec::new();
-        for (path, source) in files {
-            blocks.extend(extract(Path::new(path), source).expect("the fixture is valid Python"));
+        let mut blocks = extracted(files);
+        for block in &mut blocks {
+            block.public_reference = false;
         }
         blocks
     }
@@ -877,6 +905,8 @@ preserve_existing_api_key: bool = False
                 normalized: normalize(&text),
                 narrative: narrative(&text),
                 lone_summary: false,
+                public_reference: false,
+                code: None,
                 raw: text,
             })
             .collect()
@@ -1101,6 +1131,269 @@ preserve_existing_api_key: bool = False
         }
     }
 
+    /// `help()` shows a public docstring with its own object, so no copy of it can go. A copy that is
+    /// anything else can, and is reported with the public ones.
+    #[test]
+    fn copies_that_are_all_public_reference_are_not_reported() {
+        const WHY: &str = "\"\"\"The cache keeps the old value for a minute,\n    so callers may see both of them.\"\"\"";
+        let public = format!("def load():\n    {WHY}\n");
+        for (copy, clusters) in [
+            (format!("def fetch():\n    {WHY}\n"), 0),
+            (format!("async def load():\n    {WHY}\n"), 0),
+            (format!("class Cache:\n    {WHY}\n"), 0),
+            (format!("class Cache:\n  def load(self):\n    {WHY}\n"), 0),
+            (format!("if FAST:\n  def load():\n    {WHY}\n"), 0),
+            (format!("{WHY}\n"), 0),
+            (format!("def _load():\n    {WHY}\n"), 1),
+            (format!("class Cache:\n  def __init__(self):\n    {WHY}\n"), 1),
+            (format!("class _Cache:\n  def load(self):\n    {WHY}\n"), 1),
+            (format!("def outer():\n  def load():\n    {WHY}\n"), 1),
+            (format!("def outer():\n  class Cache:\n    {WHY}\n"), 1),
+            (format!("def test_load():\n    {WHY}\n"), 1),
+            (format!("class TestCache:\n  def load(self):\n    {WHY}\n"), 1),
+            ("x = 1\n# The cache keeps the old value for a minute,\n# so callers may see both of them.\n".to_owned(), 1),
+        ] {
+            let blocks = extracted(&[("left.py", &public), ("right.py", &copy)]);
+            assert_eq!(blocks.len(), 2, "got {blocks:?}");
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), clusters, "{copy}");
+        }
+    }
+
+    /// A class holds the code of its methods, so a change in one makes it another class.
+    #[test]
+    fn a_copied_class_is_compared_with_its_documented_methods() {
+        let class = |name: &str, limit: usize| {
+            let doc = |text: &str, pad: &str| format!("{pad}\"\"\"{text}\n{pad}{text}\"\"\"\n");
+            format!(
+                "class {name}:\n{}    size = 1\n    def load(self):\n{}        value = read()\n        \
+                 return value\n    def store(self):\n{}        check({limit})\n        write()\n",
+                doc("The cache keeps the old value for a minute.", "    "),
+                doc(
+                    "Loading waits for the writer that holds the lock.",
+                    "        "
+                ),
+                doc(
+                    "Storing drops the oldest entry once it is full.",
+                    "        "
+                ),
+            )
+        };
+        for (limit, clusters) in [(5, 3), (6, 1)] {
+            let blocks = extracted(&[
+                ("a.py", &class("Cache", 5)),
+                ("b.py", &class("Store", limit)),
+            ]);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), clusters, "{limit}");
+        }
+    }
+
+    /// Hashing a body once per enclosing class took 16 s on a 4 MiB file of 800 nested classes.
+    #[test]
+    fn nested_classes_do_not_hash_their_code_once_per_level() {
+        const DEPTH: usize = 600;
+        let mut source = String::new();
+        for level in 0..DEPTH {
+            let (outer, inner) = ("\t".repeat(level), "\t".repeat(level + 1));
+            write!(
+                source,
+                "{outer}class C:\n{inner}\"\"\"The cache keeps the old value for a minute,\n\
+                 so callers may see both of them.\"\"\"\n{inner}x = 0\n"
+            )
+            .expect("writing into a String cannot fail");
+        }
+        writeln!(
+            source,
+            "{}{}x = 0",
+            "\t".repeat(DEPTH),
+            "x=0;".repeat(50_000)
+        )
+        .expect("writing into a String cannot fail");
+
+        let started = Instant::now();
+        let blocks = extracted(&[("a.py", &source)]);
+
+        assert_eq!(
+            blocks.iter().filter(|block| block.code.is_some()).count(),
+            DEPTH
+        );
+        let took = started.elapsed();
+        assert!(took < Duration::from_secs(3), "{took:?}");
+    }
+
+    /// Two sources under one path, as a library caller can pass them: whichever arrives first, the
+    /// private copy counts.
+    #[test]
+    fn a_private_copy_at_a_public_address_counts_in_either_order() {
+        let source = |name: &str| {
+            format!(
+                "def {name}():\n    \"\"\"The cache keeps the old value for a minute,\n    \
+                 so callers may see both of them.\"\"\"\n"
+            )
+        };
+        let (public, private, other) = (source("load"), source("_load"), source("fetch"));
+        for files in [
+            [
+                ("a.py", public.as_str()),
+                ("a.py", &private),
+                ("b.py", &other),
+            ],
+            [("a.py", &private), ("a.py", &public), ("b.py", &other)],
+        ] {
+            let blocks = extracted(&files);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), 1, "{files:?}");
+        }
+    }
+
+    /// A function copied whole is one function to keep, however public its docstring is.
+    #[test]
+    fn public_reference_over_copied_code_is_reported() {
+        const WHY: &str = "\"\"\"The cache keeps the old value for a minute,\n    so callers may see both of them.\"\"\"";
+        let source =
+            |head: &str, body: &str| format!("{head}\n    {WHY}\n    value = read()\n{body}");
+        let load = source("def load():", "    return value\n");
+        for (copy, clusters) in [
+            (source("def fetch():", "    return value\n"), 1),
+            (
+                source("def load():", "    # Same code.\n\n    return  value\n"),
+                1,
+            ),
+            (source("def load():", "    return values\n"), 0),
+            (source("def load():", "    return value\n    done()\n"), 0),
+            (source("class Cache:", "    return_value = 1\n"), 0),
+        ] {
+            let blocks = extracted(&[("left.py", &load), ("right.py", &copy)]);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), clusters, "{copy}");
+        }
+
+        // A checkout with other line endings is a copy; a module's code is not compared.
+        let module = "\"\"\"The cache keeps the old value for a minute,\nso callers may see both of them.\"\"\"\n\
+                      value = read()\npublish(value)\n";
+        let text = source("def load():", "    text = '''a\nb'''\n");
+        for (left, right, clusters) in [
+            (module.to_owned(), module.to_owned(), 0),
+            (text.clone(), text.replace('\n', "\r\n"), 1),
+        ] {
+            let blocks = extracted(&[("left.py", &left), ("right.py", &right)]);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), clusters, "{right:?}");
+        }
+
+        // One statement is a call every wrapper of the same thing makes.
+        let wrapper = format!("def load():\n    {WHY}\n    return read()\n");
+        let blocks = extracted(&[("left.py", &wrapper), ("right.py", &wrapper)]);
+        assert!(
+            duplicates(&blocks, SIMILARITY_THRESHOLD)
+                .clusters
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_module_docstring_is_public_reference_unless_the_file_is_private_or_a_test() {
+        let text = "\"\"\"The cache keeps the old value for a minute,\nso callers may see both of them.\"\"\"\n";
+        for (path, clusters) in [
+            ("pkg/api.py", 0),
+            ("pkg/__init__.py", 0),
+            ("pkg/_cache.py", 1),
+            ("pkg/test_cache.py", 1),
+        ] {
+            let blocks = extracted(&[("left.py", text), (path, text)]);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), clusters, "{path}");
+        }
+    }
+
+    /// A heading between two rulings is one line of prose, below the two-line floor.
+    #[test]
+    fn a_ruling_is_not_a_line_of_prose() {
+        let title = "# Everything the retry loop needs to know about the upstream limits\n";
+        for (note, clusters) in [
+            (format!("# ------------\n{title}# ------------\n"), 0),
+            (format!("#### ====\n{title}#\n"), 0),
+            (
+                format!("# ------------\n{title}# and about the quota.\n# ------------\n"),
+                1,
+            ),
+            (format!("{title}# > 0\n"), 1),
+        ] {
+            let source = format!("x = 1\n{note}");
+            let blocks = corpus(&[("left.py", &source), ("right.py", &source)]);
+            assert_eq!(blocks.len(), 2, "got {blocks:?}");
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), clusters, "{note}");
+        }
+    }
+
+    /// Nobody can merge what a generator writes. Prose about generated things is not such a notice.
+    #[test]
+    fn a_file_that_says_it_is_generated_is_not_compared() {
+        let note = "x = 1\n# The cache keeps the old value for a minute,\n# so callers may see both of them.\n";
+        for (header, clusters) in [
+            (
+                "# Generated by the protocol buffer compiler.  DO NOT EDIT!\n",
+                0,
+            ),
+            (
+                "# generated by datamodel-codegen:\n#   filename: api.json\n",
+                0,
+            ),
+            ("# -*- coding: utf-8 -*-\n\n# @generated\n", 0),
+            (
+                "\"\"\"Checks.\n\nGenerated from contract.json.\n\"\"\"\n",
+                0,
+            ),
+            (
+                "\"\"\"Auto-generated event classes. Do not edit manually.\"\"\"\n",
+                0,
+            ),
+            ("\"\"\"This file automatically generated by lcm.\"\"\"\n", 0),
+            ("r\"\"\"Generated by protoc.\"\"\"\n", 0),
+            ("\u{feff}# generated by datamodel-codegen:\r\n", 0),
+            (
+                "\"\"\"Links that are\ngenerated by the server and read back.\n\"\"\"\n",
+                1,
+            ),
+            (
+                "\"\"\"Generated tasks: the samples class of the recipe.\"\"\"\n",
+                1,
+            ),
+            (
+                "\"\"\"Do not edit: a change here moves every benchmark.\"\"\"\n",
+                1,
+            ),
+            ("import os\n# Generated by hand.\ny = 2\n", 1),
+        ] {
+            let source = format!("{header}{note}");
+            let blocks = extracted(&[("left.py", &source), ("right.py", &source)]);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), clusters, "{header}");
+            let notes = blocks
+                .iter()
+                .filter(|block| block.raw.contains("# so callers"));
+            assert_eq!(notes.count(), 2, "volume still counts it: {header}");
+        }
+    }
+
     /// A lone summary line is a template filled in per callable, so one changed word is a
     /// different claim; a byte-identical one still has an owner to cite.
     #[test]
@@ -1166,7 +1459,7 @@ preserve_existing_api_key: bool = False
     }
 
     /// The normaliser used to erase `>`, scoring opposite claims at 1.000 (`corpus/annotations.md`
-    /// §4.7).
+    /// §3).
     ///
     /// Pins only that the score is below 1.0, not that nothing is reported: the pair scores 0.769,
     /// the same as genuine findings, so suppressing it is a threshold question. The fix moves it

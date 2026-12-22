@@ -342,7 +342,7 @@ class TestTheArtifactCannotDefineWhatItIsGradedAgainst:
 
 
 class TestRoundSixDrawsInSeededOrder:
-    """`PREREGISTRATION.md` §12: each repository's pool is shuffled by the pre-registered seed."""
+    """`PREREGISTRATION.md` §4: each repository's pool is shuffled by the pre-registered seed."""
 
     def test_round_6_is_frozen_with_its_seed_before_any_run_exists(self) -> None:
         holdout6 = profile("holdout6")
@@ -351,6 +351,15 @@ class TestRoundSixDrawsInSeededOrder:
         assert [(draw.population, draw.limit, draw.seed) for draw in holdout6.draws] == [
             ("exact", 90, 20261212),
             ("near", 30, 20261212),
+        ]
+
+    def test_round_7_is_frozen_and_cannot_pass_on_a_short_draw(self) -> None:
+        holdout7 = profile("holdout7")
+
+        assert (holdout7.is_gate, holdout7.threshold, holdout7.criterion) == (True, 0.40, "wilson_upper")
+        assert [(draw.population, draw.limit, draw.minimum, draw.seed) for draw in holdout7.draws] == [
+            ("exact", 90, 90, 20261222),
+            ("near", 30, 30, 20261222),
         ]
 
     def test_the_seed_reaches_the_draw(self, tmp_path: Path, holdout_runs: Path) -> None:
@@ -500,7 +509,7 @@ class TestTheIntervalGateJudgesTheUpperBound:
         return classification.load_preregistration(path).profile("probe")
 
     def test_the_upper_bound_is_red_where_the_point_estimate_passes(self, tmp_path: Path) -> None:
-        """The dry run is 4/30 = 0.133 with a Wilson upper bound of 0.297."""
+        """The dry run is 5/30 = 0.167 with a Wilson upper bound of 0.336."""
         artifact = classification.load(ARTIFACT)
 
         point, _ = classification.gate(artifact, self._probe(tmp_path, threshold=0.20))
@@ -567,7 +576,7 @@ class TestTheScanSizeIsFixedBeforeTheData:
 
 
 class TestTheGateResultIsPinned:
-    """Every number §7 of `corpus/annotations.md` publishes."""
+    """Round 1, the first row of `corpus/annotations.md` §4."""
 
     def test_the_holdout_artifact_verifies_against_its_pre_registered_runs(self, holdout_runs: Path) -> None:
         classification.verify(classification.load(HOLDOUT), holdout_runs, holdout_profile())
@@ -607,7 +616,7 @@ class TestTheGateResultIsPinned:
         assert passed, explanation
 
     def test_the_strict_reading_is_eighteen_of_forty_and_would_be_red(self) -> None:
-        """Pins the red half of the band that `annotations.md` §7.5 discloses."""
+        """Pins the red half of the band of round 1, `annotations.md` §4."""
         artifact = classification.load(HOLDOUT)
 
         strict = sum(1 for record in artifact.records if record.attributes["strict_reading"] == "FP")

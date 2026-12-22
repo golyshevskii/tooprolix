@@ -720,6 +720,192 @@
           "files_walked": 6226
         }
       }
+    },
+    "holdout7": {
+      "purpose": "the gate after amendment 10; round 7 alone, each pool in seeded order. Written before any of the twenty was cloned",
+      "threshold": 0.4,
+      "criterion": "wilson_upper",
+      "draws": [
+        {
+          "population": "exact",
+          "per_repo": 90,
+          "limit": 90,
+          "minimum": 90,
+          "seed": 20261222
+        },
+        {
+          "population": "near",
+          "per_repo": 30,
+          "limit": 30,
+          "minimum": 30,
+          "seed": 20261222
+        }
+      ],
+      "is_gate": true,
+      "threshold_reading": "main",
+      "repositories": 20,
+      "runs": {
+        "01-hackagent": {
+          "sha256": "1b03a22c84b5b8d58998b3375280e37c1191c7e2c480f13ea0fab096c4259bca",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 744
+        },
+        "02-trinity": {
+          "sha256": "7e380e1a0199c8abcc7fb1a58381e2d138980b1c3e09235e0a2fe0f86b89d0d6",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2742
+        },
+        "03-virtuoso-bridge-lite": {
+          "sha256": "975736b52d60c349700e2bc559beba661256a9c26a3d253e2ca3b3ff7f5b3226",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 344
+        },
+        "04-augur": {
+          "sha256": "102582164c85d5e7597e7477bf334160d7118f7f15cfc350c2234165704f77e2",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 549
+        },
+        "05-roam-code": {
+          "sha256": "f0e5e26987c382603ce523986b768ba139098eee614c611651deb0230e6bb8f2",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2535
+        },
+        "06-MisakaNet": {
+          "sha256": "9bd548587089406c8f52c3d4d8f637e0b120c471eb43f890924a4b4d68dac3b6",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 1,
+          "excluded": 0,
+          "files_walked": 844
+        },
+        "07-auto-browser": {
+          "sha256": "22847a54b64359dad86e276eb5f4dd434ec7123989cdfd54e819b278f616a2ef",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 722
+        },
+        "08-nanolize": {
+          "sha256": "9b2aa0f82d02ddece5a0627b76fd4da207b31f341aded6ffb0e9bcbe865d41cf",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 783
+        },
+        "09-Flide": {
+          "sha256": "73e9a03564219bbc1fd5aa837ee055484ac17a29fd89324f31d3f5a7214d2ba3",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 300
+        },
+        "10-OpenRath": {
+          "sha256": "5b2a13c535dbbd713f67ab5d227ac54659d254674a08297be5d931822751a53b",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 396
+        },
+        "11-Rustchain": {
+          "sha256": "15cdab3f493ea5f8afe9baf9e62a2e432f6d0dfb9e5ee6cddc17d94ab8dfa902",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1727
+        },
+        "12-Autocad-MCP": {
+          "sha256": "1094fed59afc3ae6de099c575ca4650b6127d2968a97dc48a4109cc16f53ed5b",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 609
+        },
+        "13-oracle3-prediction-market-agent": {
+          "sha256": "cfd23b268f481cecd448c8b5cedd0f356f2ecd0c15be012cd7905282773e8716",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 251
+        },
+        "14-laya": {
+          "sha256": "299fa2fa8373b61273a401b0184ab282493aeefdb7e43d42d32c78f6121c5ffa",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 325
+        },
+        "15-hunter-community": {
+          "sha256": "b57c2895ddf02422c1e5703c1f0107c568670755b7357b3a9ae400bec994b883",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 845
+        },
+        "16-awesome-muse-skills": {
+          "sha256": "0bd2c8949a49dd05439456e4cb2593814e1eea1503335745f39edb634ad0cc07",
+          "schema_version": "2",
+          "complete": false,
+          "skipped": 2,
+          "excluded": 0,
+          "files_walked": 727
+        },
+        "17-avibe": {
+          "sha256": "9c4f6ea0cd8a619a829a5f06e6b7c9731b984f2b8bf45576f2b3f2f7594f387b",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 2748
+        },
+        "18-bolna": {
+          "sha256": "4ccbaa1d721013fb60a82646c169f9351b6ed4b7c260fb9049e321391a2abb67",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 423
+        },
+        "19-caura": {
+          "sha256": "29597d579b25fa897d0874b3905d42945a3dc5a0356331c1790638fb7fc2f169",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 1720
+        },
+        "20-CountBot": {
+          "sha256": "9d7ed87a11dcefc732da5b8e293272ff1083da0429a6d61f07781f72f1bb540e",
+          "schema_version": "2",
+          "complete": true,
+          "skipped": 0,
+          "excluded": 0,
+          "files_walked": 437
+        }
+      }
     }
   },
   "pools": {
@@ -849,6 +1035,28 @@
       "18 https://github.com/hardness1020/learn-agent-architecture.git 0bdbc6e2a24d35dd5aaaefa10ef2c5868c90d7dd MIT 327",
       "19 https://github.com/img2threejs/img2threejs.git fe2b55080d5413cfd7adfa46168e8afca69e493a Apache-2.0 372",
       "20 https://github.com/mims-harvard/ToolUniverse.git 2eb7385fa5242c789f5f3600f2a0866b64225cf8 Apache-2.0 6226"
+    ],
+    "14.1": [
+      "1 https://github.com/AISecurityLab/hackagent.git 81b122ad82befde3fa4690f7d61245c86cf5e048 Apache-2.0 744",
+      "2 https://github.com/Abilityai/trinity.git 57bc6c1a3f4fe6af78af1c9f32bc2e0bf235ff09 Apache-2.0 2742",
+      "3 https://github.com/Arcadia-1/virtuoso-bridge-lite.git 84b19365590caefb3c4c0b1d3d7a29d3b065bd87 MIT 344",
+      "4 https://github.com/BruceLanLan/augur.git 50bb6f6e88e06c418acb9ca348dbc098b54d4869 MIT 549",
+      "5 https://github.com/Cranot/roam-code.git 25f3d71f8ceea53e65fcc1b3b5de5f73c90a7765 Apache-2.0 2538",
+      "6 https://github.com/Ikalus1988/MisakaNet.git adeca9d68ddbd3342a07c735acc0004c607527c0 Apache-2.0 845",
+      "7 https://github.com/LvcidPsyche/auto-browser.git a30057f2a0b04c249535c33d79ee62153c869579 MIT 722",
+      "8 https://github.com/NVlabs/nanolize.git b184db3dbd47c0a0b7ee6bf2fb9164c314239319 Apache-2.0 783",
+      "9 https://github.com/OmniJev/Flide.git e54c0ca49a6f64c71db905e19edd71c4e3d628c1 Apache-2.0 300",
+      "10 https://github.com/Rath-Team/OpenRath.git f39331700fb467eee0315f548135ba21cb945ed8 BSD-3-Clause 396",
+      "11 https://github.com/Scottcjn/Rustchain.git 3910b2a201a109d53da3618b8ae27f100d5e17d6 Apache-2.0 1740",
+      "12 https://github.com/U-C4N/Autocad-MCP.git 29eb9e8e0c80c1745a16c95c40453305d099b4ba MIT 609",
+      "13 https://github.com/YichengYang-Ethan/oracle3-prediction-market-agent.git 0f207b326d33cf75eb79b176d5880a62d830f0d7 Apache-2.0 251",
+      "14 https://github.com/aayushch/laya.git 46e5d85287657233013bc270a4299645e35c9ab0 Apache-2.0 325",
+      "15 https://github.com/agentpit-io/hunter-community.git 680730705f1a53880c43f2a7ecaf0a1807d7b132 Apache-2.0 851",
+      "16 https://github.com/aicodedecode/awesome-muse-skills.git 280bab2d2f9c0694950070638ecd2c8c81fea303 MIT 727",
+      "17 https://github.com/avibe-bot/avibe.git 7fc7a9a2665f8ecab4a8ab275c21d6a027c6b73d MIT 2748",
+      "18 https://github.com/bolna-ai/bolna.git e0a953a1a5caa9c389272067f8b8dca6fd02e606 MIT 423",
+      "19 https://github.com/caura-ai/caura.git c9cd8d097421456827a8580b49b2a2b52a7f5022 Apache-2.0 1725",
+      "20 https://github.com/countbot-ai/CountBot.git ccdeb13cdce6be2252a364e899d5969f42633cb4 MIT 437"
     ]
   }
 }

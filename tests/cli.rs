@@ -126,8 +126,8 @@ fn narrative_follows_python_physical_lines() {
         let source = format!("\"\"\"\n{body}\n\"\"\"\n");
         let twin = source.replace("\n> ", "\n");
         for format in ["text", "json"] {
-            scratch.write("first.py", &source);
-            scratch.write("second.py", &twin);
+            scratch.write("_first.py", &source);
+            scratch.write("_second.py", &twin);
             let control = scratch.check(&["--format", format]);
             assert_eq!(control.status.code(), Some(count), "{name}: {control:?}");
             assert_eq!(stderr_of(&control), "", "{name}");
@@ -149,7 +149,7 @@ fn narrative_follows_python_physical_lines() {
                 assert_eq!(stdout_of(&control), CLEAN_STDOUT);
             }
             for endings in [&["\n"][..], &["\r\n"], &["\r"], &["\r", "\n", "\r\n"]] {
-                for (file, original) in [("first.py", &source), ("second.py", &twin)] {
+                for (file, original) in [("_first.py", &source), ("_second.py", &twin)] {
                     let varied: String = original
                         .lines()
                         .enumerate()
@@ -2631,6 +2631,31 @@ fn duplicates_in(output: &Output) -> Vec<&str> {
         .collect()
 }
 
+/// A public docstring is the reference `help()` shows, so copies that are all public leave nothing
+/// to delete; one private copy does, and the finding names them all. Volume counts every one.
+#[test]
+fn copies_of_public_reference_are_reported_only_with_another_copy() {
+    let scratch = Scratch::new("public-reference");
+    let long = format!(
+        "\"\"\"\n    {}\"\"\"",
+        "The cache is loaded once per process and never again.\n    ".repeat(25)
+    );
+    let function = |name: &str| format!("def {name}():\n    {long}\n");
+    scratch.write("a.py", &function("load"));
+    scratch.write("b.py", &function("fetch"));
+
+    let public = scratch.check(&[]);
+    scratch.write("c.py", &function("_load"));
+    let mixed = scratch.check(&[]);
+
+    assert!(duplicates_in(&public).is_empty(), "{public:?}");
+    let volume = |output: &Output| stdout_of(output).matches(": TPX002 ").count();
+    assert_eq!((volume(&public), volume(&mixed)), (2, 3), "{mixed:?}");
+    let reported = duplicates_in(&mixed);
+    assert_eq!(reported.len(), 1, "{mixed:?}");
+    assert!(reported[0].contains("in 3 places"), "{mixed:?}");
+}
+
 /// A copied file is one copy to merge, not one explanation per block; its notes are no finding.
 #[test]
 fn the_notes_of_a_copied_file_are_not_reported() {
@@ -2852,7 +2877,7 @@ fn a_note_naming_another_module_of_the_run_is_not_compared() {
     }
 
     // A parameter table is not the explanation, so what it names is not the owner.
-    let table = "def f(cap):\n    \"\"\"The cap is checked twice in every call.\n\n    \
+    let table = "def _f(cap):\n    \"\"\"The cap is checked twice in every call.\n\n    \
                  Callers race to raise it and the loser must see the new one.\n\n    \
                  Args:\n        cap: one of pkg.core.limits.\n    \"\"\"\n";
     scratch.write("a/table.py", table);

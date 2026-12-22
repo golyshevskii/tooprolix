@@ -1,18 +1,17 @@
-# Annotations — validate-detectors-on-reference-corpus (2026-07-26)
+# Annotations — what was labelled by hand, and what it showed
 
-Every number comes from the shipped `tooprolix` binary via runs `corpus/run_all.sh` regenerates
-into `corpus/runs/` (holdout round 1: `corpus/holdout_runs/` at `32dfb82`), or from the pyo3 export
+Every number comes from the shipped `tooprolix` binary, or from the pyo3 export
 `tooprolix.prose_blocks` of early builds, never from a re-implementation. Each section names its
-build; `corpus/runs.sha256` pins the current runs.
-Rounds 2 and 4 keep their runs and artifacts in PR refs (§10, §12). Condensed on 2026-12-06; the
-full text before that is at `eb8651e`.
+build; `corpus/runs.sha256` pins the current runs of the ten corpus repositories.
+
+Condensed on 2026-12-22. The text just before, with the tables of rounds 1–6, is `b4d31f7` in
+`refs/pull/125/head`. An older artifact or commit cites the sections of its own time: read it beside
+the file of that commit.
 
 ```bash
 cargo build --release --locked
-CORPUS_ROOT=<a directory with no ancestor .gitignore> ./corpus/run_all.sh
+CORPUS_ROOT=<a directory with no ancestor .gitignore> ./corpus/run_all.sh  # why: REPORT.md §7.1
 ```
-
-Why no ancestor `.gitignore`: the header of `corpus/run_all.sh` and `corpus/REPORT.md` §7.1.
 
 ## 1. AC1 — `TPX003` precision on a hand-annotated sample
 
@@ -123,377 +122,107 @@ text cl100k is about one token per word, but 2.14 per word on Cyrillic against 1
 0.231 ranks units on the hardest 51 blocks; it is not the volume rules' precision. **AC1b met; no
 unit change.** Labels are keyed by digest: 47 carried over, 4 new, 11 unused and dropped.
 
-## 3. The anti-false-positive gate was not closed by this task
+## 3. Dry run on calibration data
 
-Superseded by §7, which closed it on ten held-out repositories. The corpus has no hand-cleaned
-repository to tell a false positive from a finding; AC1, AC1b, AC2 and AC3 are closed on it.
+**Not held-out evidence and no part of the gate**, and not blind: nine of the first ten near clusters
+overlap those judged in §1.4. It rehearsed the artifact format and the rule of `PREREGISTRATION.md` §3
+before its four readings, and now shows what each detector change does to 30 fixed-rule draws (20 exact,
+10 near) from the first six corpus repositories. A cluster that leaves the draw is dropped with its
+verdict; the one that joins is labelled afresh. Verdicts, reasons and fixes:
+`corpus/dry_run_classification.json`, which `classification.py` checks against the runs.
 
-## 4. Dry run — the artifact schema and the marking rule, rehearsed on calibration data (2026-07-30)
+| detector | FP / 30 | what moved |
+|---|---|---|
+| `v0.4.0` | 12 | first draw: exact 10/20, near 2/10; strict 18 |
+| the same, comparing `<`, `>`, `=` | 11 | one exact FP became near; strict 17 |
+| `v0.6.0` | 7 | #100: six clusters replaced |
+| #111 | 4 | five replaced |
+| round 7's, `7e5caa8` | **5** | thirteen replaced, 12 of them TP: exact 3/20, near 2/10 |
 
-**Calibration data, not held-out evidence and no part of the gate**, and not blind: nine of the ten
-near clusters had been judged in §1.4. Purpose: test the record format and the rule, and inform the
-threshold.
-
-### 4.1–4.3 Detector, population and draw
-
-`v0.4.0` (`cf65fd6`; runs at `7de4c6e`, whose `src/` equals `main` `e6adfed`): 617 clusters, 160 near
-and 457 exact (OpenHands 21/43, crewAI 51/43, langgraph 47/213, openai-agents-python 12/60, pydantic
-27/94, requests 2/4). `sample_clusters.py --population exact --per-repo 20 --limit 20` and
-`--population near --per-repo 10 --limit 10`: round-robin over repositories in ASCII order, each in
-`(path, line)` order, truncated. Exact had never been measured; the near half re-draws §1.4.
-
-### 4.4 The marking rule, and the two readings it is reported under
-
-EPIC.md Decisions #16 as restated in §1.4:
-
-1. discard `Args` / `Attributes` / `Returns` / `Raises` / `Yields` / `:param:` / `:rtype:` entries
-   and callable-specific examples and doctests;
-2. discard a summary line that is a **per-callable template** — the copies differing exactly in the
-   token that names their own callable, verb or version;
-3. **main reading:** keep a summary line that is **byte-identical** across copies (as §1.4 treated
-   #15/#17/#19). **Strict reading:** discard every summary line;
-4. the finding is actionable only if what remains asserts the same thing in substance **and** a
-   concrete canonical owner or cross-reference is nameable that removes one copy without leaving
-   either callable's reference incomplete. Every `TP` names that fix, and
-   `corpus/classification.py` refuses one that does not.
+FP shapes first named here: scaffolding a third party generates (`alembic init`), a bare link as a
+docstring, and a comparison operator lost in normalisation (`with size 0` against `with size > 0` at
+1.000). For the last, `is_operator_here` in `src/extract.rs` now keeps an operator where it compares and
+drops it where it is punctuation; that pair scores 0.750 and is still reported, as near.
 
 `inspect.getdoc` walks the MRO, so deleting an override's docstring leaves `help()` complete when the
 base carries it: *an override repeating its base* is actionable, *two unrelated callables sharing a
 summary* is not.
 
-### 4.5 The 30 verdicts
+## 4. Rounds 1–6 — development data
 
-Members, reason, fix or shape and attributes are in `corpus/dry_run_classification.json`. Record 12
-was first read as FP; its helper turned out to be a one-line wrapper with a nameable owner, so it is
-TP, marked `flipped_during_annotation`.
+Six rounds on held-out repositories, none of them scanned before its round. Round 3 checked #95 and was
+not registered. The gate asks for a 95% Wilson upper bound of the FP share of at most 0.40; round 1 was
+judged on the share itself.
 
-### 4.6 The rates
+| round | date | detector | FP / n | upper bound | strict | verdict | round 7's detector on the same labels |
+|---|---|---|---|---|---|---|---|
+| 1 | 2026-07-30 | `53585f5` | 11/40 | 0.428 | 18 | PASS by share, 0.275 | 0/15 |
+| 2 | 2026-12-05 | `ece8549` | 18/40; 29/80 with round 1 re-run on `ece8549` | 0.472 pooled | 24 | RED | 0/13 |
+| 3 | 2026-12-05 | #95 | 29/80 codex, 37/80 Claude | 0.47 – 0.57 | — | red, not registered or settled | labels not kept |
+| 4 | 2026-12-06 | `354a7c9` | 52/120 | 0.523 | 63 | RED | 13/67 = 0.194 |
+| 5 | 2026-12-10 | `3db9200` | 39/120 | 0.413 | 46 | RED | 20/89 = 0.225 |
+| 6 | 2026-12-12 | `3db9200` | 49/120 | 0.498 | 52 | RED | 21/88 = 0.239 |
 
-Exact 10/20 = **0.500** (0.299 – 0.701), near 2/10 = **0.200** (0.057 – 0.510), combined 12/30 =
-**0.400** (0.246 – 0.577); strict 16/20, 2/10, 18/30. Rates are computed by `classification.py`,
-never stored in the artifact.
+The verdicts are not one detector swinging: the detector changed after rounds 2, 3, 4 and 6, each time
+using their false positives, so every round here is development data. Those were licence and author
+headers (#95), examples, migrations and separate bundles (#98–#100), copied files and notes that already
+name their owner (#111), and side-by-side public reference and generated files (round 7's detector). The
+last column counts the labelled clusters that detector still emits; it was built on these labels, so the
+column flatters it and proves nothing by itself. Claude and codex labelled rounds 2 and 4–6 separately,
+codex blind, and the owner settled what they disagreed on. In round 5 the owner had seen both totals
+first; later rounds did not repeat that. Artifacts with every verdict: round 1 in
+`corpus/holdout_classification.json`, round 2 and the re-run `dd5430d` in `refs/pull/93/head`, round 4
+`ad1223d` in `refs/pull/101/head`, rounds 5 and 6 `12041bc` and `197c272` in `refs/pull/110/head`; round
+3 is a summary in #95.
 
-### 4.7 The false-positive shapes, and the three that are not in §1.5
+## 5. Round 7 — PASS (2026-12-22)
 
-1. **Templated or identical summary, nothing else surviving** (§1.5): exact 2, 4, 8, 10, 16, near
-   5, 8. The 1.000 form appears five times in twenty exact clusters, the largest shape.
-2. **Third-party generated scaffolding** (new): records 7, 13, 19, the `alembic init` template in two
-   directories; the owner is upstream.
-3. **A bare external cross-reference as a docstring** (new): record 17, two tests whose docstring is
-   one pull-request URL.
-4. **Normalisation collapsing a load-bearing token** (new): record 18, `with size 0` and `with size
-   > 0` at 1.000 because `extract::normalize` erased `>`. Fixed by the owner's decision (§5).
+**`PASS: 95% Wilson upper bound 0.343 of FP share 0.258 against the pre-registered threshold 0.400 (31
+FP / 120 clusters)`**, and an estimated 0.900 of the true positives of `main` (`4c40514`) kept, against
+a floor of 0.80. `TPX003` leaves preview. Twenty fresh repositories, detector `7e5caa8`, registered in
+`PREREGISTRATION.md` §7 before any was cloned.
 
-### 4.8 The artifact and the verification mechanism
-
-`corpus/dry_run_classification.json` holds one record per finding; `corpus/classification.py`
-parses it, refuses anything malformed, and `verify()` grades it against the runs: each run's
-SHA-256, the population re-drawn by `sample_clusters`, and every record's similarity, half and
-members. `classification` is `TP` or `FP` only; `intentional` may sit in `attributes`, inside the
-numerator. Mutation-proved both ways: deleting one record reddens six tests; one byte appended to
-`corpus/runs/requests.json` makes `classification.py` exit 1 on the hash.
-
-## 5. Re-derivation on the fixed detector (2026-07-30)
-
-Calibration data, non-blind, on a working-tree build of `e6adfed` (`v0.4.0 + normalize_comparable`).
-`extract::normalize` is now two functions: `normalize` (counting: `MIN_BLOCK_WORDS`, `TPX001`,
-`TPX002`; operators erased) and `normalize_comparable` (`TPX003`; `<`, `>`, `=` kept). `>` was the
-sole difference in one of 138 exact clusters with differing raw text, record 18 (1.000 → 0.750,
-still emitted); volume stays byte-identical (173 findings). Corpus near 160 → 162, exact 457 → 456;
-29 of 30 records carried forward, the new exact 18 (`requests/tests/test_testserver.py`) is TP.
-
-| population | §4 | §5 | 95% Wilson | strict |
+| | FP / n | rate | 95% Wilson | upper bound at ρ = 0.10, 0.20 |
 |---|---|---|---|---|
-| exact | 10/20 | **9/20 = 0.450** | 0.258 – 0.658 | 15/20 = 0.750 |
-| near | 2/10 | **2/10 = 0.200** | 0.057 – 0.510 | 2/10 |
-| combined | 12/30 | **11/30 = 0.367** | 0.219 – 0.545 | 17/30 = 0.567 |
+| exact | 22/90 | 0.244 | 0.167 – 0.342 | |
+| near | 9/30 | 0.300 | 0.167 – 0.479 | |
+| **all** | **31/120** | **0.258** | **0.188 – 0.343** | 0.366, 0.386 |
 
-## 6. Review round 1 — the operator rule became contextual (2026-07-30)
+The detector emits 909 clusters and drops 299 that `main` reports; 10 of the 40 drawn from those are TP.
+Strict 37/120. Three files of 19771 are skipped. Claude and codex (`gpt-6.3-astra`, high) labelled 160
+records blind and agreed on 133; the owner settled 27, 15 of them in the gate. Either annotator alone
+passes both criteria: Claude 31 FP and 0.928 kept, codex 34 and 0.853. The draw gives repositories equal
+turns; weighted by each repository's clusters instead, the settled labels give FP 0.227 and 0.859 kept.
 
-The corpus could not show §5's operator set was sufficient: `value != 0` ~ `value = 0` and
-`limit > -1` ~ `limit > 1` scored 1.000, and keeping `>` everywhere let Markdown quoting drop a
-paragraph and its quoted copy to 0.778. `is_operator_here` now decides per occurrence:
+**Disclosed.** Were every disputed gate record FP, 40/120 would be RED (0.422). For three records (R7-7,
+36, 37) the owner took the advice of the detector's author, given before any count; with all three FP,
+33/120 passes. `classification.py` enforces the first criterion only; the second is computed from the
+counts above. The artifact and the 40 removed clusters are in `2e1dbb5` (`refs/pull/125/head`); the next
+commit removes both and keeps the run pins. Later commits of #125 change how some unusual sources are
+read, and leave the output of all 111 measured runs, round 7's included, byte-identical.
 
-| character | kept when | erased when |
+### 5.1 The same detector on the earlier repositories
+
+After the round the detector ran on 110 earlier repositories, those of rounds 1–6 and the ten of
+`corpus.lock`. Both annotators labelled 342 clusters blind: from each repository up to two that the
+detector emits and two that only `main` emits. Thirteen repositories had neither. Most of these
+repositories shaped the rule, so this is a diagnosis, not a second holdout. Disagreements were not
+settled and the labels are not committed. Shares are weighted by each repository's population; intervals
+are a 95% bootstrap over repositories.
+
+| | Claude | codex |
 |---|---|---|
-| `<`, `=` | always | — |
-| `>` | something alphanumeric precedes it on the line | at line start: quoting, doctest prompt |
-| `!` | immediately followed by `=` | elsewhere |
-| `-` | followed by a digit and not preceded by an alphanumeric | `non-blocking`, `utf-8` |
-
-After the change both pairs score 0.773 and the quoted paragraph 1.000, pinned both ways by
-`these_shapes_must_not_normalise_alike` and `these_shapes_must_normalise_alike`. Corpus 619 (163
-near, 456 exact); the drawn 30 and §5's rates are unchanged.
-
-## 7. The held-out measurement — the gate (2026-07-30)
-
-**Held-out evidence.** The sampling design, threshold and pool query were on `origin` before the
-first repository was cloned.
-
-### 7.1–7.2 AC7 and AC9 — no calibration on the holdout, and what it was measured on
-
-None of the ten is a `corpus.lock` repository or shares an owner with one; the word limits,
-`SIMILARITY_THRESHOLD` = 0.75 and `SHINGLE_K` = 3 came from the corpus only. Detector `53585f5`, clean tree, binary sha256
-`7538d48ab97e3c4fa22265440d5247e52c4508d21b5c48a398703d8a8bdaac01`. `verify` requires the commit to
-resolve here and checks the binary hash when the binary is present.
-
-### 7.3 The blindness attestation
-
-Git proves the pool query, ordered pool, draw, sample size, protocol and threshold were pushed before
-any clone (`PREREGISTRATION.md` header). It cannot prove nobody ran the binary locally before; that
-half is an attestation.
-
-### 7.4 The ten runs
-
-Pool entries 1–10 at the SHAs of `PREREGISTRATION.md` §3.0.1: 586 clusters, 87 near and 499
-exact, from 3 (nanobot) to 341 (PraisonAI); 1 file skipped in `06`, 5 in `09`. Each run's SHA-256,
-walk and skips are pinned in `corpus/preregistration.json`, the per-repository split in
-`TestTheHoldoutPopulationIsPinned`.
-
-### 7.5 The verdict
-
-| population | FP | n | rate | 95% Wilson | ρ=0.10 | ρ=0.20 |
-|---|---|---|---|---|---|---|
-| exact | 7 | 30 | **0.233** | 0.118 – 0.409 | 0.110 – 0.427 | 0.104 – 0.444 |
-| near | 4 | 10 | **0.400** | 0.168 – 0.687 | 0.167 – 0.689 | 0.167 – 0.690 |
-| **combined** | **11** | **40** | **0.275** | **0.161 – 0.428** | 0.149 – 0.451 | 0.139 – 0.471 |
-
-**`PASS: FP share 0.275 against the pre-registered threshold 0.400`, exit code 0** — superseded by
-§10, where the pooled interval gate is RED. Strict: 18/40 = 0.450, which would be red; seven
-clusters separate the readings (E6, E7, E12, E16, E17, E26, E27).
-
-### 7.6 Per-repository rates
-
-0/5, 0/4, **3/4** (graphify), 0/4, 0/3, 1/4, 1/4, 2/4, 0/4, **4/4** (NVIDIA/skills), in run order:
-six repositories have no FP and two carry seven of eleven. `DEFF = 1 + (m − 1)ρ` with `m` = 4.
-
-### 7.7 The false-positive shapes — three not previously named
-
-1. **SPDX / licence headers** (new): E10 (144 members), E20, N9.
-2. **Upstream attribution notices** (new): E8, N7.
-3. **A vendored copy of the repository's own source** (new): E3, E13, E23, all in graphify's
-   worked-example corpus.
-4. **Self-contained bundles** (new): E30, N5, a skill or plugin shipping its own helper.
-5. **Templated summary** (§1.5): N6.
-
-### 7.8 Not claimed, and the baseline
-
-No recall: the walker skips hidden directories (`06` presents 184 of 506 files); users get the same
-walk, so `FP / clusters emitted` is unbiased. `baseline_from` returns the 11 FP addresses, after the
-labels: the code enforces run, hash, label, then baseline.
-
-## 8. Review round 2 — the mechanism that binds the number (2026-07-30)
-
-§7's 0.275 is unchanged against the same runs.
-
-* **F1:** `verify` compared each run with the artifact's own hash field and never read the
-  pre-registered pin, so a forged run passed. The pin is now the authority, and the artifact must
-  agree with it.
-* **F2:** renaming top-level `findings` in one run silently dropped 07-klavis (586 → 501).
-  `validate_run` now checks every top-level field and refuses unknown keys.
-* **F4:** keeping `<` and `=` unconditionally made a `# =====` underline kill a genuine match. **A
-  line with no alphanumeric character carries no operators.** All ten holdout runs and the corpus
-  stayed byte-identical (586 clusters, 173 volume findings).
-* **F5:** relabelling one holdout row moved the gate with the tests green. The 40 rows, the split,
-  the classes, the rates, the gate, the baseline and the strict 18/40 are now pinned.
-
-## 9. Re-pinned to `v0.5.8` (2026-12-01)
-
-#72 (blank-line gluing) changed eight corpus clusters, none in the drawn 30: five new, two gone, one
-rescored (`openai-agents-python` `src/agents/usage.py:174`, 0.881 → 0.771). Runs regenerated at
-`v0.5.8` (`3da8845`); `binary_sha256` is the executable of the PyPI `macosx_11_0_arm64` wheel. Corpus
-near 163, exact 456 → 459, total 619 → 622. Changed clusters are not labelled: the protocol labels
-the draw.
-
-## 10. Round 2 and the pooled interval gate — RED (2026-12-05)
-
-`PREREGISTRATION.md` §8 (amendment 4). Both rounds on `ece8549`, binary sha256 `7fb3d70f…`. Runs,
-artifacts and the pooled check are at `dd5430d` in `refs/pull/93/head` (the PR head reverts them);
-there, `uv run python3 corpus/classification.py --artifact corpus/holdout2_classification.json --runs
-corpus/holdout2_runs --profile holdout2` prints the RED line below.
-
-### 10.1–10.2 Runs
-
-Round 1 at `ece8549`: 37 of 40 drawn clusters unchanged; N8 (TP) and N9 (FP) left, N11 TP, E31 FP
-and N12 FP came in; still 11/40, strict 18/40. Round 2, entries 11–20: 1469 clusters, 331 near and
-1138 exact, from 2 (knowhere) to 770 (agno); one file skipped in agentUniverse.
-
-### 10.3 The verdict
-
-Codex labelled the 40 blind and agreed on 34; all six disagreements were Claude FP / codex TP.
-
-| population | round 2 | pooled 80 | 95% Wilson (pooled) | ρ=0.10 | ρ=0.20 |
-|---|---|---|---|---|---|
-| exact | 13/30 | 20/60 = 0.333 | 0.227 – 0.459 | 0.218 – 0.473 | 0.210 – 0.485 |
-| near | 5/10 | 9/20 = 0.450 | 0.258 – 0.658 | 0.258 – 0.658 | 0.257 – 0.659 |
-| **all** | **18/40 = 0.450** | **29/80 = 0.362** | **0.266 – 0.472** | 0.254 – 0.487 | 0.244 – 0.501 |
-
-**`RED: 95% Wilson upper bound 0.472 of FP share 0.362 against the pre-registered threshold 0.400`,
-exit code 1.** Codex: 25/80, upper bound 0.421. Strict: 42/80. FP shapes: per-file boilerplate
-(licence, author header, `alembic init`) 8, self-contained examples 7, templated summary 2, a guard
-that already cites its owner 1. `PREREGISTRATION.md` §5.4 holds.
-
-### 10.4 Verdicts
-
-All 40 are in the artifact at `dd5430d`. The six settled disagreements are the precedents of
-amendment 5:
-
-| tag | location | owner's verdict | shape or owner |
-|---|---|---|---|
-| E1 | `hermes-agent/acp_adapter/entry.py:16` | FP | per-site guard, already cites its owner |
-| E9 | `solace-agent-mesh/cli/commands/task_cmd/sse_client.py:50` | TP | `SSEClient.subscribe` owns the summary |
-| E22 | `agno/cookbook/00_quickstart/agent_search_over_knowledge.py:44` | FP | self-contained cookbook recipe |
-| N2 | `knowhere/packages/shared-python/shared/core/exceptions/domain_exceptions.py:872` | TP | `KnowhereException` owns the 5xx default |
-| N5 | `ag-ui/integrations/adk-middleware/python/examples/server/api/a2ui_fixed_schema.py:38` | FP | self-contained example |
-| N8 | `agno/cookbook/02_agents/05_state_and_session/search_session_history.py:1` | FP | self-contained cookbook recipe |
-
-## 11. Module headers leave TPX003 (2026-12-05)
-
-A comment block that ends before a module's first statement, or sits in a file with none, is no
-longer compared; volume still counts it.
-
-On the 80 labelled holdout clusters 9 FP and no TP left; the 20 holdout repositories went from 2052
-to 1906 clusters (7293 to 5542 locations) at the same wall time (7.60 s, 7.62 s); calibration
-TPX001/TPX002 are unchanged and TPX003 moved OpenHands 65 → 63, openai-agents-python 72 → 70.
-Post-hoc 20/71 = 0.282 (upper bound 0.395) is not a gate result (`PREREGISTRATION.md` §5.4). An
-author stamp after code still clusters.
-
-## 12. Round 4 after #98–#100 — RED (2026-12-06)
-
-`PREREGISTRATION.md` §9 (amendment 5, `d3382cd`). Detector `354a7c9`, which `v0.6.0` ships, binary
-sha256 `29e6f5b7…`; baseline `01f6b3f`, `05e96279…`. The `holdout4` profile pins every run; the runs
-are not committed. The artifact is at `ad1223d` in `refs/pull/101/head` (the PR head reverts it);
-with the runs regenerated from the pinned checkouts, `uv run python3 corpus/classification.py
---artifact corpus/holdout4_classification.json --runs <runs> --profile holdout4` prints the RED line.
-
-### 12.1 Runs
-
-2 files are skipped in agent-master-skills and 2 in claude-code-templates. The gated detector emits
-4886 clusters; DojoAgents, Octop and Awesome-REA have none. Removed per repository: agent-master-skills 1322, claude-code-templates 127, reef 23,
-future-agi 15, memanto 11, QuantDinger 7, hummingbot 5, earshot, KiroCrew and pipeshub-ai 1 each.
-`TPX001` and `TPX002` are identical under both detectors.
-
-### 12.2 The verdict
-
-Four Claude subagents labelled the 160 records in shuffled order, then codex re-labelled them blind;
-they agreed on 136 under the main reading. The owner settled the 24 by rule: a reading applies as
-written, and a case it does not name falls to §4 and the precedents of rounds 1–3. Codex's reading:
-R4-1, 9, 17, 26, 37, 45, 46, 56, 69, 77, 80, 95, 96, 138, 154; Claude's: R4-15, 22, 28, 81, 101, 111,
-135, 140, 155; R4-86 differed only in strict and took codex's.
-
-| population | FP / n | rate | 95% Wilson | ρ=0.10 | ρ=0.20 |
-|---|---|---|---|---|---|
-| exact | 33/90 | 0.367 | 0.274 – 0.470 | 0.259 – 0.490 | 0.245 – 0.507 |
-| near | 19/30 | 0.633 | 0.455 – 0.781 | 0.448 – 0.786 | 0.441 – 0.791 |
-| **all** | **52/120** | **0.433** | **0.348 – 0.523** | 0.327 – 0.546 | 0.310 – 0.565 |
-
-`DEFF = 1 + (m − 1)ρ`, `m` the row's records per repository (120 over 17 for all).
-
-**`RED: 95% Wilson upper bound 0.523 of FP share 0.433 against the pre-registered threshold 0.400
-(52 FP / 120 clusters)`, exit code 1.** Strict 63/120, codex 53/120, Claude 67/120. claude-code-
-templates (8/8) and KiroCrew (7/7) carry 15 of the 52. Twenty-four are the kinds #99 and #100 skip,
-in places their rules do not name. `PREREGISTRATION.md` §5.4 applies, and round 4 joins rounds 1–3
-as development data. The owner moved `TPX003` to preview until a fresh pre-registered round passes.
-
-### 12.3 What #98–#100 removed (`PREREGISTRATION.md` §9.7)
-
-On the same checkouts the baseline emits 6399 clusters and the gated detector 4886: 1513 removed,
-none changed, 1322 of them in agent-master-skills. All 40 drawn removed clusters (35 exact, 5 near,
-ten repositories) are FP under every reading and by both annotators: 95% Wilson 0.912 – 1.000.
-
-| | baseline `01f6b3f` | `354a7c9` |
-|---|---|---|
-| clusters | 6399 | 4886 |
-| FP share | 0.567, estimated | 0.433 |
-| FP clusters, estimated | ≈ 3630 | ≈ 2117 |
-| TP clusters, estimated | ≈ 2769 | ≈ 2769 |
-
-### 12.4 Verdicts
-
-Gate: every record not listed here is TP; locations, reasons and fixes are in the artifact. FP by
-shape:
-
-* a note that already cites its owner (13): R4-6, R4-29, R4-39, R4-42, R4-74, R4-90, R4-93, R4-98, R4-101, R4-110, R4-116, R4-126, R4-148
-* vendored code (8): R4-2, R4-18, R4-40, R4-61, R4-67, R4-88, R4-92, R4-105
-* generated code (7): R4-3, R4-31, R4-62, R4-85, R4-115, R4-141, R4-145
-* side-by-side public API (6): R4-16, R4-34, R4-73, R4-140, R4-144, R4-153
-* templated summary (5): R4-4, R4-8, R4-28, R4-50, R4-124
-* a copy shipped in a separate bundle or image (5): R4-60, R4-84, R4-94, R4-99, R4-129
-* a self-contained example (4): R4-10, R4-113, R4-146, R4-157
-* parameter declarations (1): R4-21
-* commented-out code (1): R4-58
-* an eval fixture copy (1): R4-121
-* a per-site table note (1): R4-135
-
-Removed by #98–#100, all FP: self-contained example 11, a copy between bundles 11, commented-out
-code 11, parameter declarations 5, vendored code 1, a note that already cites its owner 1. Their
-locations are in the artifact.
-
-## 13. Re-pinned to `v0.6.0` (2026-12-06)
-
-The committed runs had drifted from the shipped detector while `run_all.sh` stayed green on counts:
-#96 moved one crewAI weakest edge (0.806 → 0.833, both crewAI runs), and OpenHands went 80 → 69 and
-openai-agents-python 88 → 70 findings: module headers left with #95 (2 + 2), migrations and examples
-with #100 (9 + 16). Runs regenerated at `v0.6.0` (`8086263`);
-`binary_sha256` is the executable of the PyPI `macosx_11_0_arm64` wheel.
-
-#100 removed six drawn clusters: four alembic `env.py` copies (1 TP, 3 FP) and two
-`examples/agent_patterns` ones (2 FP). The draw put six exact clusters in their place, labelled by
-Claude under §1.4 and accepted by the owner: five TP (seeding scripts, boundary; `returnTo`
-rationale; `build_invitation_url`; `clone`; call-then-await) and one FP (Jira link refusal,
-boundary). The other 24 records carry forward.
-
-FP before → now: exact 9/20 → 5/20 (0.112 – 0.469), near 2/10 → 2/10 (0.057 – 0.510), all 11/30 →
-7/30 = 0.233 (0.118 – 0.409). Calibration data, not held-out evidence: the 0.40 bar set against 0.367 does not move.
-#111 swapped five (2 TP, 3 FP) for five the owner labelled TP: all 4/30 = 0.133 (0.053 – 0.297).
-
-## 14. Rounds 5 and 6 — RED (2026-12-10, 2026-12-12)
-
-`PREREGISTRATION.md` §11 and §12. Detector `3db9200`, binary sha256 `6304ee0c…`. The `holdout5` and
-`holdout6` profiles pin every run; the runs are not committed. Each artifact sits in a commit the next
-one reverts, `12041bc` and `197c272` in `refs/pull/110/head`, with every record's verdict, reason and
-fix; with the runs regenerated from the pinned checkouts, `uv run python3 corpus/classification.py
---artifact corpus/holdoutN_classification.json --runs <runs> --profile holdoutN` prints the RED line.
-
-| round | population | FP / n | rate | 95% Wilson | ρ=0.10 | ρ=0.20 |
-|---|---|---|---|---|---|---|
-| 5 | exact | 27/90 | 0.300 | 0.215 – 0.401 | 0.200 – 0.423 | 0.188 – 0.442 |
-| 5 | near | 12/30 | 0.400 | 0.246 – 0.577 | 0.240 – 0.585 | 0.234 – 0.593 |
-| 5 | **all** | **39/120** | **0.325** | **0.248 – 0.413** | 0.230 – 0.437 | 0.216 – 0.458 |
-| 6 | exact | 34/90 | 0.378 | 0.285 – 0.481 | 0.268 – 0.501 | 0.255 – 0.519 |
-| 6 | near | 15/30 | 0.500 | 0.332 – 0.668 | 0.324 – 0.676 | 0.318 – 0.682 |
-| 6 | **all** | **49/120** | **0.408** | **0.325 – 0.498** | 0.304 – 0.522 | 0.288 – 0.541 |
-
-`DEFF = 1 + (m − 1)ρ`, `m` the row's records per repository (120 over 17 for all, both rounds). Both
-RED, exit code 1: §5.4 applies, both rounds are development data, and `TPX003` stays in preview.
-
-### 14.1 Round 5
-
-**`RED: 95% Wilson upper bound 0.413 of FP share 0.325 against the pre-registered threshold 0.400
-(39 FP / 120 clusters)`.** 1405 clusters (1152 exact, 253 near); `v0.7.0` emits 2615 on the same
-checkouts. full-stack-ai-agent-template skips 279 of 392 files and has no cluster. Claude and codex
-agreed on 106; the owner took Claude's reading for R5-16, 30, 87 and codex's for R5-31, 33, 39, 44,
-58, 59, 67, 89, 100, 102, 114, the last five as one ruling that a generated file is not where the
-fix goes. Strict 46, Claude 30, codex 40. **Disclosed:** the owner saw both totals before settling;
-the brief added precedents and "If an owner can be named, the cost of the fix does not matter"; the
-draw took each large repository's first directory (§12.2 shuffles it); R5-1 and R5-3, generated,
-stay TP (41/120 under the later reading).
-
-FP by shape: side-by-side public API 12, a note that already cites its owner 10, generated code 6,
-a docstring the model reads as its prompt 4, commented-out code 2, a self-contained skill 2, template
-scaffolding, templated summary and a section banner 1 each.
-
-### 14.2 Round 6
-
-**`RED: 95% Wilson upper bound 0.498 of FP share 0.408 against the pre-registered threshold 0.400
-(49 FP / 120 clusters)`.** Twenty complete runs, nothing skipped; 677 clusters (534 exact, 143
-near), `v0.7.0` 6459. The seeded draw spans 17 repositories. Claude and codex (`gpt-6.3-astra`, high)
-agreed on 91; the owner settled the 29 from the records alone: TP for R6-1, 7, 24, 33, 42, 46, 57,
-65, 78, 81, 88, 98, FP for the other 17. Strict 52, Claude 54, codex 39. **Disclosed:** the brief also
-carried the passage §9.5 cites, the checkout path and the output format; the first listing of the
-disagreements named the annotators, the questionnaire the owner answered did not; the orchestrator
-saw a few codex labels while auditing its reads; the walk counts were recounted before the draw.
-
-FP by shape: a note that already cites its owner 11, side-by-side public API 9, a per-site note with
-no owner 8, a lesson's starter and solution 6, templated or generic summary 5, vendored code 4,
-generated file 3, a section banner or boilerplate 3.
+| FP share, all 110 | 0.21 (0.12 – 0.34) | 0.23 (0.12 – 0.38) |
+| FP share, the ten of `corpus.lock` | 0.43 (0.25 – 0.52) | 0.39 (0.07 – 0.73) |
+| TPs of `main` kept, all 110 | 0.92 (0.87 – 0.96) | 0.87 (0.76 – 0.93) |
+
+Both averages are under 0.40, but projects and rounds differ, and two labels per repository do not show
+that the rule is stable on a new project. Of 87 repositories with two emitted clusters labelled, both
+are FP in 9 by Claude and 7 by codex. By codex round 2 alone has an FP share of 0.46 and keeps 0.62.
+The ten of `corpus.lock` sit at the threshold, on 20 labels.
+
+**What the rule now misses.** On full checkouts of those ten, clusters go from 1760 to 1345. The real
+losses are overrides that repeat a base docstring, thin wrappers that repeat what they call, and a
+public module copied under another name. A heuristic for the first two, matching calls and base classes
+by name, selects 33 of the 162 removed clusters labelled: 19 TP and 14 FP by Claude, 25 and 8 by codex.
+That margin was judged too thin, so the graded detector stays.
