@@ -1,0 +1,959 @@
+[
+ {
+  "repo": "15-hunter-community",
+  "path": "15-hunter-community/apps/api/agents/sentinel/llm_client.py",
+  "line": 1,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "15-hunter-community/apps/api/agents/sentinel/llm_client.py:1-8",
+   "15-hunter-community/apps/api/app/services/online_analysis/llm_client.py:1-8"
+  ],
+  "classification": "TP",
+  "reason": "The two modules carry the same header claiming to be the single shared LLM client and listing the same responsibilities; one is a fork of the other, and agents already imports from app.",
+  "proposed_fix": "Canonical owner app/services/online_analysis/llm_client.py; agents/sentinel/llm_client.py keeps one line naming it and what differs (deep model, max_tokens).",
+  "shape": "",
+  "attributes": {
+   "tag": "R7-2",
+   "strict_reading": "TP",
+   "claude_reading": "TP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "TP",
+   "codex_strict_reading": "TP"
+  }
+ },
+ {
+  "repo": "05-roam-code",
+  "path": "05-roam-code/tests/test_w641_followup_b_critique_risk_level.py",
+  "line": 195,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "05-roam-code/tests/test_w641_followup_b_critique_risk_level.py:195-197",
+   "05-roam-code/tests/test_w641_followup_d_attest_risk_level.py:235-237"
+  ],
+  "classification": "FP",
+  "reason": "Section banners that only label a block of tests for two different projections.",
+  "proposed_fix": "",
+  "shape": "section-banner",
+  "attributes": {
+   "tag": "R7-10",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "02-trinity",
+  "path": "02-trinity/tests/unit/test_3254_backup_archive_alerts.py",
+  "line": 589,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "02-trinity/tests/unit/test_3254_backup_archive_alerts.py:589-591",
+   "02-trinity/tests/unit/test_3254_budgeted_alerts.py:1260-1262",
+   "02-trinity/tests/unit/test_3254_retention_alert.py:494-496",
+   "02-trinity/tests/unit/test_3254_sync_health_alerts.py:425-427",
+   "02-trinity/tests/unit/test_3254_unended_kinds.py:543-545"
+  ],
+  "classification": "FP",
+  "reason": "Section banners that only label a block of tests in each file; they state no behaviour.",
+  "proposed_fix": "",
+  "shape": "section-banner",
+  "attributes": {
+   "tag": "R7-12",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "18-bolna",
+  "path": "18-bolna/bolna/helpers/jev_language_switcher.py",
+  "line": 1078,
+  "population": "near",
+  "weakest_similarity": 0.8125,
+  "members": [
+   "18-bolna/bolna/helpers/jev_language_switcher.py:1078-1079",
+   "18-bolna/bolna/helpers/sarvam_prism_language_switcher.py:1159-1160"
+  ],
+  "classification": "FP",
+  "reason": "One public operation implemented per provider, with each docstring naming its own provider; each keeps its own reference.",
+  "proposed_fix": "",
+  "shape": "per-provider-public-api",
+  "attributes": {
+   "tag": "R7-16",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "09-Flide",
+  "path": "09-Flide/flide/kernels/fla/ops/utils/index.py",
+  "line": 1,
+  "population": "near",
+  "weakest_similarity": 0.8125,
+  "members": [
+   "09-Flide/flide/kernels/fla/ops/utils/index.py:1-2",
+   "09-Flide/flide/kernels/fla/ops/utils/op.py:1-2",
+   "09-Flide/flide/kernels/fla/ops/utils/softplus.py:1-2"
+  ],
+  "classification": "FP",
+  "reason": "Per-file provenance and licence notices for vendored code, each naming its own upstream path.",
+  "proposed_fix": "",
+  "shape": "vendored-provenance-notice",
+  "attributes": {
+   "tag": "R7-23",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "01-hackagent",
+  "path": "01-hackagent/hackagent/storage/_http/encoding.py",
+  "line": 73,
+  "population": "near",
+  "weakest_similarity": 0.8095238095238095,
+  "members": [
+   "01-hackagent/hackagent/storage/_http/encoding.py:73-75",
+   "01-hackagent/hackagent/storage/_http/retry.py:134-135"
+  ],
+  "classification": "FP",
+  "reason": "Each docstring is the summary of its own public callable wrapping transports in a different class; shortening either leaves its reference incomplete.",
+  "proposed_fix": "",
+  "shape": "own-callable-summary",
+  "attributes": {
+   "tag": "R7-25",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "17-avibe",
+  "path": "17-avibe/core/scheduled_tasks_store.py",
+  "line": 297,
+  "population": "near",
+  "weakest_similarity": 0.88,
+  "members": [
+   "17-avibe/core/scheduled_tasks_store.py:297-302",
+   "17-avibe/core/watches.py:587-592"
+  ],
+  "classification": "FP",
+  "reason": "The same public property on sibling stores, each documenting its own store and its own guarded write method.",
+  "proposed_fix": "",
+  "shape": "side-by-side-public-api",
+  "attributes": {
+   "tag": "R7-33",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "02-trinity",
+  "path": "02-trinity/tests/unit/test_ent1042_role_answer_fence.py",
+  "line": 437,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "02-trinity/tests/unit/test_ent1042_role_answer_fence.py:437-439",
+   "02-trinity/tests/unit/test_ent1053_approver_answer_fence.py:348-350"
+  ],
+  "classification": "FP",
+  "reason": "A section banner over a test class; it labels the section and asserts no behaviour or rationale beyond the heading.",
+  "proposed_fix": "",
+  "shape": "section-banner",
+  "attributes": {
+   "tag": "R7-43",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "09-Flide",
+  "path": "09-Flide/flide/kernels/fla/utils/decorators.py",
+  "line": 1,
+  "population": "near",
+  "weakest_similarity": 0.8064516129032258,
+  "members": [
+   "09-Flide/flide/kernels/fla/utils/decorators.py:1-2",
+   "09-Flide/flide/kernels/fla/utils/env.py:1-2",
+   "09-Flide/flide/kernels/fla/utils/hardware.py:1-2"
+  ],
+  "classification": "FP",
+  "reason": "Vendored-file attribution: each header names its own upstream path with copyright and licence, which has to stay with each copied file.",
+  "proposed_fix": "",
+  "shape": "license-attribution-header",
+  "attributes": {
+   "tag": "R7-47",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "11-Rustchain",
+  "path": "11-Rustchain/deprecated/old_miners/rustchain_g4_miner_fixed.py",
+  "line": 2,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "11-Rustchain/deprecated/old_miners/rustchain_g4_miner_fixed.py:2-5",
+   "11-Rustchain/miners/ppc/rustchain_powerpc_g4_miner_v2.2.2.py:2-5"
+  ],
+  "classification": "FP",
+  "reason": "Module title of two standalone miner scripts, one an archived version under deprecated/; it names the script and states no contract that one could hold for the other.",
+  "proposed_fix": "",
+  "shape": "archived-script-title",
+  "attributes": {
+   "tag": "R7-48",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "TP",
+   "disagreement": "owner decided"
+  }
+ },
+ {
+  "repo": "05-roam-code",
+  "path": "05-roam-code/tests/test_w607_ae_cmd_pr_bundle_warnings_out_envelope.py",
+  "line": 102,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "05-roam-code/tests/test_w607_ae_cmd_pr_bundle_warnings_out_envelope.py:102-104",
+   "05-roam-code/tests/test_w607_bw_cmd_pr_bundle_warnings_out_envelope.py:97-99"
+  ],
+  "classification": "TP",
+  "reason": "The headings describe the same Click invocation convention above identical private helpers, including argument construction and working-directory restoration.",
+  "proposed_fix": "Move _invoke_pr_bundle and its invocation note into tests/conftest.py alongside git_init and index_in_process, then import it in both suites.",
+  "shape": "",
+  "attributes": {
+   "tag": "R7-49",
+   "strict_reading": "TP",
+   "claude_reading": "FP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "TP",
+   "disagreement": "owner decided"
+  }
+ },
+ {
+  "repo": "19-caura",
+  "path": "19-caura/tests/test_ph5b_evolve_storage.py",
+  "line": 407,
+  "population": "near",
+  "weakest_similarity": 0.8181818181818182,
+  "members": [
+   "19-caura/tests/test_ph5b_evolve_storage.py:407-409",
+   "19-caura/tests/test_ph5b_insights_storage.py:617-619"
+  ],
+  "classification": "TP",
+  "reason": "Both headings repeat why malformed requests require raw HTTP. The shared storage_http fixture already documents that exact limitation.",
+  "proposed_fix": "Keep the explanation on tests/conftest.py::storage_http and shorten both headings to identify their respective validation tests.",
+  "shape": "",
+  "attributes": {
+   "tag": "R7-50",
+   "strict_reading": "TP",
+   "claude_reading": "FP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "TP",
+   "disagreement": "owner decided"
+  }
+ },
+ {
+  "repo": "11-Rustchain",
+  "path": "11-Rustchain/deprecated/old_nodes/rustchain_node_50_28.py",
+  "line": 2,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "11-Rustchain/deprecated/old_nodes/rustchain_node_50_28.py:2-5",
+   "11-Rustchain/deprecated/old_nodes/rustchain_node_50_28_updated.py:2-5"
+  ],
+  "classification": "FP",
+  "reason": "Module title of two archived versions of one standalone node script under deprecated/; no contract remains beyond the title.",
+  "proposed_fix": "",
+  "shape": "archived-script-title",
+  "attributes": {
+   "tag": "R7-51",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "TP",
+   "disagreement": "owner decided"
+  }
+ },
+ {
+  "repo": "07-auto-browser",
+  "path": "07-auto-browser/scripts/ci/codex_adapter_check.py",
+  "line": 441,
+  "population": "near",
+  "weakest_similarity": 0.8974358974358975,
+  "members": [
+   "07-auto-browser/scripts/ci/codex_adapter_check.py:441-442",
+   "07-auto-browser/scripts/ci/codex_bridge_mcp_check.py:313-314"
+  ],
+  "classification": "FP",
+  "reason": "Each docstring is the one-sentence summary of its own control (the adapter's call, the bridge's call) and already points to codex_layers.ZSH_FORK_TOOL; a cross-reference would leave either without its description.",
+  "proposed_fix": "",
+  "shape": "per-callable-templated-summary",
+  "attributes": {
+   "tag": "R7-52",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "19-caura",
+  "path": "19-caura/tests/test_baton_recall_notices.py",
+  "line": 334,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "19-caura/tests/test_baton_recall_notices.py:334-336",
+   "19-caura/tests/test_correction_recall_notices.py:186-188"
+  ],
+  "classification": "FP",
+  "reason": "A section banner over the REST envelope tests of two files; a heading only.",
+  "proposed_fix": "",
+  "shape": "section-banner",
+  "attributes": {
+   "tag": "R7-57",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "TP",
+   "disagreement": "owner decided"
+  }
+ },
+ {
+  "repo": "09-Flide",
+  "path": "09-Flide/flide/backbones/gemma4/graphs.py",
+  "line": 432,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "09-Flide/flide/backbones/gemma4/graphs.py:432-433",
+   "09-Flide/flide/backbones/lfm2/graphs.py:161-162"
+  ],
+  "classification": "FP",
+  "reason": "The same public method on two per-model graph classes of one shared interface, side by side; each carries its own reference.",
+  "proposed_fix": "",
+  "shape": "side-by-side-public-api",
+  "attributes": {
+   "tag": "R7-63",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "07-auto-browser",
+  "path": "07-auto-browser/controller/app/codex_config.py",
+  "line": 93,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "07-auto-browser/controller/app/codex_config.py:93-98",
+   "07-auto-browser/scripts/codex_host_bridge.py:334-339"
+  ],
+  "classification": "FP",
+  "reason": "Public twins where the bridge copy exists because it runs without the controller, as codex_config.py declares and a test enforces; the bridge function needs its own reference.",
+  "proposed_fix": "",
+  "shape": "declared-standalone-copy",
+  "attributes": {
+   "tag": "R7-66",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "11-Rustchain",
+  "path": "11-Rustchain/rips/python/rustchain/governance.py",
+  "line": 215,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "11-Rustchain/rips/python/rustchain/governance.py:215-224",
+   "11-Rustchain/rips/rustchain-core/governance/proposals.py:213-222"
+  ],
+  "classification": "FP",
+  "reason": "Public class docstrings of two parallel implementations in separate packages, neither importing the other; the lifecycle names each class's own methods and is its reference.",
+  "proposed_fix": "",
+  "shape": "parallel-public-class",
+  "attributes": {
+   "tag": "R7-68",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "18-bolna",
+  "path": "18-bolna/bolna/synthesizer/kalpa_synthesizer.py",
+  "line": 1209,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "18-bolna/bolna/synthesizer/kalpa_synthesizer.py:1209-1210",
+   "18-bolna/bolna/synthesizer/maya_synthesizer.py:409-410"
+  ],
+  "classification": "FP",
+  "reason": "The same public override in two provider synthesizers of a shared interface; each carries its own reference.",
+  "proposed_fix": "",
+  "shape": "side-by-side-public-api",
+  "attributes": {
+   "tag": "R7-74",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "19-caura",
+  "path": "19-caura/tests/test_baton_recall_notices.py",
+  "line": 78,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "19-caura/tests/test_baton_recall_notices.py:78-80",
+   "19-caura/tests/test_correction_recall_notices.py:49-51"
+  ],
+  "classification": "FP",
+  "reason": "A section banner heading the same part of two parallel test files; it carries no behaviour or rationale to own.",
+  "proposed_fix": "",
+  "shape": "section-banner",
+  "attributes": {
+   "tag": "R7-81",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "11-Rustchain",
+  "path": "11-Rustchain/deprecated/old_nodes/rustchain_v2_rip10.py",
+  "line": 2,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "11-Rustchain/deprecated/old_nodes/rustchain_v2_rip10.py:2-5",
+   "11-Rustchain/deprecated/old_nodes/rustchain_v2_rip14_15.py:2-5"
+  ],
+  "classification": "TP",
+  "reason": "Both module descriptions claim the same RIP-0010 header store and fast-sync functionality. The later variant can identify its additional functionality while referencing the earlier implementation.",
+  "proposed_fix": "Keep the RIP-0010 feature description in rustchain_v2_rip10.py and reference it from rustchain_v2_rip14_15.py alongside the latter's withdrawal extensions.",
+  "shape": "",
+  "attributes": {
+   "tag": "R7-87",
+   "strict_reading": "TP",
+   "claude_reading": "FP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "TP",
+   "disagreement": "owner decided"
+  }
+ },
+ {
+  "repo": "19-caura",
+  "path": "19-caura/tests/test_api_keystones.py",
+  "line": 458,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "19-caura/tests/test_api_keystones.py:458-460",
+   "19-caura/tests/test_mcp_keystones.py:190-192"
+  ],
+  "classification": "FP",
+  "reason": "A section banner over parallel REST and MCP test groups; the parenthetical only labels which tier the tests below cover.",
+  "proposed_fix": "",
+  "shape": "section-banner",
+  "attributes": {
+   "tag": "R7-88",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "TP",
+   "disagreement": "owner decided"
+  }
+ },
+ {
+  "repo": "01-hackagent",
+  "path": "01-hackagent/hackagent/storage/_http/api/run/run_children_create.py",
+  "line": 78,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "01-hackagent/hackagent/storage/_http/api/run/run_children_create.py:78-94",
+   "01-hackagent/hackagent/storage/_http/api/run/run_children_create.py:114-130",
+   "01-hackagent/hackagent/storage/_http/api/run/run_children_create.py:145-161",
+   "01-hackagent/hackagent/storage/_http/api/run/run_children_create.py:179-195"
+  ],
+  "classification": "FP",
+  "reason": "Sync and async twins of one public endpoint in a client whose package docstring says it is generated; each carries its own API reference, produced from the endpoint description.",
+  "proposed_fix": "",
+  "shape": "sync-async-twin-reference",
+  "attributes": {
+   "tag": "R7-90",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "TP",
+   "disagreement": "owner decided"
+  }
+ },
+ {
+  "repo": "05-roam-code",
+  "path": "05-roam-code/tests/test_w805_ggg_cmd_for_new_feature_empty_corpus.py",
+  "line": 360,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "05-roam-code/tests/test_w805_ggg_cmd_for_new_feature_empty_corpus.py:360-362",
+   "05-roam-code/tests/test_w805_ll_cmd_for_security_review_empty_corpus.py:395-397",
+   "05-roam-code/tests/test_w805_oo_cmd_dogfood_empty_corpus.py:340-342"
+  ],
+  "classification": "FP",
+  "reason": "A section banner repeated across a family of test files; it labels the group below and asserts nothing on its own.",
+  "proposed_fix": "",
+  "shape": "section-banner",
+  "attributes": {
+   "tag": "R7-92",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "02-trinity",
+  "path": "02-trinity/src/backend/routers/agent_files.py",
+  "line": 275,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "02-trinity/src/backend/routers/agent_files.py:275-280",
+   "02-trinity/src/backend/services/agent_service/files.py:887-896"
+  ],
+  "classification": "TP",
+  "reason": "The endpoint only delegates to update_agent_file_logic and both carry the same summary; outside the Args entries that byte-identical line is all that is shared.",
+  "proposed_fix": "Keep the description on the endpoint update_agent_file_endpoint and make the docstring of update_agent_file_logic say it backs that endpoint, with its own Args.",
+  "shape": "",
+  "attributes": {
+   "tag": "R7-97",
+   "strict_reading": "FP",
+   "claude_reading": "TP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "01-hackagent",
+  "path": "01-hackagent/hackagent/storage/_http/api/secret/secret_create.py",
+  "line": 70,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_create.py:70-81",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_create.py:99-110",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_create.py:123-134",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_create.py:150-161",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_destroy.py:57-68",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_destroy.py:86-97",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_destroy.py:110-121",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_destroy.py:137-148",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_list.py:62-73",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_list.py:91-102",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_list.py:115-126",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_list.py:142-153",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_update.py:71-83",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_update.py:103-115",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_update.py:130-142",
+   "01-hackagent/hackagent/storage/_http/api/secret/secret_update.py:160-172"
+  ],
+  "classification": "TP",
+  "reason": "The identical summary asserts a common write-only secret-store contract across four operations and their delegating wrappers. Strict removal leaves only reference entries.",
+  "proposed_fix": "Document the write-only guarantee in storage/_http/api/secret/__init__.py and reference it from operation-specific summaries, with wrappers pointing to their detailed functions.",
+  "shape": "",
+  "attributes": {
+   "tag": "R7-98",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP",
+   "disagreement": "owner decided"
+  }
+ },
+ {
+  "repo": "09-Flide",
+  "path": "09-Flide/flide/kernels/fla/ops/gated_delta_rule/chunk_fwd.py",
+  "line": 1,
+  "population": "near",
+  "weakest_similarity": 0.8,
+  "members": [
+   "09-Flide/flide/kernels/fla/ops/gated_delta_rule/chunk_fwd.py:1-2",
+   "09-Flide/flide/kernels/fla/ops/gated_delta_rule/gate.py:1-2"
+  ],
+  "classification": "FP",
+  "reason": "Per-file provenance and MIT attribution for vendored code, each naming its own upstream file; it already points to THIRD_PARTY_NOTICES and must stay with the file.",
+  "proposed_fix": "",
+  "shape": "license-attribution",
+  "attributes": {
+   "tag": "R7-99",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "17-avibe",
+  "path": "17-avibe/core/handlers/model_hub/adapter.py",
+  "line": 845,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "17-avibe/core/handlers/model_hub/adapter.py:845-862",
+   "17-avibe/docs/plans/model-hub-contracts/adapter-interface.py:845-862"
+  ],
+  "classification": "FP",
+  "reason": "The same declared byte-identical pair of files: the header requires the contract document and the adapter module to match, so neither copy can be reduced.",
+  "proposed_fix": "",
+  "shape": "declared-byte-identical-mirror",
+  "attributes": {
+   "tag": "R7-103",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "05-roam-code",
+  "path": "05-roam-code/tests/test_taint_java_deserialization.py",
+  "line": 101,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "05-roam-code/tests/test_taint_java_deserialization.py:101-103",
+   "05-roam-code/tests/test_taint_java_sqli.py:98-100",
+   "05-roam-code/tests/test_taint_ssti.py:96-98"
+  ],
+  "classification": "TP",
+  "reason": "The repeated headings contain a shared fixture-design rationale for isolating each scenario in its own project. All three suites use the same project factory.",
+  "proposed_fix": "Document scenario isolation on tests.conftest.make_src_project and shorten the local headings to Fixture scenarios.",
+  "shape": "",
+  "attributes": {
+   "tag": "R7-109",
+   "strict_reading": "TP",
+   "claude_reading": "FP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "TP",
+   "disagreement": "owner decided"
+  }
+ },
+ {
+  "repo": "18-bolna",
+  "path": "18-bolna/bolna/helpers/jev_language_switcher.py",
+  "line": 912,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "18-bolna/bolna/helpers/jev_language_switcher.py:912-913",
+   "18-bolna/bolna/helpers/sarvam_prism_language_switcher.py:955-956"
+  ],
+  "classification": "FP",
+  "reason": "One implementation per provider of the same public decision function, in modules declared as kept apart on purpose; each carries its own reference.",
+  "proposed_fix": "",
+  "shape": "per-provider-public-reference",
+  "attributes": {
+   "tag": "R7-112",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "18-bolna",
+  "path": "18-bolna/bolna/agent_types/contextual_conversational_agent.py",
+  "line": 48,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "18-bolna/bolna/agent_types/contextual_conversational_agent.py:48-57",
+   "18-bolna/bolna/agent_types/knowledgebase_agent.py:161-170"
+  ],
+  "classification": "FP",
+  "reason": "The same public method on two sibling agent classes; apart from Args and Returns only the one-line summary is shared, and the base class does not declare the method.",
+  "proposed_fix": "",
+  "shape": "side-by-side-public-api",
+  "attributes": {
+   "tag": "R7-113",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "07-auto-browser",
+  "path": "07-auto-browser/scripts/ci/codex_adapter_check.py",
+  "line": 763,
+  "population": "near",
+  "weakest_similarity": 0.8909090909090909,
+  "members": [
+   "07-auto-browser/scripts/ci/codex_adapter_check.py:763-765",
+   "07-auto-browser/scripts/ci/codex_bridge_mcp_check.py:632-634"
+  ],
+  "classification": "TP",
+  "reason": "Both check helpers describe the same patch-case assertions, and both delegate the checking to codex_layers.patches_held.",
+  "proposed_fix": "Owner: codex_layers.patches_held; each wrapper keeps one line naming its side and refers to it for what is held.",
+  "shape": "",
+  "attributes": {
+   "tag": "R7-127",
+   "strict_reading": "TP",
+   "claude_reading": "TP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "TP",
+   "codex_strict_reading": "TP"
+  }
+ },
+ {
+  "repo": "02-trinity",
+  "path": "02-trinity/src/backend/db/schedules/crud.py",
+  "line": 336,
+  "population": "near",
+  "weakest_similarity": 0.7941176470588235,
+  "members": [
+   "02-trinity/src/backend/db/schedules/crud.py:336-345",
+   "02-trinity/src/scheduler/database.py:275-285"
+  ],
+  "classification": "FP",
+  "reason": "ScheduleCrudMixin and SchedulerDatabase independently implement the public schedule-listing operation. Each reference needs both soft-delete exclusions.",
+  "proposed_fix": "",
+  "shape": "parallel-public-api",
+  "attributes": {
+   "tag": "R7-136",
+   "strict_reading": "FP",
+   "claude_reading": "TP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "TP",
+   "codex_strict_reading": "FP",
+   "disagreement": "owner decided"
+  }
+ },
+ {
+  "repo": "17-avibe",
+  "path": "17-avibe/core/handlers/model_hub/adapter.py",
+  "line": 790,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "17-avibe/core/handlers/model_hub/adapter.py:790-800",
+   "17-avibe/docs/plans/model-hub-contracts/adapter-interface.py:790-800"
+  ],
+  "classification": "FP",
+  "reason": "The file header requires the plan's contract file and adapter.py to stay byte-identical, so neither copy can be shortened alone.",
+  "proposed_fix": "",
+  "shape": "byte-identical-contract-mirror",
+  "attributes": {
+   "tag": "R7-144",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "07-auto-browser",
+  "path": "07-auto-browser/controller/app/browser/element_ids.py",
+  "line": 170,
+  "population": "near",
+  "weakest_similarity": 0.75,
+  "members": [
+   "07-auto-browser/controller/app/browser/element_ids.py:170-171",
+   "07-auto-browser/controller/app/browser/element_target.py:237-238"
+  ],
+  "classification": "FP",
+  "reason": "Public release_field on two interchangeable hold objects, by selector and by element id; neither delegates to the other and each carries its own reference.",
+  "proposed_fix": "",
+  "shape": "side-by-side-implementation-reference",
+  "attributes": {
+   "tag": "R7-146",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "17-avibe",
+  "path": "17-avibe/core/handlers/model_hub/adapter.py",
+  "line": 996,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "17-avibe/core/handlers/model_hub/adapter.py:996-1002",
+   "17-avibe/docs/plans/model-hub-contracts/adapter-interface.py:996-1002"
+  ],
+  "classification": "FP",
+  "reason": "The file header requires the plan's contract file and adapter.py to stay byte-identical, so neither copy can be shortened alone.",
+  "proposed_fix": "",
+  "shape": "byte-identical-contract-mirror",
+  "attributes": {
+   "tag": "R7-153",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ },
+ {
+  "repo": "01-hackagent",
+  "path": "01-hackagent/hackagent/storage/_http/api/credits_/credits_request_create.py",
+  "line": 83,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "01-hackagent/hackagent/storage/_http/api/credits_/credits_request_create.py:83-98",
+   "01-hackagent/hackagent/storage/_http/api/credits_/credits_request_create.py:119-134",
+   "01-hackagent/hackagent/storage/_http/api/credits_/credits_request_create.py:150-165",
+   "01-hackagent/hackagent/storage/_http/api/credits_/credits_request_create.py:184-199"
+  ],
+  "classification": "TP",
+  "reason": "The sentence on the email sent to the admin is repeated on sync and asyncio, which only delegate; the file carries no generated marker in its opening lines.",
+  "proposed_fix": "Owner: sync_detailed in credits_request_create.py; the delegating wrappers refer to it, emitted by the rewrite step of storage/_http/api/scripts/generate.py.",
+  "shape": "",
+  "attributes": {
+   "tag": "R7-154",
+   "strict_reading": "TP",
+   "claude_reading": "TP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "TP",
+   "codex_strict_reading": "TP"
+  }
+ },
+ {
+  "repo": "03-virtuoso-bridge-lite",
+  "path": "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/layout/ops.py",
+  "line": 408,
+  "population": "near",
+  "weakest_similarity": 0.7631578947368421,
+  "members": [
+   "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/layout/ops.py:408-412",
+   "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/layout/ops.py:442-446"
+  ],
+  "classification": "TP",
+  "reason": "Both builders state the same caveat on borrowed open views, and both get that behaviour from _layout_read_cellview.",
+  "proposed_fix": "Owner: layout_read_summary in the same module; layout_read_geometry refers to it for the borrowing rule.",
+  "shape": "",
+  "attributes": {
+   "tag": "R7-155",
+   "strict_reading": "TP",
+   "claude_reading": "TP",
+   "codex_reading": "TP",
+   "claude_strict_reading": "TP",
+   "codex_strict_reading": "TP"
+  }
+ },
+ {
+  "repo": "20-CountBot",
+  "path": "20-CountBot/workspace/skills/email/scripts/email_manager.py",
+  "line": 479,
+  "population": "near",
+  "weakest_similarity": 0.8,
+  "members": [
+   "20-CountBot/workspace/skills/email/scripts/email_manager.py:479-483",
+   "20-CountBot/workspace/skills/email/scripts/email_manager.py:498-502"
+  ],
+  "classification": "FP",
+  "reason": "The single-message and batch POP3 deletion methods are independent public operations. Each needs the irreversible-deletion warning and the explanation that permanent is ignored.",
+  "proposed_fix": "",
+  "shape": "parallel-public-api",
+  "attributes": {
+   "tag": "R7-157",
+   "strict_reading": "FP",
+   "claude_reading": "TP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "TP",
+   "codex_strict_reading": "FP",
+   "disagreement": "owner decided"
+  }
+ },
+ {
+  "repo": "10-OpenRath",
+  "path": "10-OpenRath/src/rath/backend/abc.py",
+  "line": 149,
+  "population": "exact",
+  "weakest_similarity": 1.0,
+  "members": [
+   "10-OpenRath/src/rath/backend/abc.py:149-154",
+   "10-OpenRath/src/rath/memory/abc.py:171-176"
+  ],
+  "classification": "FP",
+  "reason": "Public abstract is_available on two parallel backend interfaces; each tells its own implementers the contract and needs a complete reference.",
+  "proposed_fix": "",
+  "shape": "parallel-public-interface-reference",
+  "attributes": {
+   "tag": "R7-160",
+   "strict_reading": "FP",
+   "claude_reading": "FP",
+   "codex_reading": "FP",
+   "claude_strict_reading": "FP",
+   "codex_strict_reading": "FP"
+  }
+ }
+]

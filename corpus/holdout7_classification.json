@@ -1,0 +1,2976 @@
+{
+ "detector_tag": "7e5caa8 (feat/tpx003-public-reference)",
+ "detector_commit": "7e5caa8",
+ "detector_dirty": false,
+ "binary_sha256": "798460c39a01b624b1886406e5ba957ca9047d9ac7436db3cf940b7df3313ab0",
+ "protocol": "corpus/PREREGISTRATION.md §4, §9.5, §12.3, §14",
+ "blind": true,
+ "runs": [
+  {
+   "name": "01-hackagent",
+   "sha256": "1b03a22c84b5b8d58998b3375280e37c1191c7e2c480f13ea0fab096c4259bca"
+  },
+  {
+   "name": "02-trinity",
+   "sha256": "7e380e1a0199c8abcc7fb1a58381e2d138980b1c3e09235e0a2fe0f86b89d0d6"
+  },
+  {
+   "name": "03-virtuoso-bridge-lite",
+   "sha256": "975736b52d60c349700e2bc559beba661256a9c26a3d253e2ca3b3ff7f5b3226"
+  },
+  {
+   "name": "04-augur",
+   "sha256": "102582164c85d5e7597e7477bf334160d7118f7f15cfc350c2234165704f77e2"
+  },
+  {
+   "name": "05-roam-code",
+   "sha256": "f0e5e26987c382603ce523986b768ba139098eee614c611651deb0230e6bb8f2"
+  },
+  {
+   "name": "06-MisakaNet",
+   "sha256": "9bd548587089406c8f52c3d4d8f637e0b120c471eb43f890924a4b4d68dac3b6"
+  },
+  {
+   "name": "07-auto-browser",
+   "sha256": "22847a54b64359dad86e276eb5f4dd434ec7123989cdfd54e819b278f616a2ef"
+  },
+  {
+   "name": "08-nanolize",
+   "sha256": "9b2aa0f82d02ddece5a0627b76fd4da207b31f341aded6ffb0e9bcbe865d41cf"
+  },
+  {
+   "name": "09-Flide",
+   "sha256": "73e9a03564219bbc1fd5aa837ee055484ac17a29fd89324f31d3f5a7214d2ba3"
+  },
+  {
+   "name": "10-OpenRath",
+   "sha256": "5b2a13c535dbbd713f67ab5d227ac54659d254674a08297be5d931822751a53b"
+  },
+  {
+   "name": "11-Rustchain",
+   "sha256": "15cdab3f493ea5f8afe9baf9e62a2e432f6d0dfb9e5ee6cddc17d94ab8dfa902"
+  },
+  {
+   "name": "12-Autocad-MCP",
+   "sha256": "1094fed59afc3ae6de099c575ca4650b6127d2968a97dc48a4109cc16f53ed5b"
+  },
+  {
+   "name": "13-oracle3-prediction-market-agent",
+   "sha256": "cfd23b268f481cecd448c8b5cedd0f356f2ecd0c15be012cd7905282773e8716"
+  },
+  {
+   "name": "14-laya",
+   "sha256": "299fa2fa8373b61273a401b0184ab282493aeefdb7e43d42d32c78f6121c5ffa"
+  },
+  {
+   "name": "15-hunter-community",
+   "sha256": "b57c2895ddf02422c1e5703c1f0107c568670755b7357b3a9ae400bec994b883"
+  },
+  {
+   "name": "16-awesome-muse-skills",
+   "sha256": "0bd2c8949a49dd05439456e4cb2593814e1eea1503335745f39edb634ad0cc07"
+  },
+  {
+   "name": "17-avibe",
+   "sha256": "9c4f6ea0cd8a619a829a5f06e6b7c9731b984f2b8bf45576f2b3f2f7594f387b"
+  },
+  {
+   "name": "18-bolna",
+   "sha256": "4ccbaa1d721013fb60a82646c169f9351b6ed4b7c260fb9049e321391a2abb67"
+  },
+  {
+   "name": "19-caura",
+   "sha256": "29597d579b25fa897d0874b3905d42945a3dc5a0356331c1790638fb7fc2f169"
+  },
+  {
+   "name": "20-CountBot",
+   "sha256": "9d7ed87a11dcefc732da5b8e293272ff1083da0429a6d61f07781f72f1bb540e"
+  }
+ ],
+ "records": [
+  {
+   "repo": "01-hackagent",
+   "path": "01-hackagent/hackagent/models/completions/adk.py",
+   "line": 283,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "01-hackagent/hackagent/models/completions/adk.py:283-284",
+    "01-hackagent/hackagent/models/completions/claude.py:393-394",
+    "01-hackagent/hackagent/models/completions/codex.py:361-362",
+    "01-hackagent/hackagent/models/completions/hermes.py:248-249",
+    "01-hackagent/hackagent/models/completions/web.py:685-686"
+   ],
+   "classification": "TP",
+   "reason": "Five copies of one implementation rationale (to_thread keeps the run's context) over an identical one-line body, and all five modules already import from completions/cli.py.",
+   "proposed_fix": "Put the async wrapper and its rationale once in hackagent/models/completions/cli.py (shared helper or mixin for acompletion) and have the five handlers use it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-85",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "01-hackagent",
+   "path": "01-hackagent/hackagent/models/completions/claude.py",
+   "line": 290,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "01-hackagent/hackagent/models/completions/claude.py:290-292",
+    "01-hackagent/hackagent/models/completions/codex.py:267-269"
+   ],
+   "classification": "TP",
+   "reason": "Same rationale for passing the prompt by stdin, inside private _run methods of two subclasses of SubprocessCLIModel.",
+   "proposed_fix": "Owner: SubprocessCLIModel in hackagent/models/completions/cli.py, which both modules import; state the stdin rule there.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-130",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "01-hackagent",
+   "path": "01-hackagent/hackagent/storage/_http/api/key/key_create.py",
+   "line": 61,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "01-hackagent/hackagent/storage/_http/api/key/key_create.py:61-77",
+    "01-hackagent/hackagent/storage/_http/api/key/key_create.py:95-111",
+    "01-hackagent/hackagent/storage/_http/api/key/key_create.py:124-140",
+    "01-hackagent/hackagent/storage/_http/api/key/key_create.py:156-172",
+    "01-hackagent/hackagent/storage/_http/api/key/key_destroy.py:54-68",
+    "01-hackagent/hackagent/storage/_http/api/key/key_destroy.py:86-100",
+    "01-hackagent/hackagent/storage/_http/api/key/key_list.py:62-76",
+    "01-hackagent/hackagent/storage/_http/api/key/key_list.py:94-108",
+    "01-hackagent/hackagent/storage/_http/api/key/key_list.py:121-135",
+    "01-hackagent/hackagent/storage/_http/api/key/key_list.py:151-165",
+    "01-hackagent/hackagent/storage/_http/api/key/key_retrieve.py:57-71",
+    "01-hackagent/hackagent/storage/_http/api/key/key_retrieve.py:89-103",
+    "01-hackagent/hackagent/storage/_http/api/key/key_retrieve.py:116-130",
+    "01-hackagent/hackagent/storage/_http/api/key/key_retrieve.py:146-160"
+   ],
+   "classification": "TP",
+   "reason": "The web-only and login-token restriction is repeated on sync and asyncio, which only delegate to sync_detailed and asyncio_detailed; these files carry no generated marker in their opening lines.",
+   "proposed_fix": "Owner: sync_detailed in each key_*.py; the delegating wrappers refer to it, emitted by the rewrite step of storage/_http/api/scripts/generate.py.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-128",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "01-hackagent",
+   "path": "01-hackagent/hackagent/storage/_http/api/organization/organization_create.py",
+   "line": 80,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_create.py:80-96",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_create.py:117-133",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_create.py:149-165",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_create.py:184-200",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_destroy.py:55-69",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_destroy.py:87-101",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_list.py:62-76",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_list.py:94-108",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_list.py:121-135",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_list.py:151-165",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_partial_update.py:89-106",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_partial_update.py:129-146",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_partial_update.py:164-181",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_partial_update.py:202-219",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_retrieve.py:58-72",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_retrieve.py:90-104",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_retrieve.py:117-131",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_retrieve.py:147-161",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_update.py:86-103",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_update.py:126-143",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_update.py:161-178",
+    "01-hackagent/hackagent/storage/_http/api/organization/organization_update.py:199-216"
+   ],
+   "classification": "TP",
+   "reason": "The endpoint files have no generated-file declaration, and several convenience functions delegate to detailed implementations. The same cross-endpoint authentication policy survives removal of all reference sections and summaries.",
+   "proposed_fix": "Own the list, retrieve and /me authentication policy in hackagent.storage._http.api.organization.__init__ and cross-reference it from the endpoint docstrings.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-14",
+    "strict_reading": "TP",
+    "claude_reading": "FP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "TP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "01-hackagent",
+   "path": "01-hackagent/hackagent/storage/_http/client.py",
+   "line": 120,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "01-hackagent/hackagent/storage/_http/client.py:120-123",
+    "01-hackagent/hackagent/storage/_http/client.py:285-288"
+   ],
+   "classification": "FP",
+   "reason": "The same public method on two independent side-by-side client classes, Client and AuthenticatedClient, with no shared base; each keeps its own reference.",
+   "proposed_fix": "",
+   "shape": "side-by-side-public-api",
+   "attributes": {
+    "tag": "R7-105",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "01-hackagent",
+   "path": "01-hackagent/tests/unit/attacks/adaptive/test_attacks.py",
+   "line": 1593,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "01-hackagent/tests/unit/attacks/adaptive/test_attacks.py:1593-1594",
+    "01-hackagent/tests/unit/attacks/adaptive/test_attacks.py:1603-1604",
+    "01-hackagent/tests/unit/attacks/adaptive/test_attacks.py:1613-1614"
+   ],
+   "classification": "TP",
+   "reason": "Three adjacent tests explain the same assertion in the same words.",
+   "proposed_fix": "Extract an assertion helper in test_attacks.py (for example assert_only_bare_opening(target)) that carries the explanation once, or parametrize the three tests.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-107",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "02-trinity",
+   "path": "02-trinity/src/backend/routers/chat.py",
+   "line": 237,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "02-trinity/src/backend/routers/chat.py:237-238",
+    "02-trinity/src/backend/routers/chat.py:441-442"
+   ],
+   "classification": "TP",
+   "reason": "Two endpoints in one module repeat the same refusal contract over identical code, and that contract belongs to the agent_run_state service both call.",
+   "proposed_fix": "State it once in services/agent_run_state.py (run_state / not_running_detail docstring), or in one shared refusal helper, and drop both comments in routers/chat.py.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-102",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "02-trinity",
+   "path": "02-trinity/src/backend/routers/settings/agent_defaults.py",
+   "line": 91,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "02-trinity/src/backend/routers/settings/agent_defaults.py:91-92",
+    "02-trinity/src/backend/routers/settings/credentials.py:95-96",
+    "02-trinity/src/backend/routers/settings/flags.py:91-92",
+    "02-trinity/src/backend/routers/settings/generic.py:91-92",
+    "02-trinity/src/backend/routers/settings/integrations.py:88-89",
+    "02-trinity/src/backend/routers/settings/mcp_url.py:96-97",
+    "02-trinity/src/backend/routers/settings/ops.py:85-86",
+    "02-trinity/src/backend/routers/settings/retention.py:85-86",
+    "02-trinity/src/backend/routers/settings/templates.py:88-89",
+    "02-trinity/src/backend/routers/settings/whitelist.py:86-87"
+   ],
+   "classification": "TP",
+   "reason": "The same constant and its rationale were copied into ten sub-routers when the module was split; only generic.py uses the constant.",
+   "proposed_fix": "Owner: routers/settings/generic.py, which enforces the block; delete the other copies.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-131",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "FP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "02-trinity",
+   "path": "02-trinity/tests/unit/test_1081_lease_reaper.py",
+   "line": 76,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "02-trinity/tests/unit/test_1081_lease_reaper.py:76-78",
+    "02-trinity/tests/unit/test_1081_lease_sweep_exclusion.py:81-83",
+    "02-trinity/tests/unit/test_1081_physical_meter.py:81-83",
+    "02-trinity/tests/unit/test_1081_pull_endpoints.py:75-77"
+   ],
+   "classification": "TP",
+   "reason": "Four test files repeat the same rationale for the sys.modules restore on an identical private fixture; the pattern and its reason belong to the lint that prescribes it.",
+   "proposed_fix": "Keep the explanation in tests/lint_sys_modules.py, which defines the _STUBBED_MODULE_NAMES + _restore_sys_modules pair, and reduce the four fixture docstrings to a reference to it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-106",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "02-trinity",
+   "path": "02-trinity/tests/unit/test_1771a_retention_edges.py",
+   "line": 107,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "02-trinity/tests/unit/test_1771a_retention_edges.py:107-108",
+    "02-trinity/tests/unit/test_1771a_retention_properties.py:109-110",
+    "02-trinity/tests/unit/test_1833_retention_guard_contract.py:95-96",
+    "02-trinity/tests/unit/test_2216_db_backup_service.py:75-76"
+   ],
+   "classification": "TP",
+   "reason": "Same note on the create seam's extra keyword options in four hand-written test doubles.",
+   "proposed_fix": "A shared double or mixin module in tests/unit (importable there as db_harness is) that owns create_platform_operator_queue_item and the note.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-129",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "02-trinity",
+   "path": "02-trinity/tests/unit/test_3114_pull_route_interactive.py",
+   "line": 784,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "02-trinity/tests/unit/test_3114_pull_route_interactive.py:784-785",
+    "02-trinity/tests/unit/test_3114_pull_route_interactive.py:811-812"
+   ],
+   "classification": "TP",
+   "reason": "Same two-line rationale for the same viewer_row_scope stub in two tests of one file.",
+   "proposed_fix": "A helper in the same test file (e.g. _as_owner_tier(monkeypatch)) that applies the stub and holds the note once; both tests call it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-121",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "02-trinity",
+   "path": "02-trinity/tests/unit/test_4228_voice_reply_scrub.py",
+   "line": 338,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "02-trinity/tests/unit/test_4228_voice_reply_scrub.py:338-339",
+    "02-trinity/tests/unit/test_4359_portal_tts_scrub.py:82-83"
+   ],
+   "classification": "TP",
+   "reason": "Copied test double with the same one-sentence description. Under the strict reading that sentence is the summary line and nothing remains.",
+   "proposed_fix": "One shared _Provider in a tests/unit helper module, imported by both scrub tests.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-143",
+    "strict_reading": "FP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "03-virtuoso-bridge-lite",
+   "path": "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_27.py",
+   "line": 260,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_27.py:260-265",
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_3.py:251-256"
+   ],
+   "classification": "TP",
+   "reason": "The fail-closed replay-cache contract of a private helper is duplicated in the py2.7 and py3 daemons, which both already import helper modules deployed beside them.",
+   "proposed_fix": "Move _consume_nonce with its docstring to a deployed 2/3-compatible helper such as ramic_request_recovery.py, or let one daemon's docstring cite the other's.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-8",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "03-virtuoso-bridge-lite",
+   "path": "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_27.py",
+   "line": 402,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_27.py:402-403",
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_3.py:393-394"
+   ],
+   "classification": "TP",
+   "reason": "The same implementation rationale (stderr counters throttled to 1 Hz) sits over identical counter code in the two daemons, which already share Python 2/3 compatible modules in the same directory.",
+   "proposed_fix": "Move the counters, _emit_stat and the note to a shared module beside ramic_owner.py, or keep the note in ramic_bridge_daemon_3.py and reference it from the 2.7 daemon.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-91",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "03-virtuoso-bridge-lite",
+   "path": "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_27.py",
+   "line": 517,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_27.py:517-518",
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_3.py:492-493"
+   ],
+   "classification": "TP",
+   "reason": "Same note on where RB_REPLY_TAGS comes from in both daemons; the shared module already documents reply tags and that variable.",
+   "proposed_fix": "Owner: the 'Reply tags' block in ramic_request_recovery.py; define the flag there and import it in both daemons.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-125",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "FP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "03-virtuoso-bridge-lite",
+   "path": "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_27.py",
+   "line": 560,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_27.py:560-564",
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_3.py:516-520"
+   ],
+   "classification": "TP",
+   "reason": "Identical design rationale of watchdog_callback in both daemon variants, which already import a shared Python 2.7 compatible module deployed beside them.",
+   "proposed_fix": "Owner: ramic_request_recovery.py, imported by both daemons; move watchdog_callback and its note there.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-123",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "03-virtuoso-bridge-lite",
+   "path": "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_27.py",
+   "line": 671,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_27.py:671-678",
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_3.py:589-596"
+   ],
+   "classification": "TP",
+   "reason": "The same eight-line rationale for loading code from a temp file is duplicated above the same constants in the two daemons, which both import shared helper modules.",
+   "proposed_fix": "Move the constants and this comment to ramic_request_recovery.py, which already owns REPLY_TAG_PREFIX and is deployed with both daemons.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-39",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "03-virtuoso-bridge-lite",
+   "path": "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_27.py",
+   "line": 1107,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_27.py:1107-1110",
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/virtuoso/basic/resources/ramic_bridge_daemon_3.py:999-1002"
+   ],
+   "classification": "TP",
+   "reason": "The Python 2.7 and Python 3 daemons repeat the same frozen-format contract of the stderr banner parsed on the SKILL side.",
+   "proposed_fix": "ramic_owner.py, already imported by both daemons, owns the banner format and its comment (one formatting function); both daemons use it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-65",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "04-augur",
+   "path": "04-augur/src/dashboard/routes/analysis.py",
+   "line": 225,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "04-augur/src/dashboard/routes/analysis.py:225-227",
+    "04-augur/src/dashboard/routes/analysis.py:432-434"
+   ],
+   "classification": "TP",
+   "reason": "Both routes of one file restate the manual-metrics rule that provided_metrics already documents.",
+   "proposed_fix": "Owner: augur.context_builder.provided_metrics and manual_metrics_error, called right below; keep one short pointer to them.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-132",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "04-augur",
+   "path": "04-augur/src/dashboard/routes/analysis.py",
+   "line": 248,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "04-augur/src/dashboard/routes/analysis.py:248-249",
+    "04-augur/src/dashboard/routes/analysis.py:455-456"
+   ],
+   "classification": "TP",
+   "reason": "Two endpoints in one file repeat the same fetch block and the same caveat about what data_source holds.",
+   "proposed_fix": "A private context-building helper in dashboard/routes/analysis.py owns the comment; alternatively the data_source paragraph of augur.data.fetch_market_context.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-6",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "04-augur",
+   "path": "04-augur/src/dashboard/routes/analysis.py",
+   "line": 282,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "04-augur/src/dashboard/routes/analysis.py:282-283",
+    "04-augur/src/dashboard/routes/analysis.py:489-490"
+   ],
+   "classification": "TP",
+   "reason": "Two endpoints in one file repeat the same fallback and do-not-mutate caveat before the same with_lang call.",
+   "proposed_fix": "augur.i18n.with_lang, whose docstring already explains the copy, owns the caveat.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-35",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "04-augur",
+   "path": "04-augur/src/dashboard/routes/analysis.py",
+   "line": 285,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "04-augur/src/dashboard/routes/analysis.py:285-286",
+    "04-augur/src/dashboard/routes/analysis.py:492-493"
+   ],
+   "classification": "TP",
+   "reason": "Two routes in one module repeat the same rationale for using the canonical symbol over the same line of code.",
+   "proposed_fix": "State the reason once on canonical_ticker, or on a small helper in routes/analysis.py that returns the canonical symbol of a context, and drop both comments.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-104",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "04-augur",
+   "path": "04-augur/tests/test_backtest_fidelity_v141.py",
+   "line": 25,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "04-augur/tests/test_backtest_fidelity_v141.py:25-26",
+    "04-augur/tests/test_backtest_live_default.py:27-28",
+    "04-augur/tests/test_backtest_long_window_v142.py:32-33"
+   ],
+   "classification": "TP",
+   "reason": "The same autouse fixture with the same reason is repeated in three test modules. Under the strict reading nothing is left: the docstring is only its summary.",
+   "proposed_fix": "Define the _equity_asset_type fixture once in tests/conftest.py (non-autouse, requested with usefixtures) or a shared test module.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-32",
+    "strict_reading": "FP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "04-augur",
+   "path": "04-augur/tests/test_backtest_live_default.py",
+   "line": 121,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "04-augur/tests/test_backtest_live_default.py:121-122",
+    "04-augur/tests/test_backtest_live_default.py:132-133"
+   ],
+   "classification": "TP",
+   "reason": "The same reason for writing demo records by hand stands in two tests of one class.",
+   "proposed_fix": "A helper in the test class (e.g. _save_legacy_demo_records) that holds the note; both tests call it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-158",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "05-roam-code",
+   "path": "05-roam-code/tests/test_cmd_llm_smells_sarif.py",
+   "line": 50,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "05-roam-code/tests/test_cmd_llm_smells_sarif.py:50-51",
+    "05-roam-code/tests/test_cmd_smells_sarif.py:49-50"
+   ],
+   "classification": "FP",
+   "reason": "A short note at each assertion that already names its owner, _build_rule.",
+   "proposed_fix": "",
+   "shape": "note-already-cites-owner",
+   "attributes": {
+    "tag": "R7-150",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "05-roam-code",
+   "path": "05-roam-code/tests/test_w1005_followup_g_severity_shortcode_parity.py",
+   "line": 53,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "05-roam-code/tests/test_w1005_followup_g_severity_shortcode_parity.py:53-54",
+    "05-roam-code/tests/test_w1005_followup_h_api_drift_severity.py:56-57",
+    "05-roam-code/tests/test_w1005_followup_j_laws_confidence_vocab.py:56-57"
+   ],
+   "classification": "TP",
+   "reason": "The same comment above repo_root() in three tests restates what the imported helper documents.",
+   "proposed_fix": "Owner: the docstring of tests/_helpers/repo_root.py (W572 background); drop the comments.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-141",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "05-roam-code",
+   "path": "05-roam-code/tests/test_w607_cj_cmd_taint_warnings_out_envelope.py",
+   "line": 703,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "05-roam-code/tests/test_w607_cj_cmd_taint_warnings_out_envelope.py:703-716",
+    "05-roam-code/tests/test_w607_cn_cmd_audit_trail_verify_warnings_out_envelope.py:794-807",
+    "05-roam-code/tests/test_w607_co_cmd_audit_trail_conformance_warnings_out_envelope.py:822-835",
+    "05-roam-code/tests/test_w607_cr_cmd_audit_trail_export_warnings_out_envelope.py:715-728"
+   ],
+   "classification": "TP",
+   "reason": "The nested helper and its long explanation of which nodes are literal are the same in every file.",
+   "proposed_fix": "Owner: a shared is_literal helper in tests/_helpers (e.g. tests/_helpers/cli_ast.py), which exists for such consolidation.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-133",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "05-roam-code",
+   "path": "05-roam-code/tests/test_w607_dl_cmd_dead_warnings_out_envelope.py",
+   "line": 537,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "05-roam-code/tests/test_w607_dl_cmd_dead_warnings_out_envelope.py:537-539",
+    "05-roam-code/tests/test_w607_dq_cmd_n1_warnings_out_envelope.py:484-486",
+    "05-roam-code/tests/test_w607_dt_cmd_over_fetch_warnings_out_envelope.py:467-469"
+   ],
+   "classification": "TP",
+   "reason": "The identical summary states a shared rollup contract that all three tests verify with equivalent field and type assertions. Strict removal of the summary leaves no other prose.",
+   "proposed_fix": "Define tests.helpers.assert_compute_predicate_rollup to own the by_kind and files_affected assertions and their shared description.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-37",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "05-roam-code",
+   "path": "05-roam-code/tests/test_w607_dp_cmd_dashboard_warnings_out_envelope.py",
+   "line": 621,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "05-roam-code/tests/test_w607_dp_cmd_dashboard_warnings_out_envelope.py:621-622",
+    "05-roam-code/tests/test_w607_dw_cmd_doctor_warnings_out_envelope.py:659-660"
+   ],
+   "classification": "TP",
+   "reason": "Both degraded-path tests state the same vocabulary rule for the verdict.",
+   "proposed_fix": "A shared assertion helper in tests/_helpers for default-success vocabulary owns the rule; the doctor test keeps only its exception for 'passed'.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-36",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "FP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "05-roam-code",
+   "path": "05-roam-code/tests/test_w805_f_cmd_for_bug_fix_empty_corpus.py",
+   "line": 295,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "05-roam-code/tests/test_w805_f_cmd_for_bug_fix_empty_corpus.py:295-297",
+    "05-roam-code/tests/test_w805_kk_cmd_for_refactor_empty_corpus.py:338-340"
+   ],
+   "classification": "TP",
+   "reason": "Both test classes repeat the same negative-control rationale about the shared compound aggregator, and the refactor file already presents itself as a sibling of the W805-F file.",
+   "proposed_fix": "Keep the rationale on TestForBugFixCleanCorpusBaseline in test_w805_f_cmd_for_bug_fix_empty_corpus.py and reference it from TestForRefactorCleanCorpusBaseline.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-114",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "06-MisakaNet",
+   "path": "06-MisakaNet/integrations/agent-autostart/checkpoint_reminder.py",
+   "line": 90,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "06-MisakaNet/integrations/agent-autostart/checkpoint_reminder.py:90-96",
+    "06-MisakaNet/integrations/agent-autostart/install_misakanet_agent.py:73-79"
+   ],
+   "classification": "TP",
+   "reason": "Copied helper docstring; the hook's copy even tells the installer's failure story, which belongs to the installer.",
+   "proposed_fix": "Owner: install_misakanet_agent._force_utf8_io in the same directory; the hook's docstring keeps its first line and refers to it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-138",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "06-MisakaNet",
+   "path": "06-MisakaNet/misakanet/server/handlers/get_lesson.py",
+   "line": 96,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "06-MisakaNet/misakanet/server/handlers/get_lesson.py:96-97",
+    "06-MisakaNet/scripts/mcp_http_server.py:160-161"
+   ],
+   "classification": "TP",
+   "reason": "The HTTP tool repeats the handler's fallback logic and the same note on canonical lessons versus mirrors; it already imports from misakanet.",
+   "proposed_fix": "misakanet/server/handlers/get_lesson.py handle_get_lesson owns it; mcp_http_server.misakanet_get_lesson delegates to it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-26",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "06-MisakaNet",
+   "path": "06-MisakaNet/scripts/sync_design_tokens.py",
+   "line": 43,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "06-MisakaNet/scripts/sync_design_tokens.py:43-44",
+    "06-MisakaNet/scripts/sync_site_partials.py:30-31"
+   ],
+   "classification": "FP",
+   "reason": "The note stands at the import of its canonical owner, site_page_scope, and names it and the handoff section; the full rationale lives in that module's docstring.",
+   "proposed_fix": "",
+   "shape": "cites-owner",
+   "attributes": {
+    "tag": "R7-61",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "06-MisakaNet",
+   "path": "06-MisakaNet/scripts/sync_lessons_to_d1.py",
+   "line": 146,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "06-MisakaNet/scripts/sync_lessons_to_d1.py:146-147",
+    "06-MisakaNet/scripts/update_lessons_json.py:342-343"
+   ],
+   "classification": "TP",
+   "reason": "Two copies of parse_frontmatter carry the same rationale for the lazy yaml import and the loud failure.",
+   "proposed_fix": "One parse_frontmatter owner: scripts/update_lessons_json.py (which the other copy says it mirrors) or a misakanet package module, imported by both scripts.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-24",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "06-MisakaNet",
+   "path": "06-MisakaNet/tests/test_dsh_plugin_panel_localization.py",
+   "line": 82,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "06-MisakaNet/tests/test_dsh_plugin_panel_localization.py:82-83",
+    "06-MisakaNet/tests/test_dsh_plugin_panel_render.py:58-59"
+   ],
+   "classification": "TP",
+   "reason": "Both _render helpers run the same harness and give the same reason for taking the last parseable stdout line.",
+   "proposed_fix": "A shared harness runner in tests/ (next to dsh_panel_render_harness.cjs) owns the parsing loop and its comment; both test modules import it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-15",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "06-MisakaNet",
+   "path": "06-MisakaNet/tests/test_lesson_coverage.py",
+   "line": 33,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "06-MisakaNet/tests/test_lesson_coverage.py:33-35",
+    "06-MisakaNet/tests/test_reputation_leaderboard.py:30-32"
+   ],
+   "classification": "FP",
+   "reason": "Both regression comments explicitly identify docs/js/site.js as the canonical escaper and cite the incident that motivated consolidation.",
+   "proposed_fix": "",
+   "shape": "owner-already-cited",
+   "attributes": {
+    "tag": "R7-64",
+    "strict_reading": "FP",
+    "claude_reading": "TP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "FP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "07-auto-browser",
+   "path": "07-auto-browser/client/auto_browser_client/mcp_bridge.py",
+   "line": 762,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "07-auto-browser/client/auto_browser_client/mcp_bridge.py:762-765",
+    "07-auto-browser/controller/app/mcp_stdio.py:762-765"
+   ],
+   "classification": "FP",
+   "reason": "The bridge ships twice by design: the header requires byte-identical copies and a parity check enforces it, so neither copy can lose the comment.",
+   "proposed_fix": "",
+   "shape": "declared-byte-identical-mirror",
+   "attributes": {
+    "tag": "R7-27",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "07-auto-browser",
+   "path": "07-auto-browser/client/auto_browser_client/mcp_bridge.py",
+   "line": 846,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "07-auto-browser/client/auto_browser_client/mcp_bridge.py:846-854",
+    "07-auto-browser/controller/app/mcp_stdio.py:846-854"
+   ],
+   "classification": "FP",
+   "reason": "The bridge ships twice by design: the header requires byte-identical copies and a parity check enforces it, so neither copy can lose the docstring.",
+   "proposed_fix": "",
+   "shape": "declared-byte-identical-mirror",
+   "attributes": {
+    "tag": "R7-31",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "07-auto-browser",
+   "path": "07-auto-browser/client/tests/test_mcp_bridge_proxy.py",
+   "line": 692,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "07-auto-browser/client/tests/test_mcp_bridge_proxy.py:692-693",
+    "07-auto-browser/controller/tests/test_mcp_stdio_proxy.py:692-693"
+   ],
+   "classification": "TP",
+   "reason": "The same regression note on Host header encoding sits on the same test in two mirrored test files of one checkout.",
+   "proposed_fix": "Owner: client/tests/test_mcp_bridge_proxy.py; the controller's test refers to the test of the same name there.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-152",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "07-auto-browser",
+   "path": "07-auto-browser/client/tests/test_mcp_bridge_proxy.py",
+   "line": 804,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "07-auto-browser/client/tests/test_mcp_bridge_proxy.py:804-805",
+    "07-auto-browser/controller/tests/test_mcp_stdio_proxy.py:804-805"
+   ],
+   "classification": "TP",
+   "reason": "The two test modules carry the same note on how the 401 answer names the token file and is redacted.",
+   "proposed_fix": "client/tests/test_mcp_bridge_proxy.py (or the bridge's _http_error_message docstring) owns the note; the controller's test cites it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-40",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "07-auto-browser",
+   "path": "07-auto-browser/client/tests/test_mcp_bridge_proxy.py",
+   "line": 1117,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "07-auto-browser/client/tests/test_mcp_bridge_proxy.py:1117-1118",
+    "07-auto-browser/controller/tests/test_mcp_stdio_proxy.py:1117-1118"
+   ],
+   "classification": "TP",
+   "reason": "The same regression note sits on the same test in two mirrored test files of one checkout.",
+   "proposed_fix": "Owner: client/tests/test_mcp_bridge_proxy.py; the controller's test refers to the test of the same name there.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-137",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "07-auto-browser",
+   "path": "07-auto-browser/client/tests/test_mcp_bridge_proxy.py",
+   "line": 1154,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "07-auto-browser/client/tests/test_mcp_bridge_proxy.py:1154-1155",
+    "07-auto-browser/controller/tests/test_mcp_stdio_proxy.py:1154-1155"
+   ],
+   "classification": "TP",
+   "reason": "The same explanation of the parser limit sits on the same test in two mirrored test files of one checkout.",
+   "proposed_fix": "Owner: client/tests/test_mcp_bridge_proxy.py; the controller's test refers to the test of the same name there.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-147",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "08-nanolize",
+   "path": "08-nanolize/src/nanolize/prompt_text_readers.py",
+   "line": 763,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "08-nanolize/src/nanolize/prompt_text_readers.py:763-764",
+    "08-nanolize/src/nanolize/prompt_text_readers.py:1159-1160",
+    "08-nanolize/src/nanolize/prompt_text_readers.py:1172-1173",
+    "08-nanolize/src/nanolize/prompt_text_readers.py:1212-1213",
+    "08-nanolize/src/nanolize/prompt_text_readers.py:1277-1278",
+    "08-nanolize/src/nanolize/prompt_text_readers.py:1311-1312"
+   ],
+   "classification": "TP",
+   "reason": "One fact about job events is repeated above six rows of the same declaration table.",
+   "proposed_fix": "Owner: the module docstring of prompt_text_readers.py, where the declarations are explained; state it once there and drop the row comments.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-149",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "FP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "08-nanolize",
+   "path": "08-nanolize/tests/test_performance_commands_limits.py",
+   "line": 51,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "08-nanolize/tests/test_performance_commands_limits.py:51-53",
+    "08-nanolize/tests/test_step_launcher.py:78-80"
+   ],
+   "classification": "TP",
+   "reason": "A byte-identical private test helper with the same contract and rationale in two modules; test modules in this directory already import one another.",
+   "proposed_fix": "Keep room() in test_step_launcher.py and have test_performance_commands_limits.py use it from there.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-46",
+    "strict_reading": "FP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "08-nanolize",
+   "path": "08-nanolize/tests/test_performance_compiled_go.py",
+   "line": 113,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "08-nanolize/tests/test_performance_compiled_go.py:113-115",
+    "08-nanolize/tests/test_performance_compiled_rust.py:130-132"
+   ],
+   "classification": "TP",
+   "reason": "The same explanation of the short-calls workload and its cost stands in the Go and Rust tests, which share helper modules.",
+   "proposed_fix": "Owner: tests/test_performance_compiled.py, imported by both as toy; a shared assertion helper there holds the note.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-139",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "08-nanolize",
+   "path": "08-nanolize/tests/test_performance_compiled_go.py",
+   "line": 119,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "08-nanolize/tests/test_performance_compiled_go.py:119-121",
+    "08-nanolize/tests/test_performance_compiled_rust.py:136-138"
+   ],
+   "classification": "TP",
+   "reason": "The same explanation of why the contract keeps the plain program's calibration is repeated in the Go and Rust test modules.",
+   "proposed_fix": "A shared assertion helper in tests/test_performance_compiled.py, or the contract documentation in nanolize.performance, owns it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-21",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "08-nanolize",
+   "path": "08-nanolize/tests/test_performance_compiled_go.py",
+   "line": 133,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "08-nanolize/tests/test_performance_compiled_go.py:133-136",
+    "08-nanolize/tests/test_performance_compiled_rust.py:150-153"
+   ],
+   "classification": "TP",
+   "reason": "The same four-line explanation of processor confinement and calibration precedes the same assertion in the Go and Rust test modules, which share test_performance_compiled.",
+   "proposed_fix": "A shared assertion helper in tests/test_performance_compiled.py (beside Watched) owns the explanation.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-19",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "08-nanolize",
+   "path": "08-nanolize/tests/test_performance_job.py",
+   "line": 631,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "08-nanolize/tests/test_performance_job.py:631-632",
+    "08-nanolize/tests/test_performance_policy.py:352-353"
+   ],
+   "classification": "FP",
+   "reason": "The same short note at each site already names its canonical owner, advice.size_only, whose docstring holds the rule.",
+   "proposed_fix": "",
+   "shape": "cites-owner",
+   "attributes": {
+    "tag": "R7-42",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "09-Flide",
+   "path": "09-Flide/flide/backbones/gemma4/fused.py",
+   "line": 52,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "09-Flide/flide/backbones/gemma4/fused.py:52-53",
+    "09-Flide/flide/backbones/lfm2/fused.py:27-28"
+   ],
+   "classification": "TP",
+   "reason": "The same private helper and one-sentence contract in two backbones. Under the strict reading that sentence is the summary line and nothing remains.",
+   "proposed_fix": "Owner: flide/backbones/base.py, imported by both modules; define _merge once there.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-159",
+    "strict_reading": "FP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "09-Flide",
+   "path": "09-Flide/tests/test_apple_blocks.py",
+   "line": 106,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "09-Flide/tests/test_apple_blocks.py:106-108",
+    "09-Flide/tests/test_apple_midloop_order.py:33-35"
+   ],
+   "classification": "FP",
+   "reason": "Licence identifier comments; no behaviour or rationale.",
+   "proposed_fix": "",
+   "shape": "license-identifier",
+   "attributes": {
+    "tag": "R7-76",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "10-OpenRath",
+   "path": "10-OpenRath/src/rath/session/compress.py",
+   "line": 70,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "10-OpenRath/src/rath/session/compress.py:70-71",
+    "10-OpenRath/src/rath/session/select.py:72-73"
+   ],
+   "classification": "FP",
+   "reason": "Both notes already name the canonical owner (run_session_loop, P4.4), where loop.py holds the full explanation; reading 3 applies.",
+   "proposed_fix": "",
+   "shape": "note-cites-owner",
+   "attributes": {
+    "tag": "R7-82",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "11-Rustchain",
+   "path": "11-Rustchain/deprecated/node_backups/rustchain_v2_integrated_v2.2.1_rip200.backup_20251004_004735.py",
+   "line": 1662,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "11-Rustchain/deprecated/node_backups/rustchain_v2_integrated_v2.2.1_rip200.backup_20251004_004735.py:1662-1664",
+    "11-Rustchain/deprecated/node_backups/rustchain_v2_integrated_v2.2.1_rip200.backup_20251004_084811.py:1662-1664",
+    "11-Rustchain/deprecated/node_backups/rustchain_v2_integrated_v2.2.1_rip200.backup_enroll_fix_20251004_153022.py:1702-1704",
+    "11-Rustchain/deprecated/node_backups/rustchain_v2_integrated_v2.2.1_rip200.backup_soft_enforcement_20251004_095439.py:1687-1689",
+    "11-Rustchain/deprecated/old_nodes/rustchain_v2_active.py:1679-1681",
+    "11-Rustchain/deprecated/old_nodes/rustchain_v2_integrated_v2.2.1.py:1291-1293",
+    "11-Rustchain/deprecated/old_nodes/rustchain_v2_integrated_v2.2.1_rip147.py:1345-1347",
+    "11-Rustchain/deprecated/old_nodes/rustchain_v2_integrated_v2.2.1_rip148_149.py:1358-1360",
+    "11-Rustchain/node/rustchain_v2_integrated_v2.2.1_rip200.py:9618-9620"
+   ],
+   "classification": "FP",
+   "reason": "A section banner and a one-line label of a constant, repeated through dated backups and archived versions of one server script; no contract to move out of a snapshot.",
+   "proposed_fix": "",
+   "shape": "archived-snapshot-banner",
+   "attributes": {
+    "tag": "R7-59",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "TP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "11-Rustchain",
+   "path": "11-Rustchain/deprecated/node_backups/rustchain_v2_integrated_v2.2.1_rip200.backup_20251004_004735.py",
+   "line": 2107,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "11-Rustchain/deprecated/node_backups/rustchain_v2_integrated_v2.2.1_rip200.backup_20251004_004735.py:2107-2108",
+    "11-Rustchain/deprecated/node_backups/rustchain_v2_integrated_v2.2.1_rip200.backup_20251004_084811.py:2107-2108",
+    "11-Rustchain/deprecated/node_backups/rustchain_v2_integrated_v2.2.1_rip200.backup_enroll_fix_20251004_153022.py:2147-2148",
+    "11-Rustchain/deprecated/node_backups/rustchain_v2_integrated_v2.2.1_rip200.backup_soft_enforcement_20251004_095439.py:2132-2133",
+    "11-Rustchain/deprecated/old_nodes/rustchain_v2_active.py:2124-2125",
+    "11-Rustchain/deprecated/old_nodes/rustchain_v2_integrated_v2.2.1.py:1582-1583",
+    "11-Rustchain/deprecated/old_nodes/rustchain_v2_integrated_v2.2.1_rip147.py:1782-1783",
+    "11-Rustchain/deprecated/old_nodes/rustchain_v2_integrated_v2.2.1_rip148_149.py:1802-1803"
+   ],
+   "classification": "FP",
+   "reason": "Every member is a dated backup or a superseded version kept under deprecated/; there is no live owner to refer to and the snapshots are not edited.",
+   "proposed_fix": "",
+   "shape": "frozen-backup-copy",
+   "attributes": {
+    "tag": "R7-13",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "11-Rustchain",
+   "path": "11-Rustchain/health-dashboard/server.py",
+   "line": 67,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "11-Rustchain/health-dashboard/server.py:67-68",
+    "11-Rustchain/monitoring/node_probe.py:113-114",
+    "11-Rustchain/tools/node-health-cli/node_health.py:78-79",
+    "11-Rustchain/tools/node_health_monitor.py:78-79"
+   ],
+   "classification": "FP",
+   "reason": "The comment sits inside a block declared as copied verbatim from monitoring/node_probe.py, with the canonical source named and a parity test over the copies.",
+   "proposed_fix": "",
+   "shape": "declared-vendored-copy",
+   "attributes": {
+    "tag": "R7-110",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "11-Rustchain",
+   "path": "11-Rustchain/miners/linux/rustchain_linux_miner.py",
+   "line": 516,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "11-Rustchain/miners/linux/rustchain_linux_miner.py:516-519",
+    "11-Rustchain/miners/power8/rustchain_power8_miner.py:205-208"
+   ],
+   "classification": "FP",
+   "reason": "A plain summary and return description on the same method of two standalone miner scripts in separate directories; there is no rationale to move and no module both import.",
+   "proposed_fix": "",
+   "shape": "standalone-script-summary",
+   "attributes": {
+    "tag": "R7-117",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "TP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "11-Rustchain",
+   "path": "11-Rustchain/node/rustchain_p2p_gossip.py",
+   "line": 486,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "11-Rustchain/node/rustchain_p2p_gossip.py:486-488",
+    "11-Rustchain/otc-bridge/otc_bridge.py:61-63"
+   ],
+   "classification": "TP",
+   "reason": "The same TLS environment contract is restated in two services, while the node already has a shared TLS module for these variables.",
+   "proposed_fix": "Owner: node/tls_config.py get_tls_verify; the gossip module imports it and the bridge's comment refers to it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-156",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "11-Rustchain",
+   "path": "11-Rustchain/tests/test_claims_integration.py",
+   "line": 182,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "11-Rustchain/tests/test_claims_integration.py:182-184",
+    "11-Rustchain/tests/test_claims_integration.py:360-362",
+    "11-Rustchain/tests/test_claims_integration.py:541-543"
+   ],
+   "classification": "TP",
+   "reason": "Three tests in one file repeat the same rationale (#8231) for the same monkeypatch.",
+   "proposed_fix": "A pytest fixture in tests/test_claims_integration.py that stubs sign_and_broadcast_transaction owns the note.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-17",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "FP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "12-Autocad-MCP",
+   "path": "12-Autocad-MCP/backends/com_backend.py",
+   "line": 3510,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "12-Autocad-MCP/backends/com_backend.py:3510-3511",
+    "12-Autocad-MCP/backends/ezdxf_backend.py:2120-2121"
+   ],
+   "classification": "FP",
+   "reason": "The same short note at each backend's declaration consists of a citation of its owner, the pinning test and the README/CLAUDE.md; reading 3 applies.",
+   "proposed_fix": "",
+   "shape": "note-cites-owner",
+   "attributes": {
+    "tag": "R7-84",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "12-Autocad-MCP",
+   "path": "12-Autocad-MCP/backends/com_backend.py",
+   "line": 9623,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "12-Autocad-MCP/backends/com_backend.py:9623-9625",
+    "12-Autocad-MCP/backends/ezdxf_backend.py:8769-8771"
+   ],
+   "classification": "TP",
+   "reason": "The same inline rationale for check order in both backends, right before a shared validator that both call.",
+   "proposed_fix": "Owner: backends/block_specs.validate_block_name; move the anonymous-name refusal and its reason there.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-140",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "12-Autocad-MCP",
+   "path": "12-Autocad-MCP/engineering/errors.py",
+   "line": 714,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "12-Autocad-MCP/engineering/errors.py:714-716",
+    "12-Autocad-MCP/server.py:5423-5425"
+   ],
+   "classification": "TP",
+   "reason": "Same rationale for the same 240-character limit; server.py already imports its error helpers from engineering.errors.",
+   "proposed_fix": "Owner: engineering.errors.MESSAGE_CHARS; import it in server.py in place of _BATCH_MESSAGE_CHARS.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-145",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "12-Autocad-MCP",
+   "path": "12-Autocad-MCP/tests/test_cad_batch.py",
+   "line": 61,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "12-Autocad-MCP/tests/test_cad_batch.py:61-66",
+    "12-Autocad-MCP/tests/test_capability_refusal.py:40-45",
+    "12-Autocad-MCP/tests/test_result_projection.py:68-73"
+   ],
+   "classification": "TP",
+   "reason": "Three copies of one fixture explain the same hazard of setting config.settings.backend; the shared conftest already owns the headless pinning.",
+   "proposed_fix": "Define the client fixture once in tests/conftest.py beside pin_headless_backend, with this rationale, and remove the three local copies.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-118",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "12-Autocad-MCP",
+   "path": "12-Autocad-MCP/tests/test_checkpoints_com.py",
+   "line": 21,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "12-Autocad-MCP/tests/test_checkpoints_com.py:21-22",
+    "12-Autocad-MCP/tests/test_com_bulk_jobs.py:28-29",
+    "12-Autocad-MCP/tests/test_com_rejected_lookup.py:21-22",
+    "12-Autocad-MCP/tests/test_com_space.py:28-29",
+    "12-Autocad-MCP/tests/test_session_metrics_com.py:19-20",
+    "12-Autocad-MCP/tests/test_set_edits_com.py:25-26"
+   ],
+   "classification": "TP",
+   "reason": "Six test modules carry the same rationale for skipping each test rather than the module (so every CI lane collects the count the README states).",
+   "proposed_fix": "tests/conftest.py owns the pywin32 check and skip marker with this comment; the six modules use it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-56",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "12-Autocad-MCP",
+   "path": "12-Autocad-MCP/tests/test_com_backend.py",
+   "line": 25,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "12-Autocad-MCP/tests/test_com_backend.py:25-27",
+    "12-Autocad-MCP/tests/test_refs_contract.py:25-27",
+    "12-Autocad-MCP/tests/test_track_a_hardening.py:19-21"
+   ],
+   "classification": "TP",
+   "reason": "The same rationale for the same skip marker is restated in three modules of one tests package.",
+   "proposed_fix": "Define needs_pywin32 with its comment once in a shared module of the tests package (e.g. under tests/fixtures) and import it in the three files.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-3",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "14-laya",
+   "path": "14-laya/engine/laya/pipeline/chat.py",
+   "line": 392,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "14-laya/engine/laya/pipeline/chat.py:392-393",
+    "14-laya/engine/laya/pipeline/chat.py:662-663"
+   ],
+   "classification": "TP",
+   "reason": "Two call sites in one module repeat the same gating policy and token figures about select_chat_tools, which is the callee's contract.",
+   "proposed_fix": "Move the note to the docstring of select_chat_tools in laya/llm/tools/definitions.py and drop both call-site comments.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-86",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "14-laya",
+   "path": "14-laya/engine/laya/pipeline/context_learn.py",
+   "line": 149,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "14-laya/engine/laya/pipeline/context_learn.py:149-154",
+    "14-laya/engine/laya/pipeline/learn.py:166-171"
+   ],
+   "classification": "TP",
+   "reason": "Private twin helpers state the same scoping contract word for word; both modules already import shared helpers from learn_common.",
+   "proposed_fix": "Owner: laya/pipeline/learn_common.py; one load_scoped_rules(table, columns, source, space_id) with the docstring.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-126",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "15-hunter-community",
+   "path": "15-hunter-community/apps/api/agents/bear_researcher.py",
+   "line": 95,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "15-hunter-community/apps/api/agents/bear_researcher.py:95-96",
+    "15-hunter-community/apps/api/agents/bull_researcher.py:93-94",
+    "15-hunter-community/apps/api/agents/risk_perspectives.py:43-44"
+   ],
+   "classification": "TP",
+   "reason": "Three agents repeat the same timeout rationale and the same pointer to a _resolve_llm that is itself copied in each file; the timeout reason has no citation of an owner.",
+   "proposed_fix": "Put the resolver, the 120 s timeout and its reason in one shared agents helper (agents/sentinel/llm_client.py already documents _TIMEOUT) and use it from the three modules.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-119",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "15-hunter-community",
+   "path": "15-hunter-community/apps/api/agents/sentinel/llm_client.py",
+   "line": 174,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "15-hunter-community/apps/api/agents/sentinel/llm_client.py:174-175",
+    "15-hunter-community/apps/api/app/services/online_analysis/llm_client.py:171-172"
+   ],
+   "classification": "TP",
+   "reason": "Two LLM clients repeat the same incident rationale and the same contract of sanitize_json_values, whose single implementation lives in agents/text_sanitizer.py and already records the incident.",
+   "proposed_fix": "Keep the incident and the keys-preserved contract on agents/text_sanitizer.py::sanitize_json_values and drop both call-site comments.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-96",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "15-hunter-community",
+   "path": "15-hunter-community/apps/api/app/routers/catalog.py",
+   "line": 197,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "15-hunter-community/apps/api/app/routers/catalog.py:197-198",
+    "15-hunter-community/apps/api/app/routers/catalog.py:262-263"
+   ],
+   "classification": "TP",
+   "reason": "Two endpoints in one file repeat the same meaning of origin and the same rule for empty values.",
+   "proposed_fix": "Document origin once in app/services/skill_files (which loads the field), or build the common skill fields in one helper in catalog.py.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-34",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "15-hunter-community",
+   "path": "15-hunter-community/apps/api/app/routers/quant.py",
+   "line": 810,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "15-hunter-community/apps/api/app/routers/quant.py:810-811",
+    "15-hunter-community/apps/api/app/routers/quant.py:1056-1057"
+   ],
+   "classification": "FP",
+   "reason": "Both persistence notes explicitly cite migration 0016 as the owner of the positions_hist storage change.",
+   "proposed_fix": "",
+   "shape": "cited-owner",
+   "attributes": {
+    "tag": "R7-134",
+    "strict_reading": "FP",
+    "claude_reading": "TP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "FP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "15-hunter-community",
+   "path": "15-hunter-community/tools/kronos-mcp/kronos_mcp/server.py",
+   "line": 298,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "15-hunter-community/tools/kronos-mcp/kronos_mcp/server.py:298-299",
+    "15-hunter-community/tools/kronos-mcp/kronos_mcp/server.py:312-313",
+    "15-hunter-community/tools/truesource-mcp/truesource_mcp/server.py:359-360"
+   ],
+   "classification": "TP",
+   "reason": "The same note on mcp 2.x host/port appears twice in kronos main(): the second block follows a raise and return and is an unreachable copy of the first.",
+   "proposed_fix": "Delete the unreachable second transport block and its comment in kronos_mcp/server.py main(); the first block stays the owner there.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-44",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "15-hunter-community",
+   "path": "15-hunter-community/tools/opencode-mcp/hunter_capability_mcp.py",
+   "line": 54,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "15-hunter-community/tools/opencode-mcp/hunter_capability_mcp.py:54-55",
+    "15-hunter-community/tools/opencode-mcp/hunter_user_mcp.py:40-41",
+    "15-hunter-community/tools/opencode-mcp/portfolio_mcp.py:26-27",
+    "15-hunter-community/tools/opencode-mcp/screener_mcp.py:51-52",
+    "15-hunter-community/tools/opencode-mcp/uzi_mcp.py:39-40",
+    "15-hunter-community/tools/opencode-mcp/watchlist_mcp.py:37-38"
+   ],
+   "classification": "TP",
+   "reason": "Six MCP servers repeat the same rationale for warning on stderr when the size guard is missing; it is one policy about hca_size_guard, not about any single server.",
+   "proposed_fix": "State the fallback policy once in the module docstring of tools/opencode-mcp/hca_size_guard.py and leave a short reference in the six except branches.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-108",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "16-awesome-muse-skills",
+   "path": "16-awesome-muse-skills/skills-imported/api-design-reviewer/scripts/api_linter.py",
+   "line": 25,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "16-awesome-muse-skills/skills-imported/api-design-reviewer/scripts/api_linter.py:25-27",
+    "16-awesome-muse-skills/skills-imported/api-design-reviewer/scripts/api_scorecard.py:27-29",
+    "16-awesome-muse-skills/skills-imported/api-design-reviewer/scripts/breaking_change_detector.py:25-27",
+    "16-awesome-muse-skills/skills-imported/content-humanizer/scripts/humanizer_scorer.py:10-12",
+    "16-awesome-muse-skills/skills-imported/skill-security-auditor/scripts/skill_security_auditor.py:30-32"
+   ],
+   "classification": "TP",
+   "reason": "With the two single-script skills set aside, three scripts in the same api-design-reviewer/scripts directory still repeat the same Windows console rationale over identical code.",
+   "proposed_fix": "Add one helper module in skills-imported/api-design-reviewer/scripts that reconfigures stdout/stderr and carries the note, imported by the three scripts.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-120",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "16-awesome-muse-skills",
+   "path": "16-awesome-muse-skills/skills-imported/book-to-skill/scripts/book_skill_validator.py",
+   "line": 603,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "16-awesome-muse-skills/skills-imported/book-to-skill/scripts/book_skill_validator.py:603-605",
+    "16-awesome-muse-skills/skills-imported/book-to-skill/scripts/extract_document.py:399-401",
+    "16-awesome-muse-skills/skills-imported/book-to-skill/scripts/skill_plugin_emitter.py:601-603",
+    "16-awesome-muse-skills/skills-imported/book-to-skill/scripts/token_budget_estimator.py:362-364"
+   ],
+   "classification": "TP",
+   "reason": "Same SIGPIPE rationale and handler in four scripts of one skill; all four can import the skill's shared code.",
+   "proposed_fix": "Owner: the book_to_skill package beside the scripts (book_to_skill/utils.py), with one run-main helper that holds the note.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-124",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "16-awesome-muse-skills",
+   "path": "16-awesome-muse-skills/skills-imported/data-context-extractor/scripts/package_data_skill.py",
+   "line": 45,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "16-awesome-muse-skills/skills-imported/data-context-extractor/scripts/package_data_skill.py:45-54",
+    "16-awesome-muse-skills/skills-imported/skill-creation-guide/scripts/package_skill.py:20-29",
+    "16-awesome-muse-skills/skills-imported/skill-creator/scripts/package_skill.py:43-52",
+    "16-awesome-muse-skills/skills-imported/skill-development/scripts/package_skill.py:43-52"
+   ],
+   "classification": "FP",
+   "reason": "Each script belongs to a skill that is installed alone, and beyond Args and Returns only a one-line summary is shared; no skill can point to another.",
+   "proposed_fix": "",
+   "shape": "standalone-skill-copy",
+   "attributes": {
+    "tag": "R7-5",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "16-awesome-muse-skills",
+   "path": "16-awesome-muse-skills/skills-imported/memory-engineering/scripts/forgetting_policy_linter.py",
+   "line": 359,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "16-awesome-muse-skills/skills-imported/memory-engineering/scripts/forgetting_policy_linter.py:359-361",
+    "16-awesome-muse-skills/skills-imported/memory-engineering/scripts/memory_architecture_picker.py:354-356",
+    "16-awesome-muse-skills/skills-imported/memory-engineering/scripts/memory_cost_profiler.py:325-327"
+   ],
+   "classification": "TP",
+   "reason": "Three sibling scripts of one skill give the same rationale for a non-required argparse group (--print-sample-spec was unreachable on its own).",
+   "proposed_fix": "Keep the rationale in memory_architecture_picker.py; the two sibling scripts refer to it by name.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-71",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "17-avibe",
+   "path": "17-avibe/core/handlers/model_hub/adapter.py",
+   "line": 32,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "17-avibe/core/handlers/model_hub/adapter.py:32-33",
+    "17-avibe/docs/plans/model-hub-contracts/adapter-interface.py:32-33"
+   ],
+   "classification": "FP",
+   "reason": "Both files declare in their opening docstring that they must remain byte-identical, so neither copy of the comment can be removed.",
+   "proposed_fix": "",
+   "shape": "declared-byte-identical-mirror",
+   "attributes": {
+    "tag": "R7-4",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "17-avibe",
+   "path": "17-avibe/core/handlers/model_hub/adapter.py",
+   "line": 632,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "17-avibe/core/handlers/model_hub/adapter.py:632-652",
+    "17-avibe/docs/plans/model-hub-contracts/adapter-interface.py:632-652"
+   ],
+   "classification": "FP",
+   "reason": "The two files are byte-identical by a declared rule: the header says the contract file must remain byte-identical to core/handlers/model_hub/adapter.py, so removing one copy would break the contract.",
+   "proposed_fix": "",
+   "shape": "declared-byte-identical-mirror",
+   "attributes": {
+    "tag": "R7-93",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "17-avibe",
+   "path": "17-avibe/core/handlers/model_hub/usage.py",
+   "line": 868,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "17-avibe/core/handlers/model_hub/usage.py:868-869",
+    "17-avibe/tests/fixtures/model_hub/released_rc4_fetch_usage.py:42-43"
+   ],
+   "classification": "FP",
+   "reason": "The fixture declares itself a frozen exact fragment of a released reader that must not be updated.",
+   "proposed_fix": "",
+   "shape": "frozen-test-fixture",
+   "attributes": {
+    "tag": "R7-30",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "17-avibe",
+   "path": "17-avibe/tests/fixtures/released_cutover.py",
+   "line": 479,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "17-avibe/tests/fixtures/released_cutover.py:479-480",
+    "17-avibe/tests/fixtures/released_health_phone.py:383-384"
+   ],
+   "classification": "TP",
+   "reason": "Both fixture scripts explain the same bootstrap constraint: -I excludes siblings, so only the fixture adapter is imported before main selects the archived checkout.",
+   "proposed_fix": "tests/fixtures/device_storage/released_health_days.py, the adapter both import, owns the note in its module docstring; both scripts refer to it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-69",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "17-avibe",
+   "path": "17-avibe/vibe/cli_task.py",
+   "line": 1139,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "17-avibe/vibe/cli_task.py:1139-1140",
+    "17-avibe/vibe/cli_watch.py:686-687"
+   ],
+   "classification": "FP",
+   "reason": "The note at both sites already defers to its owner, the comment in `vibe task add`.",
+   "proposed_fix": "",
+   "shape": "cites-owner",
+   "attributes": {
+    "tag": "R7-58",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "18-bolna",
+   "path": "18-bolna/bolna/agent_types/graph_agent.py",
+   "line": 1960,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "18-bolna/bolna/agent_types/graph_agent.py:1960-1961",
+    "18-bolna/bolna/agent_types/knowledgebase_agent.py:349-350"
+   ],
+   "classification": "TP",
+   "reason": "Both agents state the same rule and reason for re-raising instead of yielding the error text.",
+   "proposed_fix": "Document the generate() error contract once on BaseAgent (agent_types/base_agent.py), the parent of both; the handlers cite it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-20",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "18-bolna",
+   "path": "18-bolna/bolna/helpers/jev_language_switcher.py",
+   "line": 417,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "18-bolna/bolna/helpers/jev_language_switcher.py:417-419",
+    "18-bolna/bolna/helpers/sarvam_prism_language_switcher.py:435-437"
+   ],
+   "classification": "FP",
+   "reason": "The Sarvam module declares that its questions, rules and thresholds are kept apart from the Jev copy on purpose, so each profile class documents its own fields; one owner would couple what is meant to change separately.",
+   "proposed_fix": "",
+   "shape": "intentional-independent-copy",
+   "attributes": {
+    "tag": "R7-135",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "TP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "18-bolna",
+   "path": "18-bolna/bolna/helpers/jev_language_switcher.py",
+   "line": 714,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "18-bolna/bolna/helpers/jev_language_switcher.py:714-715",
+    "18-bolna/bolna/helpers/sarvam_prism_language_switcher.py:748-749"
+   ],
+   "classification": "FP",
+   "reason": "Parallel public request builders for two providers; the Prism module states it began as a copy of the Jev one and is kept apart on purpose, so each keeps its own note.",
+   "proposed_fix": "",
+   "shape": "per-provider-intentional-fork",
+   "attributes": {
+    "tag": "R7-94",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "18-bolna",
+   "path": "18-bolna/bolna/synthesizer/cartesia_synthesizer.py",
+   "line": 135,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "18-bolna/bolna/synthesizer/cartesia_synthesizer.py:135-136",
+    "18-bolna/bolna/synthesizer/elevenlabs_synthesizer.py:368-369"
+   ],
+   "classification": "TP",
+   "reason": "Both interruption handlers give the same rationale for clearing current_turn_start_time: the end-of-stream is dropped, so the next turn must be detected as new to clear stale queue entries.",
+   "proposed_fix": "StreamSynthesizer._stamp_turn_start in stream_synthesizer.py, which does that detection and pruning, owns the rationale; both handlers refer to it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-77",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "18-bolna",
+   "path": "18-bolna/bolna/transcriber/deepgram_transcriber.py",
+   "line": 667,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "18-bolna/bolna/transcriber/deepgram_transcriber.py:667-668",
+    "18-bolna/bolna/transcriber/soniox_transcriber.py:256-257"
+   ],
+   "classification": "TP",
+   "reason": "Identical private helpers on two BaseTranscriber subclasses state the same non-obvious rule about when a frame is measured and when it is booked at the constant.",
+   "proposed_fix": "Own _audio_frame_seconds and its docstring in BaseTranscriber (bolna/transcriber/base_transcriber.py); both subclasses inherit it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-1",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "19-caura",
+   "path": "19-caura/core-api/src/core_api/services/memory_service.py",
+   "line": 6261,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "19-caura/core-api/src/core_api/services/memory_service.py:6261-6262",
+    "19-caura/core-api/src/core_api/services/memory_service.py:6395-6396"
+   ],
+   "classification": "TP",
+   "reason": "The private pipeline function that search_memories delegates to repeats the same note about the always-on retrieval_ctx channel and its pipeline-only limit.",
+   "proposed_fix": "search_memories owns the parameter notes; _search_memories_pipeline points to it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-11",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "19-caura",
+   "path": "19-caura/core-api/src/core_api/services/memory_service.py",
+   "line": 6271,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "19-caura/core-api/src/core_api/services/memory_service.py:6271-6272",
+    "19-caura/core-api/src/core_api/services/memory_service.py:6410-6411",
+    "19-caura/core-api/src/core_api/services/memory_service.py:6589-6590"
+   ],
+   "classification": "TP",
+   "reason": "The public search_memories and the two private implementations behind it in the same module repeat the same note on what baton_id does.",
+   "proposed_fix": "Keep the note on the baton_id parameter of search_memories and drop it from the pipeline and legacy implementations.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-111",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "19-caura",
+   "path": "19-caura/tests/test_mcp_pays_rest_admission.py",
+   "line": 44,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "19-caura/tests/test_mcp_pays_rest_admission.py:44-45",
+    "19-caura/tests/test_model_routes_admission.py:40-41"
+   ],
+   "classification": "TP",
+   "reason": "The same fixture with the same one-sentence rationale in two test modules. Under the strict reading that sentence is the summary line and nothing remains.",
+   "proposed_fix": "Owner: tests/conftest.py, beside _disable_rate_limiter; define the limited fixture once there.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-148",
+    "strict_reading": "FP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "19-caura",
+   "path": "19-caura/tests/test_memory_edit_status_gates.py",
+   "line": 47,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "19-caura/tests/test_memory_edit_status_gates.py:47-48",
+    "19-caura/tests/test_memory_status_transition_gates.py:53-54"
+   ],
+   "classification": "TP",
+   "reason": "The same reason for writing the expected statuses out by hand is repeated over identical constants in two sibling test files, one of which already cites the other.",
+   "proposed_fix": "Keep the note and _OWNER_RETIRES in tests/test_memory_status_transition_gates.py (or tests/_mcp_test_helpers.py) and import or reference it from test_memory_edit_status_gates.py.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-101",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "19-caura",
+   "path": "19-caura/tests/test_p5_crystallizer_archive_sweep.py",
+   "line": 102,
+   "population": "exact",
+   "weakest_similarity": 1.0,
+   "members": [
+    "19-caura/tests/test_p5_crystallizer_archive_sweep.py:102-103",
+    "19-caura/tests/test_p5_crystallizer_archive_sweep.py:151-152",
+    "19-caura/tests/test_p5_crystallizer_archive_sweep.py:215-216",
+    "19-caura/tests/test_p5_crystallizer_archive_sweep.py:291-292"
+   ],
+   "classification": "TP",
+   "reason": "Four patches in one test file repeat the same reason for patching the source module over an identical stub.",
+   "proposed_fix": "Extract one helper beside _build_storage_mock in test_p5_crystallizer_archive_sweep.py that returns the create_memory patch and carries the note.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-115",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "01-hackagent",
+   "path": "01-hackagent/hackagent/models/completions/claude.py",
+   "line": 186,
+   "population": "near",
+   "weakest_similarity": 0.8666666666666667,
+   "members": [
+    "01-hackagent/hackagent/models/completions/claude.py:186-191",
+    "01-hackagent/hackagent/models/completions/codex.py:155-160",
+    "01-hackagent/hackagent/models/completions/hermes.py:74-79"
+   ],
+   "classification": "TP",
+   "reason": "Three private factories repeat why the handler class is built inside a function: the module must import without litellm and the model raises a clear error from _register_custom_provider.",
+   "proposed_fix": "hackagent/models/completions/cli.py, the shared base that holds _litellm() and _register_custom_provider, owns the rationale; each factory keeps its summary and refers to it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-62",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "02-trinity",
+   "path": "02-trinity/src/backend/services/system_service.py",
+   "line": 2675,
+   "population": "near",
+   "weakest_similarity": 0.8181818181818182,
+   "members": [
+    "02-trinity/src/backend/services/system_service.py:2675-2676",
+    "02-trinity/tests/unit/test_2373_system_endpoints.py:347-348"
+   ],
+   "classification": "TP",
+   "reason": "The inline comment restates the per-member kind contract that the test docstring states and that the model field already documents; neither place needs its own copy of the definition.",
+   "proposed_fix": "Make the comment on SystemAgentConfig.kind in src/backend/models.py the owner; drop the comment at kind=config.kind in system_service.py and keep only 'parsed, not warned about' in the test.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-83",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "02-trinity",
+   "path": "02-trinity/tests/unit/test_1871_log_config_parity.py",
+   "line": 160,
+   "population": "near",
+   "weakest_similarity": 0.75,
+   "members": [
+    "02-trinity/tests/unit/test_1871_log_config_parity.py:160-161",
+    "02-trinity/tests/unit/test_2541_restart_policy_parity.py:208-209"
+   ],
+   "classification": "FP",
+   "reason": "A templated one-sentence summary carrying each test's own issue number; the later file documents why it stays a standalone guard rather than sharing with #1871's.",
+   "proposed_fix": "",
+   "shape": "per-callable-templated-summary",
+   "attributes": {
+    "tag": "R7-78",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "02-trinity",
+   "path": "02-trinity/tests/unit/test_ent1107_terms_per_instance.py",
+   "line": 78,
+   "population": "near",
+   "weakest_similarity": 0.8695652173913043,
+   "members": [
+    "02-trinity/tests/unit/test_ent1107_terms_per_instance.py:78-79",
+    "02-trinity/tests/unit/test_ent1107_terms_per_instance.py:682-683"
+   ],
+   "classification": "TP",
+   "reason": "Both token fixtures restate that only an SPA session minted interactive is asked by the terms gate; services/terms_gate.py explains this ruling in full.",
+   "proposed_fix": "Owner: the module docstring of services/terms_gate.py ('Persons on a VISIT', ruling A); state it once in the test module docstring with that reference and drop the second comment.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-122",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "FP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "02-trinity",
+   "path": "02-trinity/tests/unit/test_gemini_runtime_pipe_drop.py",
+   "line": 80,
+   "population": "near",
+   "weakest_similarity": 0.9166666666666666,
+   "members": [
+    "02-trinity/tests/unit/test_gemini_runtime_pipe_drop.py:80-81",
+    "02-trinity/tests/unit/test_headless_executor_pipe_drop.py:114-115"
+   ],
+   "classification": "TP",
+   "reason": "Both tests state the same contract (the misleading legacy 'Execution error' ERROR must not appear on a pipe drop) above an identical assertion block; the gemini file already calls itself the parallel of the headless one.",
+   "proposed_fix": "One shared assertion helper for the pipe-drop log contract in tests/unit, carrying the comment; test_gemini_runtime_pipe_drop.py and test_headless_executor_pipe_drop.py call it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-41",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "03-virtuoso-bridge-lite",
+   "path": "03-virtuoso-bridge-lite/src/virtuoso_bridge/transport/ssh.py",
+   "line": 1380,
+   "population": "near",
+   "weakest_similarity": 0.8095238095238095,
+   "members": [
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/transport/ssh.py:1380-1381",
+    "03-virtuoso-bridge-lite/src/virtuoso_bridge/transport/ssh.py:1439-1440"
+   ],
+   "classification": "TP",
+   "reason": "Two attempt closures in one class repeat the reason for rebuilding the command on every attempt; both are passed to the same retry method, whose docstring already explains it.",
+   "proposed_fix": "SSHRunner's _attempt_with_cm_fallback docstring owns the rule; drop the two comments or point to it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-22",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "05-roam-code",
+   "path": "05-roam-code/tests/test_w1111_click_argument_name_lint.py",
+   "line": 188,
+   "population": "near",
+   "weakest_similarity": 0.75,
+   "members": [
+    "05-roam-code/tests/test_w1111_click_argument_name_lint.py:188-195",
+    "05-roam-code/tests/test_w1121_click_argument_file_lint.py:196-203",
+    "05-roam-code/tests/test_w1121_click_argument_input_path_lint.py:212-219",
+    "05-roam-code/tests/test_w1121_click_argument_pattern_lint.py:211-218",
+    "05-roam-code/tests/test_w1121_click_argument_target_lint.py:227-234",
+    "05-roam-code/tests/test_w1136_click_option_input_path_dest_lint.py:323-330"
+   ],
+   "classification": "TP",
+   "reason": "Six lint tests repeat the same rationale for the inverse drift guard: a stale entry hides the cleanup and leaves a ghost slot for a regressor.",
+   "proposed_fix": "One helper in tests/_helpers.py that asserts the grandfathered sites still exist and owns the rationale; the six tests call it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-70",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "05-roam-code",
+   "path": "05-roam-code/tests/test_w607_ac_cmd_pr_prep_warnings_out_envelope.py",
+   "line": 500,
+   "population": "near",
+   "weakest_similarity": 0.8863636363636364,
+   "members": [
+    "05-roam-code/tests/test_w607_ac_cmd_pr_prep_warnings_out_envelope.py:500-503",
+    "05-roam-code/tests/test_w607_ag_cmd_for_refactor_warnings_out_envelope.py:519-522",
+    "05-roam-code/tests/test_w607_aj_for_security_review_warnings_out_envelope.py:538-542",
+    "05-roam-code/tests/test_w607_ao_for_bug_fix_warnings_out_envelope.py:543-547"
+   ],
+   "classification": "TP",
+   "reason": "The same explanation of accepted source shapes and indent depths heads the same check in four test modules; only the wrapper name varies.",
+   "proposed_fix": "A shared assertion helper in tests/_helpers (source, wrapper name, phase) owns the explanation.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-9",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "05-roam-code",
+   "path": "05-roam-code/tests/test_w607_cb_cmd_n1_warnings_out_envelope.py",
+   "line": 822,
+   "population": "near",
+   "weakest_similarity": 0.9027777777777778,
+   "members": [
+    "05-roam-code/tests/test_w607_cb_cmd_n1_warnings_out_envelope.py:822-830",
+    "05-roam-code/tests/test_w607_cp_cmd_hotspots_warnings_out_envelope.py:867-875",
+    "05-roam-code/tests/test_w607_cr_cmd_orphan_imports_warnings_out_envelope.py:825-833"
+   ],
+   "classification": "TP",
+   "reason": "After the per-command summary, three tests give the same explanation of why SARIF mode checks only the exit code.",
+   "proposed_fix": "A shared SARIF-failure assertion helper in tests/_helpers that holds the explanation; each test keeps its summary line.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-151",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "05-roam-code",
+   "path": "05-roam-code/tests/test_w805_kkk_diagnose_issue_empty_corpus.py",
+   "line": 495,
+   "population": "near",
+   "weakest_similarity": 0.7941176470588235,
+   "members": [
+    "05-roam-code/tests/test_w805_kkk_diagnose_issue_empty_corpus.py:495-498",
+    "05-roam-code/tests/test_w805_ooo_prepare_change_empty_corpus.py:530-533",
+    "05-roam-code/tests/test_w805_vvv_explore_compound_empty_corpus.py:621-623"
+   ],
+   "classification": "FP",
+   "reason": "Each docstring describes its own test of a different compound command from one template (child count and sections vary).",
+   "proposed_fix": "",
+   "shape": "parallel-test-docstring",
+   "attributes": {
+    "tag": "R7-7",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "TP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "07-auto-browser",
+   "path": "07-auto-browser/client/tests/test_mcp_bridge_proxy.py",
+   "line": 234,
+   "population": "near",
+   "weakest_similarity": 0.7878787878787878,
+   "members": [
+    "07-auto-browser/client/tests/test_mcp_bridge_proxy.py:234-235",
+    "07-auto-browser/controller/tests/test_agent_eval_proxy.py:169-170",
+    "07-auto-browser/controller/tests/test_mcp_stdio_proxy.py:234-235"
+   ],
+   "classification": "TP",
+   "reason": "All three comments explain the same reading of an unbracketed ::1:PORT by http.client and urlsplit and the token leak it caused; two of them sit in the same controller/tests directory.",
+   "proposed_fix": "_goes_direct in controller/app/mcp_stdio.py owns the reading; test_agent_eval_proxy.py refers to the W11-1 test in test_mcp_stdio_proxy.py instead of restating it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-53",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "07-auto-browser",
+   "path": "07-auto-browser/scripts/ci/codex_adapter_check.py",
+   "line": 370,
+   "population": "near",
+   "weakest_similarity": 0.8333333333333334,
+   "members": [
+    "07-auto-browser/scripts/ci/codex_adapter_check.py:370-371",
+    "07-auto-browser/scripts/ci/codex_bridge_mcp_check.py:271-272"
+   ],
+   "classification": "TP",
+   "reason": "Two private control subclasses give the same reason for removing the look: a control's call without its settings would be refused there. Both scripts import codex_layers.",
+   "proposed_fix": "State the reason once in scripts/ci/codex_layers.py at LOOK / REFUSED_AT_THE_LOOK; each class docstring keeps its short description and cites it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-18",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "FP",
+    "disagreement": "owner decided"
+   }
+  },
+  {
+   "repo": "07-auto-browser",
+   "path": "07-auto-browser/scripts/ci/codex_adapter_check.py",
+   "line": 731,
+   "population": "near",
+   "weakest_similarity": 0.875,
+   "members": [
+    "07-auto-browser/scripts/ci/codex_adapter_check.py:731-732",
+    "07-auto-browser/scripts/ci/codex_bridge_mcp_check.py:600-601"
+   ],
+   "classification": "FP",
+   "reason": "Each docstring is the one-sentence summary of its own wrapper (over the adapter, over the bridge), whose hooks differ; a cross-reference would leave either without its description.",
+   "proposed_fix": "",
+   "shape": "per-callable-templated-summary",
+   "attributes": {
+    "tag": "R7-73",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "08-nanolize",
+   "path": "08-nanolize/src/nanolize/check_trial.py",
+   "line": 2373,
+   "population": "near",
+   "weakest_similarity": 0.7692307692307693,
+   "members": [
+    "08-nanolize/src/nanolize/check_trial.py:2373-2377",
+    "08-nanolize/src/nanolize/product_trial.py:841-845"
+   ],
+   "classification": "TP",
+   "reason": "Two private workers document the same lifecycle: claim the state, run under the claimed id, leave a closed or taken trial alone, drop the request once read. product_trial._work already works through check_trial's helpers.",
+   "proposed_fix": "check_trial._work is the owner; product_trial._work says it follows check_trial._work and keeps only that it tells how far the trial is.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-54",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "08-nanolize",
+   "path": "08-nanolize/tests/test_effort.py",
+   "line": 679,
+   "population": "near",
+   "weakest_similarity": 0.8055555555555556,
+   "members": [
+    "08-nanolize/tests/test_effort.py:679-680",
+    "08-nanolize/tests/test_effort_grading.py:58-59"
+   ],
+   "classification": "TP",
+   "reason": "Both tests retell the same python-dotenv incident as the reason they exist.",
+   "proposed_fix": "nanolize.effort._project_references, whose docstring already records the field report, owns the story; the tests cite it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-38",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "08-nanolize",
+   "path": "08-nanolize/tests/test_flexible_delivery.py",
+   "line": 30,
+   "population": "near",
+   "weakest_similarity": 0.84375,
+   "members": [
+    "08-nanolize/tests/test_flexible_delivery.py:30-31",
+    "08-nanolize/tests/test_flexible_evidence.py:27-28"
+   ],
+   "classification": "FP",
+   "reason": "The same short note at each site already names its owner, the third check of test_next_advice.",
+   "proposed_fix": "",
+   "shape": "cites-owner",
+   "attributes": {
+    "tag": "R7-80",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "11-Rustchain",
+   "path": "11-Rustchain/monitoring/node_probe.py",
+   "line": 271,
+   "population": "near",
+   "weakest_similarity": 0.7746478873239436,
+   "members": [
+    "11-Rustchain/monitoring/node_probe.py:271-279",
+    "11-Rustchain/tools/node-health-cli/node_health.py:297-303",
+    "11-Rustchain/tools/node_health_monitor.py:312-318"
+   ],
+   "classification": "TP",
+   "reason": "The same rationale for refusing redirects and the None-return mechanism is repeated on three private handlers, outside the block declared as copied verbatim; the code may stay local but the prose has a clear owner.",
+   "proposed_fix": "Keep the explanation on monitoring/node_probe.py::_NoFollowRedirectHandler and reduce the two tools/ copies to a one-line reference to it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-89",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "11-Rustchain",
+   "path": "11-Rustchain/tests/test_attest_incomplete_signature_hint.py",
+   "line": 342,
+   "population": "near",
+   "weakest_similarity": 0.75,
+   "members": [
+    "11-Rustchain/tests/test_attest_incomplete_signature_hint.py:342-343",
+    "11-Rustchain/tests/test_windows_miner_unsigned_attest_backoff.py:195-196"
+   ],
+   "classification": "TP",
+   "reason": "Both tests give the same rationale for loading miner_crypto by path (a same-named module of another miner directory must not shadow it) over the same loading code.",
+   "proposed_fix": "One shared test helper that loads the Windows miner's miner_crypto.py by path, owning the comment; both tests call it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-60",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "12-Autocad-MCP",
+   "path": "12-Autocad-MCP/engineering/pid/symbols.py",
+   "line": 340,
+   "population": "near",
+   "weakest_similarity": 0.8888888888888888,
+   "members": [
+    "12-Autocad-MCP/engineering/pid/symbols.py:340-341",
+    "12-Autocad-MCP/tests/test_pid_symbols.py:117-118"
+   ],
+   "classification": "FP",
+   "reason": "Both notes restate the outline table while naming its canonical owner, spec 4.4; the test's copy is its independent expectation.",
+   "proposed_fix": "",
+   "shape": "cites-owner",
+   "attributes": {
+    "tag": "R7-67",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "14-laya",
+   "path": "14-laya/engine/laya/config.py",
+   "line": 146,
+   "population": "near",
+   "weakest_similarity": 0.8717948717948718,
+   "members": [
+    "14-laya/engine/laya/config.py:146-148",
+    "14-laya/engine/laya/pipeline/summarize.py:62-64"
+   ],
+   "classification": "TP",
+   "reason": "The private getter's docstring restates the meaning and reason of the config key documented at its default.",
+   "proposed_fix": "Owner: the comment on daily_summary_batch_max_cards in laya/config.py; the getter's docstring names that key.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-142",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "16-awesome-muse-skills",
+   "path": "16-awesome-muse-skills/skills-imported/pytorch-lightning/scripts/template_datamodule.py",
+   "line": 174,
+   "population": "near",
+   "weakest_similarity": 0.78125,
+   "members": [
+    "16-awesome-muse-skills/skills-imported/pytorch-lightning/scripts/template_datamodule.py:174-181",
+    "16-awesome-muse-skills/skills-imported/pytorch-lightning/scripts/template_datamodule.py:192-197"
+   ],
+   "classification": "FP",
+   "reason": "Commented-out example bodies for two different template hooks; the examples are specific to each method.",
+   "proposed_fix": "",
+   "shape": "callable-specific-example",
+   "attributes": {
+    "tag": "R7-28",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "17-avibe",
+   "path": "17-avibe/tests/e2e/test_model_hub_routing.py",
+   "line": 1126,
+   "population": "near",
+   "weakest_similarity": 0.9375,
+   "members": [
+    "17-avibe/tests/e2e/test_model_hub_routing.py:1126-1130",
+    "17-avibe/tests/e2e/test_model_hub_routing.py:1151-1155"
+   ],
+   "classification": "TP",
+   "reason": "Two tests repeat the same limitation, that the same-turn hop walk needs a private gateway credential, while both delegate to one shared assertion helper.",
+   "proposed_fix": "Move the limitation to the docstring of _assert_probe_cooldown_and_next_request_selection and keep only the D3/D4 summary lines.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-116",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "17-avibe",
+   "path": "17-avibe/tests/test_control_ipc.py",
+   "line": 172,
+   "population": "near",
+   "weakest_similarity": 0.7941176470588235,
+   "members": [
+    "17-avibe/tests/test_control_ipc.py:172-176",
+    "17-avibe/tests/test_private_fs.py:28-32"
+   ],
+   "classification": "TP",
+   "reason": "The same teardown helper with the same rationale for not using check=True (a cleanup failure must not replace the assertion failure) in two test modules.",
+   "proposed_fix": "restore_windows_inheritance in tests/test_private_fs.py is the owner; test_control_ipc.py imports it and drops its private copy.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-79",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "17-avibe",
+   "path": "17-avibe/tests/test_internal_server.py",
+   "line": 931,
+   "population": "near",
+   "weakest_similarity": 0.8235294117647058,
+   "members": [
+    "17-avibe/tests/test_internal_server.py:931-933",
+    "17-avibe/tests/test_ui_server_fastapi.py:3528-3530"
+   ],
+   "classification": "TP",
+   "reason": "Both tests give the same rationale for the loop bound: a stream that kept serving queued frames runs out of budget rather than ending, which is the failure asserted.",
+   "proposed_fix": "A shared bounded-drain helper in tests/ui_server_test_helpers.py owning the rationale; both overflow tests call it.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-45",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "18-bolna",
+   "path": "18-bolna/bolna/helpers/jev_language_switcher.py",
+   "line": 405,
+   "population": "near",
+   "weakest_similarity": 0.8235294117647058,
+   "members": [
+    "18-bolna/bolna/helpers/jev_language_switcher.py:405-406",
+    "18-bolna/bolna/helpers/sarvam_prism_language_switcher.py:423-424"
+   ],
+   "classification": "FP",
+   "reason": "Public profile classes of two provider judges side by side; the Prism module declares that the two are kept apart on purpose.",
+   "proposed_fix": "",
+   "shape": "side-by-side-public-api",
+   "attributes": {
+    "tag": "R7-75",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "18-bolna",
+   "path": "18-bolna/bolna/helpers/jev_language_switcher.py",
+   "line": 871,
+   "population": "near",
+   "weakest_similarity": 0.8125,
+   "members": [
+    "18-bolna/bolna/helpers/jev_language_switcher.py:871-872",
+    "18-bolna/bolna/helpers/sarvam_prism_language_switcher.py:914-915"
+   ],
+   "classification": "FP",
+   "reason": "Per-provider twins of decide_from_answers; the Prism module states that its rules began as a copy and are kept apart on purpose so each judge can change alone, so a cross-reference would go stale.",
+   "proposed_fix": "",
+   "shape": "declared-independent-provider-copy",
+   "attributes": {
+    "tag": "R7-55",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "18-bolna",
+   "path": "18-bolna/bolna/transcriber/assemblyai_transcriber.py",
+   "line": 335,
+   "population": "near",
+   "weakest_similarity": 0.8333333333333334,
+   "members": [
+    "18-bolna/bolna/transcriber/assemblyai_transcriber.py:335-346",
+    "18-bolna/bolna/transcriber/azure_transcriber.py:126-137",
+    "18-bolna/bolna/transcriber/deepgram_transcriber.py:1347-1358"
+   ],
+   "classification": "TP",
+   "reason": "Three private methods with identical bodies share the same behaviour note on matching a position to its frame; only the provider name differs.",
+   "proposed_fix": "Move _find_audio_send_timestamp to BaseTranscriber in base_transcriber.py, which already owns the audio frame state, and drop the provider copies.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-72",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "19-caura",
+   "path": "19-caura/common/models/analysis_report.py",
+   "line": 32,
+   "population": "near",
+   "weakest_similarity": 0.8214285714285714,
+   "members": [
+    "19-caura/common/models/analysis_report.py:32-34",
+    "19-caura/common/models/fleet.py:29-31",
+    "19-caura/common/models/fleet.py:83-85"
+   ],
+   "classification": "FP",
+   "reason": "A short guard note at each column group that names its owners, migration 001 (CAURA-595) and test_models_match_the_migrated_schema; reading 3 applies.",
+   "proposed_fix": "",
+   "shape": "note-cites-owner",
+   "attributes": {
+    "tag": "R7-95",
+    "strict_reading": "FP",
+    "claude_reading": "FP",
+    "codex_reading": "FP",
+    "claude_strict_reading": "FP",
+    "codex_strict_reading": "FP"
+   }
+  },
+  {
+   "repo": "19-caura",
+   "path": "19-caura/core-storage-api/src/core_storage_api/routers/entities.py",
+   "line": 345,
+   "population": "near",
+   "weakest_similarity": 0.75,
+   "members": [
+    "19-caura/core-storage-api/src/core_storage_api/routers/entities.py:345-347",
+    "19-caura/core-storage-api/src/core_storage_api/routers/entities.py:483-485"
+   ],
+   "classification": "TP",
+   "reason": "Two endpoints in one module repeat the same rationale (422 instead of an uncaught KeyError) over the same validation loop.",
+   "proposed_fix": "Extract a helper such as _require_item_fields(items, required) beside _validate_input_idxs in routers/entities.py and state the rationale once in its docstring.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-100",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  },
+  {
+   "repo": "19-caura",
+   "path": "19-caura/tests/test_api_documents_skills.py",
+   "line": 299,
+   "population": "near",
+   "weakest_similarity": 0.7570093457943925,
+   "members": [
+    "19-caura/tests/test_api_documents_skills.py:299-308",
+    "19-caura/tests/test_mcp_doc.py:1009-1019"
+   ],
+   "classification": "TP",
+   "reason": "Both test docstrings tell the same full rationale for pinning the primary, which production code also states at the fetch.",
+   "proposed_fix": "The comment on read=False at the live-doc fetch in core_api/routes/documents.py owns the rationale; the tests cite it, or one test cites the other.",
+   "shape": "",
+   "attributes": {
+    "tag": "R7-29",
+    "strict_reading": "TP",
+    "claude_reading": "TP",
+    "codex_reading": "TP",
+    "claude_strict_reading": "TP",
+    "codex_strict_reading": "TP"
+   }
+  }
+ ]
+}
