@@ -38,7 +38,7 @@ findings go down to 0.750 (#9).
 ### 1.3 Sensitivity
 
 The number turns on one class, API-reference docstrings of distinct callables sharing a parameter
-vocabulary (#5, #11, #12, #13, #23, #24, in `pydantic_core/core_schema.py` and
+vocabulary (#5, #11, #12, #13, #23, #24, all but #13 in `pydantic_core/core_schema.py` and
 `requests/{api,sessions}.py`). All six **no**: 18/24 = 0.750, below the AC; all six **yes**: 1.000.
 Not covered: exact clusters and recall.
 
@@ -78,7 +78,8 @@ the post-change detector (against confirmation bias: #20 is `no` although the de
 | 23 | pydantic | 0.795 | `url_schema` / `multi_host_url_schema` | no | **no** | templated summary only |
 | 24 | requests | 0.793 | `Session.options` / `head` / `delete` | yes | **no** | templated summary only |
 
-**Corrected ground truth: 13 actionable, 11 not**; five flipped `yes → no`, none the other way. #15,
+**Corrected ground truth: 13 actionable, 11 not**; eight flipped `yes → no` against §1.2 (five against
+§1.3's strict reading, which had #12, #13 and #24 as `no` already), none the other way. #15,
 #17, #19 are boundary calls (a byte-identical summary, an owner nameable); strict makes them `no`:
 10 / 14.
 

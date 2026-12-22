@@ -67,7 +67,7 @@ pub struct Config {
     pub exclude: Vec<String>,
     /// The file these settings came from, or `None` when nothing was found and the defaults apply.
     pub source: Option<PathBuf>,
-    /// `per-file-*-max-volume` entries in file order; read by [`Config::limits_for`].
+    /// `per-file-*-max-volume` entries, by glob within each table; read by [`Config::limits_for`].
     pub per_file_limits: Vec<PerFileLimit>,
     /// Whether `TPX003` leaves migrations, and copies that only examples or separate bundles
     /// hold, alone (`crate::trees`).
@@ -659,7 +659,7 @@ fn per_file_matcher(base: &Path, glob: &str) -> Result<GitignoreBuilder, ignore:
     Ok(builder)
 }
 
-/// Reads one `per-file-*-max-volume` table: `"glob" = words`, in file order.
+/// Reads one `per-file-*-max-volume` table: `"glob" = words`, sorted by glob as the TOML table is.
 ///
 /// Globs go through [`normalise_glob`] like `exclude`, with the same `!` and `\` guards: such a
 /// glob would match no file.

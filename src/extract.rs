@@ -39,7 +39,7 @@ pub const MIN_BLOCK_LINES: usize = 2;
 
 /// Minimum number of [`normalize`]d words in a `TPX003` candidate.
 ///
-/// The conservative end of a measured 6–10 plateau (`corpus/REPORT.md`).
+/// The middle of a measured 6–10 plateau (`corpus/REPORT.md`).
 pub const MIN_BLOCK_WORDS: usize = 8;
 
 /// The stack of a CLI worker and the least a library caller grows, enough for any ordinary source.

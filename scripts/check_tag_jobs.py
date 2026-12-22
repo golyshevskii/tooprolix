@@ -124,6 +124,16 @@ def failures(
     if duplicates:
         reasons.append(f"duplicate (workflow, job) pair(s): {duplicates}")
 
+    # One tag push is one run of each workflow, however many files its jobs came in.
+    for workflow in sorted({workflow for workflow, _ in pairs}):
+        runs = {
+            (job.get("run_id"), job.get("run_attempt"))
+            for job, (of, _) in zip(observed, pairs, strict=True)
+            if of == workflow
+        }
+        if len(runs) > 1:
+            reasons.append(f"{workflow} mixes {len(runs)} different run/attempt pairs: {sorted(runs)}")
+
     publish = [job for job, pair in zip(observed, pairs, strict=True) if pair == PUBLISH_JOB]
     expected_publish_conclusion: str | None = SUCCESS if postupload else None
     if len(publish) != 1:

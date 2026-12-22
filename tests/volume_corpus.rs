@@ -5,12 +5,13 @@
 //! The corpus test is `#[ignore]`d because CI has no `corpus/checkouts/`. Run it with:
 //!
 //! ```text
-//! PYO3_PYTHON="$(uv python find)" cargo test --locked --test volume_corpus -- --ignored --nocapture
+//! cargo test --locked --test volume_corpus -- --ignored --nocapture
 //! ```
 //!
 //! The walk differs from `corpus/measure.py`, which also drops virtualenvs, build trees, vendored
-//! code, migrations, stubs and generated files (`corpus/REPORT.md`, "Exclusions"). They agree on
-//! five of six checkouts; on `OpenHands` this walk sees 915 files against 774 and one more `TPX002`.
+//! code, migrations, stubs and generated files (`corpus/REPORT.md`, "Exclusions"). On the
+//! first six checkouts they agreed on five; on `OpenHands` this walk saw 915 files against 774 and one
+//! more `TPX002`.
 
 use std::fs;
 use std::path::{Path, PathBuf};

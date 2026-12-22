@@ -379,6 +379,22 @@ def test_a_payload_that_is_not_a_jobs_response_blocks_publication(
     assert diagnosis in capsys.readouterr().err
 
 
+def test_one_workflow_stitched_from_the_files_of_two_runs_blocks_publication(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """One file per run is not enough: a green job of an older run could come in a file of its own."""
+    older = payload(tmp_path / "older.json", (("ci-python", "success"),), run_id=111)
+    newer = payload(tmp_path / "newer.json", (("ci-rust", "success"),), run_id=333)
+    publish = payload(
+        tmp_path / "publish.json", (("Publish to PyPI", None),), workflow_name="Build artifacts", run_id=222
+    )
+    expectation = manifest(tmp_path / "e.txt", ("ci-python", "ci-rust"))
+    files = [str(older), str(newer), str(publish)]
+
+    assert main([*files, "--manifest", str(expectation), "--tag-sha", TAG_SHA, "--tag-name", TAG_NAME]) == 1
+    assert "CI mixes 2 different run/attempt pairs" in capsys.readouterr().err
+
+
 def test_the_two_workflows_a_tag_fires_are_graded_together(tmp_path: Path) -> None:
     """The expectation spans both runs, so both payloads must be given at once."""
     ci = payload(tmp_path / "ci.json", COMPLETE, run_id=111)

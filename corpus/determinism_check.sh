@@ -20,7 +20,7 @@ fi
 readonly BINARY
 readonly LOCKFILE="$REPO_ROOT/Cargo.lock"
 
-# The subject of the double run. `pydantic` is mature human-written OSS with 180 findings across
+# The subject of the double run. `pydantic` is mature human-written OSS with 122 findings across
 # all three rule codes, so the comparison is over a large, mixed, non-empty output.
 readonly SUBJECT="${DETERMINISM_SUBJECT:-pydantic}"
 readonly MIN_FINDINGS=10
@@ -42,7 +42,7 @@ if [[ -z "${CORPUS_ROOT:-}" ]]; then
 fi
 if [[ ! -x "$BINARY" ]]; then
 	echo "error: $BINARY is not executable; build it with" >&2
-	echo "       PYO3_PYTHON=\"\$(uv python find)\" cargo build --release --locked" >&2
+	echo "       cargo build --release --locked" >&2
 	exit 2
 fi
 
@@ -62,8 +62,13 @@ readonly PASSES=5
 echo "== 1. $PASSES runs on $SUBJECT =="
 for format in text json; do
 	for ((pass = 1; pass <= PASSES; pass++)); do
+		code=0
 		(cd "$CORPUS_ROOT" && "$BINARY" check "$SUBJECT" --format "$format") \
-			>"$work/$format.$pass" 2>"$work/$format.$pass.err" || true
+			>"$work/$format.$pass" 2>"$work/$format.$pass.err" || code=$?
+		# The subject has findings: any other code, or no output, is a failed run, not an equal one.
+		if ((code != 1)) || [[ ! -s "$work/$format.$pass" ]]; then
+			fail "$format run $pass exited $code with $(wc -c <"$work/$format.$pass" | tr -d ' ') bytes"
+		fi
 	done
 done
 

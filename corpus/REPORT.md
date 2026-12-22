@@ -12,7 +12,8 @@
 > "Task N" and "EPIC.md Decisions" refer to the first-release epic, tracked outside this repository.
 
 Measured **2026-07-25**, before any detector existed, so the corpus could not be chosen to flatter
-the implementation. Every number comes from `corpus/measure.py`.
+the implementation. Every number comes from `corpus/measure.py` unless its section names the shipped
+CLI.
 
 > **Revision 2**, after an external review: seven number-corrupting defects fixed under TDD and the
 > tables re-measured. See "Corrections in revision 2" before reusing any revision-1 figure.
@@ -148,8 +149,9 @@ threshold must also be <= 0.932 to reach the audited repository's three-member c
 The knee is the audited repository's alone; the six only priced 0.9, and 1470 / 1167 include its 8
 pairs (the six alone: 1462 / 1159).
 
-**Re-measured on the ten** with the shipped detector: release builds that differ only in
-`SIMILARITY_THRESHOLD`, run as `run_all.sh` runs them; the 0.75 build reproduces its `TPX003` counts.
+**Re-measured on the ten** with the detector of `v0.7.0` (later ones report less): release builds that
+differ only in `SIMILARITY_THRESHOLD`, run as its `run_all.sh` runs them; the 0.75 build reproduces the
+`TPX003` counts that script pinned.
 
 | | 0.5 | 0.6 | 0.65 | 0.7 | **0.75** | 0.8 | 0.85 | 0.9 | 1.0 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -187,7 +189,7 @@ cutoff the audited repository yields **451** candidates at 0.75 and OpenHands **
 |---|---|---|---|---|---|
 | candidates | 8 | **8** | 8 | 7 | 6 |
 
-Any cutoff from 6 to 10 words yields the same 8 findings; 8 is the conservative end of that measured
+Any cutoff from 6 to 10 words yields the same 8 findings; 8 is the middle of that measured
 6–10 plateau. Corpus-wide 8 against 10 differs by rounding (OpenHands 90 vs 88, crewAI 196 vs 195,
 langgraph 682 vs 678, pydantic 343 vs 342, requests 17 vs 17). The line half: `3ln/12w` gives 6,
 losing a 2-line/20-word cross-file copy (J=1.000). Cost of the word half: 841 of 2033 blocks (<8w)
@@ -287,7 +289,7 @@ Produced by `./target/release/tooprolix` built from `2fbf384`, or its then pyo3 
 
 The cause is **a `.gitignore` in an ancestor directory**, even one that is not a git repository (a
 stock Python template listing `lib/` and `lib64/`). The walk uses `require_git(false)`
-(`src/cli.rs:496`), so the `ignore` crate reads ancestor `.gitignore` files regardless of repository
+(`python_files` in `src/cli.rs`), so the `ignore` crate reads ancestor `.gitignore` files regardless of repository
 boundaries and `crewAI/lib/**` disappears. The earlier recorded cause, `tooprolix/.gitignore:33`, was
 wrong.
 
@@ -305,7 +307,7 @@ So checkouts must live where no ancestor carries a `.gitignore`; `corpus/run_all
 
 Enumerated with `rg --no-require-git --files --glob '*.py'` (same `ignore` crate and settings). Under
 an offending ancestor it reports **5** files for crewAI, matching the CLI's truncation, and
-`corpus/units.py --verify` reproduces **all 183** `TPX001`/`TPX002` findings from these files.
+`corpus/units.py --verify` reproduces **all 173** `TPX001`/`TPX002` findings from these files.
 
 | repo | walk root | `find -name '*.py'` | CLI walk | physical lines (CLI walk) |
 |---|---|---|---|---|
@@ -379,7 +381,7 @@ Machine: **Apple M1 Max, 10 cores (8 performance + 2 efficiency), 32 GiB RAM, ma
 CORPUS_ROOT=<outside> uv run python3 corpus/bench.py
 ```
 
-The harness aborts on an unexpected exit code or empty findings (`time_run`), its entry point returns
+The harness aborts on an unexpected exit code or empty output (`time_run`), its entry point returns
 non-zero with no timing row when a run fails (`TestTheBenchmarkStopsWhenARunFails`), and
 `verify_subject` compares the output's hash with `corpus/runs.sha256` before timing, so it cannot time
 a failing binary or a substituted `CORPUS_ROOT`.
@@ -394,7 +396,7 @@ a failing binary or a substituted `CORPUS_ROOT`.
 | openai-agents-python | 303 693 | **292.4ms** | 280.9ms | 316.9ms |
 
 Wall-clock on one machine: re-runnable, not byte-reproducible; medians moved up to ~15% across runs
-and no assertion depends on them. ~100 k lines (bracketed by 71 746 and 170 389) is **under 250 ms,
+and no assertion depends on them. ~100 k lines (bracketed by 12 032 and 170 389) is **under 250 ms,
 more than 20x inside the 5 s budget**.
 
 The near-path quadratic risk did not appear on this corpus (no licence-header population) but is real

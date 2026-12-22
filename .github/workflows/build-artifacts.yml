@@ -5,7 +5,7 @@ name: Build artifacts
 # `id-token: write`. `persist-credentials: false` keeps the read-scoped `GITHUB_TOKEN` out of
 # `.git/config`.
 #
-# Branches: `main`, `v*` and pull requests; a bare `push:` also builds release-plz pushes.
+# `main`, `v*` tags and pull requests; a bare `push:` also builds release-plz pushes.
 # No `paths:` filter: it always misses a shipped file (README.md, build.rs, LICENSE-*, docs/**).
 #
 # Three platforms plus an sdist, each wheel smoke-tested on its own OS. Floors: glibc 2.17
@@ -132,7 +132,7 @@ jobs:
 
       # A real `pip install` from the sdist has no SOURCE_DATE_EPOCH and no `.git`, so the date is
       # `unknown` by design (never a borrowed one). Pinned so any other output goes red.
-      - name: install-smoke the sdist offline, where the date is honestly unknown
+      - name: install-smoke the sdist without a commit date, which is honestly unknown
         run: env -u SOURCE_DATE_EPOCH scripts/install-smoke.sh "$SDIST" unknown
 
       - name: Upload

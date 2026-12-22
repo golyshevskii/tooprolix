@@ -50,7 +50,7 @@ Issues = "https://github.com/golyshevskii/tooprolix/issues"
 
 [tool.tooprolix]
 # `tests/fixtures` holds deliberately broken and duplicated input; without this exclude the self-check
-# exits 2. A path named on the command line is still checked.
+# reports it and exits 1. A path named on the command line is still checked.
 exclude = ["tests/fixtures"]
 
 [tool.maturin]

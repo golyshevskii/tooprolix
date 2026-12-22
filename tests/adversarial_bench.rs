@@ -24,7 +24,7 @@ use tooprolix::extract::{ProseBlock, extract};
 /// One point cannot tell linear growth from quadratic; 10 000 is where the quadratic broke the budget.
 const SIZES: [usize; 4] = [500, 1_000, 2_000, 10_000];
 
-/// Makes the largest case exactly the 100 000 lines the budget is stated over.
+/// Makes the 2 000-file case exactly the 100 000 lines the budget is stated over.
 const LINES_PER_FILE: usize = 50;
 
 const HEADER_LINES: usize = 7;
@@ -34,7 +34,7 @@ const BUDGET_SECONDS_PER_100K_LINES: f64 = 5.0;
 
 const BUDGET_LINES: f64 = 100_000.0;
 
-/// Timed runs after one warm-up; median of three as in `corpus/bench.py`, small enough to run by hand.
+/// Timed runs after one warm-up; median of three, small enough to run by hand.
 const RUNS: usize = 3;
 
 /// Ties a timing to its input. Counts can hold while the header wording drifts; the fingerprint
@@ -71,7 +71,7 @@ fn fingerprint(bytes: &[u8], seed: u64) -> u64 {
 /// A shared header differing only in its last word, then code with no prose: one block per file.
 ///
 /// 80 words, 78 shingles; two headers score `77 / 79 = 0.974684`: above the threshold but not 1.0,
-/// so the exact-group shortcut is bypassed and every pair is really scored.
+/// so the exact-group shortcut is bypassed and every pair is a candidate.
 fn adversarial_source(index: usize) -> String {
     let mut source = String::with_capacity(LINES_PER_FILE * 80);
     // A statement first: a comment before it is a module header, which TPX003 does not compare.
@@ -225,7 +225,7 @@ fn the_generated_headers_are_adversarial_by_construction() {
     fs::remove_dir_all(&directory).expect("the scratch tree is removable");
 }
 
-/// Keeps the module table attached to the trees it timed; the ignored benchmark only prints.
+/// Keeps the module table attached to the trees it timed; the ignored benchmark checks only time.
 #[test]
 fn the_timed_trees_are_the_ones_the_recorded_numbers_were_measured_on() {
     // (files, lines, bytes, fingerprint)

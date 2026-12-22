@@ -116,7 +116,7 @@ def _defines_functions(repo_root: Path, name: str) -> bool:
     `\bfn\s` also matches `fn` followed by a newline or tab, which an orphaned (unformatted) file
     may contain.
 
-    Known ceilings: functions from a macro expansion are invisible (no macros exist in `src/`), so
+    Known ceilings: functions from a macro expansion are invisible (the one macro in `src/` makes none), so
     such a file is silently excused when absent and blamed on a stale object when present; `fn ` in
     comments or strings also matches.
     """

@@ -52,7 +52,8 @@ Merging the Release PR creates the tag and the GitHub release. The two registrie
 Environment approval is the boundary between verification and upload. Set the tag first:
 
 ```bash
-TAG=v0.5.8 VERSION="${TAG#v}"
+TAG=vX.Y.Z   # the tag being released
+VERSION="${TAG#v}"
 ```
 
 1. Wait for `CI` and `Build artifacts` through `PyPI release manifest` to finish for the tag push.
@@ -138,7 +139,8 @@ uvx maturin==1.14.1 build --release --locked --out dist   # a wheel for this mac
 # The date is REQUIRED: it is the oracle the check compares against. Use `unknown` for an sdist
 # built with no SOURCE_DATE_EPOCH.
 scripts/install-smoke.sh dist/tooprolix-*.whl "$(git log -1 --format=%cs)"
-# MIT OR Apache-2.0 metadata, both licence texts, docs/ in the sdist, and the TRANSFORMED README as description.
+# MIT OR Apache-2.0 metadata, the licence texts, docs/ in an sdist, and README.md as the description.
+# CI rewrites README.md with scripts/transform_readme.py before it builds; this check cannot tell.
 uv run --no-project python scripts/check_artifact.py dist/tooprolix-*.whl README.md
 ```
 
@@ -188,12 +190,12 @@ leaves a `.snap.new` beside it; accept it only after reading it:
 cargo insta review     # interactive diff, `a` accepts
 ```
 
-`cargo-insta` is a local tool (`cargo install cargo-insta --locked`, version matched to the `insta`
-pin in `Cargo.toml`). Without it, read the `.snap.new` and rename it by hand. **Never accept a
+`cargo-insta` is a local tool (`cargo install cargo-insta --locked`, version matched to `insta` in
+`Cargo.lock`). Without it, read the `.snap.new` and rename it by hand. **Never accept a
 snapshot you have not read.** Snapshots are taken against fixtures under `tests/fixtures/` only.
 
 ## Dependency pins
 
-`ruff_python_parser` and `ruff_python_ast` are pinned with `=` to an exact version. They are ruff's
+The five `ruff_*` crates in `Cargo.toml` are pinned with `=` to one exact version. They are ruff's
 internal `0.0.x` crates with no semver guarantee, so a patch bump may break the build. Bump them
 deliberately, in their own commit, with the tests as the evidence.

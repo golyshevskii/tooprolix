@@ -185,6 +185,28 @@ class TestEachPromiseIsRefusedSeparately:
 
         assert main([str(archive), str(readme)]) == 1
 
+    @pytest.mark.parametrize("kind", ["wheel", "sdist"])
+    def test_a_licence_file_outside_the_place_installers_read_fails(
+        self, tmp_path: Path, readme: Path, kind: str
+    ) -> None:
+        build = _wheel if kind == "wheel" else _sdist
+        archive = build(tmp_path, missing="LICENSE-MIT")
+        stray = EXPECTED_LICENSE_BYTES["LICENSE-MIT"]
+        if kind == "wheel":
+            with zipfile.ZipFile(archive, "a") as members:
+                members.writestr("wrong/LICENSE-MIT", stray)
+        else:
+            with tarfile.open(archive) as members:
+                kept = [(member, members.extractfile(member)) for member in members.getmembers()]
+                contents = [(member, handle.read()) for member, handle in kept if handle is not None]
+            info = tarfile.TarInfo("tooprolix-0.0.0/wrong/LICENSE-MIT")
+            info.size = len(stray)
+            with tarfile.open(archive, "w:gz") as members:
+                for member, data in [*contents, (info, stray)]:
+                    members.addfile(member, io.BytesIO(data))
+
+        assert main([str(archive), str(readme)]) == 1
+
     def test_a_second_license_file_is_accepted_when_its_file_is_in_the_archive(
         self, tmp_path: Path, readme: Path
     ) -> None:

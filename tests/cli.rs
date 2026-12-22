@@ -4680,6 +4680,13 @@ fn a_closed_stderr_pipe_preserves_exit_codes_and_json() {
     assert_eq!(stdout_of(&partial), stdout_of(&normal));
 }
 
+/// The write end of a pipe whose read end is already closed. Closing it after the child started let
+/// a fast child finish first and exit 1.
+fn pipe_without_a_reader() -> std::io::PipeWriter {
+    let (_, writer) = std::io::pipe().expect("a pipe is creatable");
+    writer
+}
+
 /// A consumer that stops reading (`| head`) gets exit 0 and no panic, as in ruff, without losing
 /// skip diagnostics. The reader closes before the child writes, so there is no race. Both formats:
 /// JSON is one `write_all`, text is a loop.
@@ -4695,21 +4702,14 @@ fn a_consumer_that_stops_reading_is_not_an_error() {
     }
 
     for format in [&[][..], &["--format", "json"][..]] {
-        // Drop the read end before reading a single byte.
         let mut arguments = vec!["check", "."];
         arguments.extend_from_slice(format);
-        let mut child = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+        let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
             .args(&arguments)
             .current_dir(&scratch.root)
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
+            .stdout(pipe_without_a_reader())
+            .output()
             .expect("the binary cargo just built is executable");
-        drop(child.stdout.take().expect("stdout was piped"));
-
-        let output = child
-            .wait_with_output()
-            .expect("the child is waitable after its pipe is closed");
         let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
 
         assert_eq!(
@@ -4728,18 +4728,12 @@ fn a_consumer_that_stops_reading_is_not_an_error() {
         "tests/fixtures/broken/syntax_error.py",
         "tests/fixtures/broken",
     ] {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+        let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
             .args(["check", path])
             .current_dir(repository_root())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
+            .stdout(pipe_without_a_reader())
+            .output()
             .expect("the binary cargo just built is executable");
-        drop(child.stdout.take().expect("stdout was piped"));
-
-        let output = child
-            .wait_with_output()
-            .expect("the partial child is waitable after its pipe is closed");
         let stderr = String::from_utf8_lossy(&output.stderr);
 
         assert_eq!(output.status.code(), Some(0), "{path}: {output:?}");
