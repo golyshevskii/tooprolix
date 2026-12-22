@@ -126,8 +126,8 @@ pub struct ProseBlock {
     pub line_end: usize,
     /// The prose verbatim, as it appears in the file, markers and all.
     pub raw: String,
-    /// [`normalize`]d form of [`Self::raw`] — the whole block, and the unit
-    /// [`MIN_BLOCK_WORDS`] and the volume rules are measured in.
+    /// [`normalize`]d form of [`Self::raw`] — the whole block but a docstring's string prefix, and
+    /// the unit [`MIN_BLOCK_WORDS`] and the volume rules are measured in.
     pub normalized: String,
     /// [`narrative`] form of [`Self::raw`] — the block **without** its API-reference scaffolding,
     /// and the string `TPX003` compares.
@@ -389,10 +389,15 @@ pub fn narrative(text: &str) -> String {
 /// comment run without its tool directives.
 pub(crate) fn compared_text(kind: ProseKind, raw: &str) -> Cow<'_, str> {
     match kind {
-        // The literal starts with its prefix, so trimming letters stops at the opening quote.
-        ProseKind::Docstring => Cow::Borrowed(raw.trim_start_matches(['r', 'R', 'u', 'U'])),
+        ProseKind::Docstring => Cow::Borrowed(without_string_prefix(raw)),
         ProseKind::Comment => without_directive_lines(raw),
     }
+}
+
+/// A docstring's literal without its prefix, which is syntax and not a word. Trimming letters stops
+/// at the opening quote.
+fn without_string_prefix(literal: &str) -> &str {
+    literal.trim_start_matches(['r', 'R', 'u', 'U'])
 }
 
 /// A block's [`narrative`] of its [`compared_text`] and whether it is a
@@ -1117,12 +1122,16 @@ fn block(
 ) -> ProseBlock {
     let raw = source[range].to_owned();
     let (narrative, lone_summary) = compared_form(kind, &raw);
+    let normalized = normalize(match kind {
+        ProseKind::Docstring => without_string_prefix(&raw),
+        ProseKind::Comment => &raw,
+    });
     ProseBlock {
         kind,
         path: path.to_path_buf(),
         line_start: index.line_index(range.start()).get(),
         line_end: index.line_index(range.end()).get(),
-        normalized: normalize(&raw),
+        normalized,
         narrative,
         lone_summary,
         public_reference: false,

@@ -233,6 +233,17 @@ mod tests {
         assert_eq!(report.overruns[0].max_volume, 200);
     }
 
+    /// The prefix of `r"""` is syntax: it made a raw docstring of exactly the limit a finding.
+    #[test]
+    fn a_string_prefix_is_not_a_word() {
+        for prefix in ["", "r", "R", "u", "U"] {
+            let source = format!("{prefix}\"\"\"{}\"\"\"\n", "word ".repeat(7));
+            let blocks = extract(Path::new("api.py"), &source).expect("the source is valid Python");
+
+            assert_eq!(blocks[0].size_words(), 7, "{source}");
+        }
+    }
+
     #[test]
     fn a_comment_of_exactly_the_limit_is_silent() {
         let blocks = blocks_of("api.py", &comment_of(100));
