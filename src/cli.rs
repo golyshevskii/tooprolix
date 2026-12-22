@@ -924,7 +924,6 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
         skipped.extend(walk.skipped);
     }
 
-    let explicit_roots: HashSet<PathBuf> = paths.iter().map(|path| path_identity(path)).collect();
     let mut measured = HashSet::new();
     let mut files = Vec::new();
     for file in explicit_files {
@@ -960,9 +959,14 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
         }
     }
 
+    // By entry, not by target: an excluded link stays excluded when its target is measured.
+    let explicit_roots: HashSet<PathBuf> = paths
+        .iter()
+        .flat_map(|path| [path_identity(path), entry_identity(path)])
+        .collect();
     let mut seen_excluded = HashSet::new();
     excluded.retain(|path| {
-        let identity = path_identity(path);
+        let identity = entry_identity(path);
         !explicit_roots.contains(&identity)
             && !measured.contains(&identity)
             && seen_excluded.insert(identity)

@@ -1986,6 +1986,47 @@ fn the_walk_respects_gitignore_and_the_fixture_can_prove_it() {
     );
 }
 
+/// `0` bans every comment and docstring, a wordless one too: `# ---` and `"..."` passed as 0 words.
+#[test]
+fn a_zero_limit_bans_prose_without_words() {
+    let scratch = Scratch::new("wordless-ban");
+    scratch.write(
+        "pyproject.toml",
+        "[tool.tooprolix]\ncomment-max-volume = 0\ndocstring-max-volume = 0\n",
+    );
+    scratch.write("a.py", "\"...\"\n# ---\n");
+
+    let output = scratch.check(&[]);
+
+    assert!(
+        stdout_of(&output).ends_with("Found 2 findings (TPX001: 1, TPX002: 1).\n"),
+        "{output:?}"
+    );
+}
+
+/// The document lists what `exclude` removed; a link was dropped when its target was measured.
+#[cfg(unix)]
+#[test]
+fn an_excluded_symlink_is_listed_although_its_target_is_measured() {
+    let scratch = Scratch::new("excluded-link");
+    scratch.write(
+        "pyproject.toml",
+        "[tool.tooprolix]\nexclude = [\"link.py\"]\n",
+    );
+    scratch.write("real.py", "x = 1\n");
+    std::os::unix::fs::symlink("real.py", scratch.root.join("link.py")).expect("a link");
+
+    let walked = scratch.check(&["--format", "json"]);
+    let named = scratch.check(&["link.py", "--format", "json"]);
+
+    assert_eq!(
+        document_of(&walked)["excluded"],
+        serde_json::json!(["./link.py"])
+    );
+    // Named directly, the link was measured, so it is no boundary of this run.
+    assert_eq!(document_of(&named)["excluded"], serde_json::json!([]));
+}
+
 /// The walk does not follow symlinks, so one file behind two names is one file.
 #[test]
 #[cfg(unix)]
