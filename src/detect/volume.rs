@@ -48,7 +48,9 @@ impl Default for Limits {
 impl Limits {
     // Keep findings and marker diagnostics on the same volume eligibility policy.
     pub(crate) fn exceeds(self, kind: ProseKind, words: usize) -> bool {
-        words > self.max_volume(kind)
+        let max_volume = self.max_volume(kind);
+        // `0` bans the kind, and `# ---` is a comment of no words.
+        max_volume == 0 || words > max_volume
     }
 
     /// The limit that applies to `kind`, in normalised words.
@@ -233,14 +235,23 @@ mod tests {
         assert_eq!(report.overruns[0].max_volume, 200);
     }
 
-    /// The prefix of `r"""` is syntax: it made a raw docstring of exactly the limit a finding.
+    /// The prefix of `r"""` made a raw docstring of exactly the limit a finding, and a comment
+    /// between the parts of a joined docstring counted as its words.
     #[test]
-    fn a_string_prefix_is_not_a_word() {
-        for prefix in ["", "r", "R", "u", "U"] {
-            let source = format!("{prefix}\"\"\"{}\"\"\"\n", "word ".repeat(7));
-            let blocks = extract(Path::new("api.py"), &source).expect("the source is valid Python");
+    fn only_the_words_of_a_docstring_are_counted() {
+        for source in [
+            "\"\"\"one two three\"\"\"",
+            "r\"\"\"one two three\"\"\"",
+            "U'one two three'",
+            "(\"one two\"  # a note on the join\n R\" three\")",
+        ] {
+            let blocks = extract(Path::new("api.py"), source).expect("the source is valid Python");
+            let docstring = blocks
+                .iter()
+                .find(|block| block.kind == ProseKind::Docstring)
+                .expect("the source opens with a docstring");
 
-            assert_eq!(blocks[0].size_words(), 7, "{source}");
+            assert_eq!(docstring.size_words(), 3, "{source}");
         }
     }
 

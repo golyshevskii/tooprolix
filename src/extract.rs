@@ -126,8 +126,8 @@ pub struct ProseBlock {
     pub line_end: usize,
     /// The prose verbatim, as it appears in the file, markers and all.
     pub raw: String,
-    /// [`normalize`]d form of [`Self::raw`] — the whole block but a docstring's string prefix, and
-    /// the unit [`MIN_BLOCK_WORDS`] and the volume rules are measured in.
+    /// [`normalize`]d form of [`Self::raw`] — the whole block, of a docstring only its literals
+    /// without their prefixes — and the unit [`MIN_BLOCK_WORDS`] and the volume rules are measured in.
     pub normalized: String,
     /// [`narrative`] form of [`Self::raw`] — the block **without** its API-reference scaffolding,
     /// and the string `TPX003` compares.
@@ -398,6 +398,17 @@ pub(crate) fn compared_text(kind: ProseKind, raw: &str) -> Cow<'_, str> {
 /// at the opening quote.
 fn without_string_prefix(literal: &str) -> &str {
     literal.trim_start_matches(['r', 'R', 'u', 'U'])
+}
+
+/// The parts of the docstring in `range` without their prefixes and the comments between them.
+fn words_of_literal(source: &str, tokens: &Tokens, range: TextRange) -> String {
+    tokens
+        .in_range(range)
+        .iter()
+        .filter(|token| token.kind() == TokenKind::String)
+        .map(|token| without_string_prefix(&source[token.range()]))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// A block's [`narrative`] of its [`compared_text`] and whether it is a
@@ -763,6 +774,7 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
     let mut inner_codes = Vec::new();
     for docstring in collector.found.into_iter().rev() {
         let mut block = block(path, ProseKind::Docstring, source, &index, docstring.range);
+        block.normalized = normalize(&words_of_literal(source, parsed.tokens(), docstring.range));
         block.public_reference = docstring.public;
         if let Some(range) = docstring.code
             && docstring.public
@@ -1122,16 +1134,12 @@ fn block(
 ) -> ProseBlock {
     let raw = source[range].to_owned();
     let (narrative, lone_summary) = compared_form(kind, &raw);
-    let normalized = normalize(match kind {
-        ProseKind::Docstring => without_string_prefix(&raw),
-        ProseKind::Comment => &raw,
-    });
     ProseBlock {
         kind,
         path: path.to_path_buf(),
         line_start: index.line_index(range.start()).get(),
         line_end: index.line_index(range.end()).get(),
-        normalized,
+        normalized: normalize(&raw),
         narrative,
         lone_summary,
         public_reference: false,
