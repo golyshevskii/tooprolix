@@ -2358,6 +2358,20 @@ fn long_comment(subject: &str) -> String {
     format!("# The {subject} is described here at length and entirely on purpose.\n").repeat(20)
 }
 
+/// The tree of a source is as deep as the source is long, so no fixed stack is enough: 1.2 million
+/// operators overflowed 64 MiB, in code and in a comment tried as code.
+#[test]
+fn a_tree_deeper_than_the_worker_stack_is_parsed_rather_than_a_crash() {
+    let scratch = Scratch::new("deeper-than-the-stack");
+    let deep = "-".repeat(1_200_000);
+    scratch.write("code.py", &format!("{deep}1\n"));
+    scratch.write("comment.py", &format!("import os\n# a = {deep}1\n"));
+
+    let output = tooprolix(&["check", scratch.root.to_str().expect("a UTF-8 path")]);
+
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+}
+
 /// The parser recurses once per nesting level, and a stack overflow is an abort: no exit code, no
 /// output. On the main thread's 8 MiB a debug build died at 2 000 nested parentheses.
 #[test]

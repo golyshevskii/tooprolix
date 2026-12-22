@@ -91,20 +91,16 @@ impl Copies {
     /// Whether every two of `paths` are copies. Copying is not transitive, so no file stands in
     /// for the others, and the verdict does not depend on their order.
     fn all_copied<'a>(&self, paths: &[&'a str], seen: &mut Group<'a>) -> bool {
-        paths.iter().enumerate().all(|(position, &left)| {
-            paths[position + 1..]
+        paths.iter().enumerate().all(|(position, &right)| {
+            paths[..position]
                 .iter()
-                .all(|&right| self.copied(left, right, seen))
+                .all(|&left| self.copied(left, right, seen))
         })
     }
 
     fn copied<'a>(&self, left: &'a str, right: &'a str, seen: &mut Group<'a>) -> bool {
-        let pair = if left <= right {
-            (left, right)
-        } else {
-            (right, left)
-        };
-        if let Some(&verdict) = seen.verdicts.get(&pair) {
+        let (row, distance) = seen.pair(left, right);
+        if let Some(&Some(verdict)) = seen.verdicts[row].get(distance) {
             return verdict;
         }
         for path in [left, right] {
@@ -119,7 +115,11 @@ impl Copies {
             }
             _ => false,
         };
-        seen.verdicts.insert(pair, verdict);
+        let row = &mut seen.verdicts[row];
+        if row.len() <= distance {
+            row.resize(distance + 1, None);
+        }
+        row[distance] = Some(verdict);
         verdict
     }
 
@@ -154,7 +154,23 @@ fn candidate(finding: &Finding) -> Option<Vec<&str>> {
 #[derive(Default)]
 struct Group<'a> {
     lines: HashMap<&'a str, Option<Lines>>,
-    verdicts: HashMap<(&'a str, &'a str), bool>,
+    /// Each file's number, in the order the clusters name them.
+    numbers: HashMap<&'a str, usize>,
+    /// By [`Self::pair`], a byte each: a name may have thousands of copies, so millions of pairs.
+    verdicts: Vec<Vec<Option<bool>>>,
+}
+
+impl<'a> Group<'a> {
+    /// The row of the later of two different files and how far back the other one is. A cluster's
+    /// new files are neighbours, so many small clusters leave the rows short.
+    fn pair(&mut self, left: &'a str, right: &'a str) -> (usize, usize) {
+        let [left, right] = [left, right].map(|path| {
+            let next = self.numbers.len();
+            *self.numbers.entry(path).or_insert(next)
+        });
+        self.verdicts.resize(self.numbers.len(), Vec::new());
+        (left.max(right), left.abs_diff(right) - 1)
+    }
 }
 
 /// A file's distinct non-blank lines, trimmed, as sorted hashes. Two different lines share a hash
@@ -241,6 +257,32 @@ mod tests {
         assert!(Copies::of(&files).digest_of(&files[2], text).is_none());
         assert!(unchanged);
         assert!(!changed);
+    }
+
+    /// 4 000 copies of one file are 8 million pairs, and took 1.4 GB at 174 bytes a pair. The second
+    /// half of the files are copies in twos only: a table of every pair would be mostly empty.
+    #[test]
+    fn a_remembered_pair_takes_a_few_bytes() {
+        let paths: Vec<String> = (0..400).map(|index| format!("{index}/cfg.py")).collect();
+        let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+        let copies = Copies::default();
+        let mut seen = Group::default();
+        for path in &paths {
+            seen.lines
+                .insert(path, Some(Lines::of("x = 1\n", &copies.hasher)));
+        }
+        let taken = |seen: &Group<'_>| seen.verdicts.iter().map(Vec::capacity).sum::<usize>();
+
+        let (together, in_twos) = paths.split_at(200);
+        assert!(copies.all_copied(together, &mut seen));
+        let dense = taken(&seen);
+        for two in in_twos.chunks(2) {
+            assert!(copies.all_copied(two, &mut seen));
+        }
+
+        assert_eq!(size_of::<Option<bool>>(), 1);
+        assert!(dense <= 2 * (200 * 199 / 2), "{dense}");
+        assert!(taken(&seen) - dense <= 100 * 8, "{}", taken(&seen));
     }
 
     #[test]
