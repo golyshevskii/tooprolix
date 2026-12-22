@@ -493,8 +493,8 @@ removed clusters are in `2e1dbb5`, which the next commit reverts. Exact 22/90, n
 Claude and codex (`gpt-6.3-astra`, high) agreed on 133 of 160 and each passes both criteria alone:
 Claude 31 FP and 0.928 kept, codex 34 and 0.853. The owner settled 27, 15 of them in the gate; strict
 37. **Disclosed:** were every disputed gate record FP, 40/120 would be RED (0.422); for R7-7, 36 and
-37 the owner asked the detector's author for a recommendation, given before any count, and took it
-(FP, TP, TP); were all three FP, 33/120 passes. FP are mostly notes citing an owner and mirrors.
+37 the owner took the detector's author's advice, given before any count (all three FP: 33/120).
 
 **The price is higher on mature libraries.** On `corpus.lock`'s ten, clusters go 1760 → 1345 and 12 of
-26 dry-run TPs leave: twins §9.5 calls FP, and real losses, overrides repeating a base and wrappers.
+26 dry-run TPs leave: twins §9.5 calls FP, and real losses, overrides repeating a base, wrappers and
+copied modules, whose code is not compared. `classification.py` checks (a); (b) is from these counts.

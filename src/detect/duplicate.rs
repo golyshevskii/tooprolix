@@ -402,6 +402,8 @@ pub fn duplicates(blocks: &[ProseBlock], min_similarity: f64) -> Report<'_> {
         end_of(left)
             .cmp(&end_of(right))
             .then_with(|| left.raw.cmp(&right.raw))
+            .then_with(|| left.public_reference.cmp(&right.public_reference))
+            .then_with(|| left.code.cmp(&right.code))
     });
     // A set without shingles joins nothing, which leaves a lone summary its exact twins.
     let sets = shingle_sets(blocks.iter().map(|block| {
@@ -598,6 +600,7 @@ mod tests {
     use std::collections::HashSet;
     use std::fmt::Write as _;
     use std::path::{Path, PathBuf};
+    use std::time::{Duration, Instant};
 
     use super::{
         Components, Report, SIMILARITY_THRESHOLD, Shingle, duplicates, exact_groups,
@@ -1159,6 +1162,97 @@ preserve_existing_api_key: bool = False
         }
     }
 
+    /// A class holds the code of its methods, so a change in one makes it another class.
+    #[test]
+    fn a_copied_class_is_compared_with_its_documented_methods() {
+        let class = |name: &str, limit: usize| {
+            let doc = |text: &str, pad: &str| format!("{pad}\"\"\"{text}\n{pad}{text}\"\"\"\n");
+            format!(
+                "class {name}:\n{}    size = 1\n    def load(self):\n{}        value = read()\n        \
+                 return value\n    def store(self):\n{}        check({limit})\n        write()\n",
+                doc("The cache keeps the old value for a minute.", "    "),
+                doc(
+                    "Loading waits for the writer that holds the lock.",
+                    "        "
+                ),
+                doc(
+                    "Storing drops the oldest entry once it is full.",
+                    "        "
+                ),
+            )
+        };
+        for (limit, clusters) in [(5, 3), (6, 1)] {
+            let blocks = extracted(&[
+                ("a.py", &class("Cache", 5)),
+                ("b.py", &class("Store", limit)),
+            ]);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), clusters, "{limit}");
+        }
+    }
+
+    /// Hashing a body once per enclosing class took 16 s on a 4 MiB file of 800 nested classes.
+    #[test]
+    fn nested_classes_do_not_hash_their_code_once_per_level() {
+        const DEPTH: usize = 600;
+        let mut source = String::new();
+        for level in 0..DEPTH {
+            let (outer, inner) = ("\t".repeat(level), "\t".repeat(level + 1));
+            write!(
+                source,
+                "{outer}class C:\n{inner}\"\"\"The cache keeps the old value for a minute,\n\
+                 so callers may see both of them.\"\"\"\n{inner}x = 0\n"
+            )
+            .expect("writing into a String cannot fail");
+        }
+        writeln!(
+            source,
+            "{}{}x = 0",
+            "\t".repeat(DEPTH),
+            "x=0;".repeat(50_000)
+        )
+        .expect("writing into a String cannot fail");
+
+        let started = Instant::now();
+        let blocks = extracted(&[("a.py", &source)]);
+
+        assert_eq!(
+            blocks.iter().filter(|block| block.code.is_some()).count(),
+            DEPTH
+        );
+        let took = started.elapsed();
+        assert!(took < Duration::from_secs(3), "{took:?}");
+    }
+
+    /// Two sources under one path, as a library caller can pass them: whichever arrives first, the
+    /// private copy counts.
+    #[test]
+    fn a_private_copy_at_a_public_address_counts_in_either_order() {
+        let source = |name: &str| {
+            format!(
+                "def {name}():\n    \"\"\"The cache keeps the old value for a minute,\n    \
+                 so callers may see both of them.\"\"\"\n"
+            )
+        };
+        let (public, private, other) = (source("load"), source("_load"), source("fetch"));
+        for files in [
+            [
+                ("a.py", public.as_str()),
+                ("a.py", &private),
+                ("b.py", &other),
+            ],
+            [("a.py", &private), ("a.py", &public), ("b.py", &other)],
+        ] {
+            let blocks = extracted(&files);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), 1, "{files:?}");
+        }
+    }
+
     /// A function copied whole is one function to keep, however public its docstring is.
     #[test]
     fn public_reference_over_copied_code_is_reported() {
@@ -1181,6 +1275,21 @@ preserve_existing_api_key: bool = False
             let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
             assert_eq!(report.clusters.len(), clusters, "{copy}");
+        }
+
+        // A checkout with other line endings is a copy; a module's code is not compared.
+        let module = "\"\"\"The cache keeps the old value for a minute,\nso callers may see both of them.\"\"\"\n\
+                      value = read()\npublish(value)\n";
+        let text = source("def load():", "    text = '''a\nb'''\n");
+        for (left, right, clusters) in [
+            (module.to_owned(), module.to_owned(), 0),
+            (text.clone(), text.replace('\n', "\r\n"), 1),
+        ] {
+            let blocks = extracted(&[("left.py", &left), ("right.py", &right)]);
+
+            let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
+
+            assert_eq!(report.clusters.len(), clusters, "{right:?}");
         }
 
         // One statement is a call every wrapper of the same thing makes.
@@ -1256,6 +1365,8 @@ preserve_existing_api_key: bool = False
                 0,
             ),
             ("\"\"\"This file automatically generated by lcm.\"\"\"\n", 0),
+            ("r\"\"\"Generated by protoc.\"\"\"\n", 0),
+            ("\u{feff}# generated by datamodel-codegen:\r\n", 0),
             (
                 "\"\"\"Links that are\ngenerated by the server and read back.\n\"\"\"\n",
                 1,
@@ -1276,10 +1387,10 @@ preserve_existing_api_key: bool = False
             let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
             assert_eq!(report.clusters.len(), clusters, "{header}");
-            assert!(
-                blocks.iter().all(|block| block.size_words() > 0),
-                "volume still counts it"
-            );
+            let notes = blocks
+                .iter()
+                .filter(|block| block.raw.contains("# so callers"));
+            assert_eq!(notes.count(), 2, "volume still counts it: {header}");
         }
     }
 

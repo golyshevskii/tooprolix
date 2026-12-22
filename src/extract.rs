@@ -23,7 +23,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 
 use ruff_python_ast::statement_visitor::{StatementVisitor, walk_stmt};
-use ruff_python_ast::token::TokenKind;
+use ruff_python_ast::token::{Token, TokenKind, Tokens};
 use ruff_python_ast::{self as ast, Stmt};
 use ruff_python_parser::{ParseError, parse_module};
 use ruff_python_trivia::{has_leading_content, is_python_whitespace};
@@ -687,11 +687,19 @@ fn docstring_of(body: &[Stmt]) -> Option<TextRange> {
     expression.value.as_string_literal_expr().map(Ranged::range)
 }
 
+/// The statements after the docstring of `body`, if there are at least two.
+fn code_after_docstring(body: &[Stmt]) -> Option<TextRange> {
+    match body {
+        [_, first, .., last] => Some(TextRange::new(first.start(), last.end())),
+        _ => None,
+    }
+}
+
 struct Docstring {
     range: TextRange,
     /// [`ProseBlock::public_reference`].
     public: bool,
-    /// The two or more statements after a class or function docstring.
+    /// [`code_after_docstring`], of a class or function.
     code: Option<TextRange>,
 }
 
@@ -718,10 +726,7 @@ impl<'a> StatementVisitor<'a> for Docstrings {
         self.found.extend(docstring_of(body).map(|range| Docstring {
             range,
             public,
-            code: match &body[1..] {
-                [first, .., last] => Some(TextRange::new(first.start(), last.end())),
-                _ => None,
-            },
+            code: code_after_docstring(body),
         }));
         self.public = public && is_class;
         walk_stmt(self, stmt);
@@ -739,6 +744,7 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
             .map(|range| Docstring {
                 range,
                 public: is_public_module(path),
+                // Not compared: holdout round 7 graded the rule without it.
                 code: None,
             })
             .into_iter()
@@ -747,18 +753,22 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
     };
     collector.visit_body(body);
 
-    let mut blocks: Vec<ProseBlock> = collector
-        .found
-        .into_iter()
-        .map(|docstring| ProseBlock {
-            public_reference: docstring.public,
-            code: docstring
-                .code
-                .filter(|_| docstring.public)
-                .map(|range| hash_of_code(source, parsed.tokens().in_range(range))),
-            ..block(path, ProseKind::Docstring, source, &index, docstring.range)
-        })
-        .collect();
+    let mut blocks: Vec<ProseBlock> = Vec::with_capacity(collector.found.len());
+    // Inner bodies first, so each outer one takes their hashes instead of reading them again.
+    let mut inner_codes = Vec::new();
+    for docstring in collector.found.into_iter().rev() {
+        let mut block = block(path, ProseKind::Docstring, source, &index, docstring.range);
+        block.public_reference = docstring.public;
+        if let Some(range) = docstring.code
+            && docstring.public
+            && block.is_large_enough()
+        {
+            let code = hash_of_code(source, parsed.tokens(), range, &mut inner_codes);
+            inner_codes.push((range, code));
+            block.code = Some(code);
+        }
+        blocks.push(block);
+    }
     // A module header (licence, authorship, provenance) is per-file boilerplate: volume counts it,
     // TPX003 does not compare it. The module docstring does not end the header.
     let first_statement = body.get(usize::from(docstring_of(body).is_some()));
@@ -786,20 +796,49 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
     Ok(blocks)
 }
 
-/// A hash of `tokens` without comments and layout, the same in every run.
-fn hash_of_code(source: &str, tokens: &[ruff_python_ast::token::Token]) -> u64 {
+/// A hash of the code in `range` without comments and layout, the same in every run.
+///
+/// `inner` holds the bodies hashed so far, the first in the source on top. Those inside `range`
+/// are taken off and stand for their code: reading them once per level is quadratic in nesting.
+fn hash_of_code(
+    source: &str,
+    tokens: &Tokens,
+    range: TextRange,
+    inner: &mut Vec<(TextRange, u64)>,
+) -> u64 {
     let mut hasher = DefaultHasher::new();
+    let mut start = range.start();
+    while let Some((body, code)) = inner.pop_if(|(body, _)| range.contains_range(*body)) {
+        hash_tokens(
+            source,
+            tokens.in_range(TextRange::new(start, body.start())),
+            &mut hasher,
+        );
+        code.hash(&mut hasher);
+        start = body.end();
+    }
+    hash_tokens(
+        source,
+        tokens.in_range(TextRange::new(start, range.end())),
+        &mut hasher,
+    );
+    hasher.finish()
+}
+
+fn hash_tokens(source: &str, tokens: &[Token], hasher: &mut DefaultHasher) {
     for token in tokens {
         match token.kind() {
             TokenKind::Comment | TokenKind::NonLogicalNewline => {}
             // Their text is the indentation and line ending of the file, not code.
             kind @ (TokenKind::Indent | TokenKind::Dedent | TokenKind::Newline) => {
-                kind.hash(&mut hasher);
+                kind.hash(hasher);
             }
-            _ => source[token.range()].hash(&mut hasher),
+            // By lines: Python reads CRLF inside a string literal as LF.
+            _ => source[token.range()]
+                .universal_newlines()
+                .for_each(|line| line.as_str().hash(hasher)),
         }
     }
-    hasher.finish()
 }
 
 /// Whether `help()` shows the docstring of the module at `path` to a user of the package.
@@ -813,8 +852,16 @@ fn is_public_module(path: &Path) -> bool {
 /// or one opening with `Generated by` or `Generated from`. Inside a docstring that opening needs its
 /// capital: a wrapped sentence can go on with `generated by the server`.
 fn is_generated(header: &str) -> bool {
+    let header = &header[header.bom_start_offset().to_usize()..];
     header.universal_newlines().any(|line| {
-        let text = line.trim_start_matches(|c: char| !c.is_alphanumeric() && c != '@');
+        // A docstring may open with a string prefix: `r"""Generated by`.
+        let unprefixed = line.trim_start_matches(['r', 'R', 'u', 'U']);
+        let text = if unprefixed.starts_with(['"', '\'']) {
+            unprefixed
+        } else {
+            line.as_str()
+        }
+        .trim_start_matches(|c: char| !c.is_alphanumeric() && c != '@');
         let lowered = text.to_ascii_lowercase();
         if !lowered.contains("generated") {
             return false;
@@ -883,7 +930,7 @@ fn is_commented_out_code(raw: &str) -> bool {
 fn comment_blocks(
     path: &Path,
     source: &str,
-    tokens: &[ruff_python_ast::token::Token],
+    tokens: &[Token],
     index: &LineIndex,
 ) -> Vec<ProseBlock> {
     let mut blocks = Vec::new();
