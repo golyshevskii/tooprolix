@@ -353,6 +353,15 @@ class TestRoundSixDrawsInSeededOrder:
             ("near", 30, 20261212),
         ]
 
+    def test_round_7_is_frozen_and_cannot_pass_on_a_short_draw(self) -> None:
+        holdout7 = profile("holdout7")
+
+        assert (holdout7.is_gate, holdout7.threshold, holdout7.criterion) == (True, 0.40, "wilson_upper")
+        assert [(draw.population, draw.limit, draw.minimum, draw.seed) for draw in holdout7.draws] == [
+            ("exact", 90, 90, 20261222),
+            ("near", 30, 30, 20261222),
+        ]
+
     def test_the_seed_reaches_the_draw(self, tmp_path: Path, holdout_runs: Path) -> None:
         seeded = _probe(
             tmp_path,

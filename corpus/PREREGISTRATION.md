@@ -16,6 +16,7 @@ each was written before any finding it governs was judged TP or FP.
 | amendment 7 | round 5 on the rest of the pool (§11) | `fb97005` |
 | amendment 8 | round 6, each pool drawn in seeded order (§12) | `1d7856f` |
 | amendment 9 | later rounds stay open (§13) | `dd632c3` |
+| amendment 10 | round 7 with a floor on the findings kept (§14) | the commit that adds §14 |
 
 Amendments 1–3 are in `refs/pull/30/head`, amendment 4 in `refs/pull/93/head`, 7–9 in
 `refs/pull/110/head`. This file was condensed on 2026-12-06 and on 2026-12-12 (the pools moved to
@@ -477,3 +478,19 @@ Written after round 6's result (RED, `annotations.md` §14.2). The owner withdra
 round": rounds 1–6 are development data (§5.4), and a later round needs its own amendment, naming
 its detector commit, a fresh pool and its gate, pushed before any of its repositories is cloned.
 `TPX003` stays in preview until such a round passes.
+
+## 14. Amendment 10 — round 7
+
+Written and pushed before any repository below was cloned; rounds 1–6 are development data. **The
+detector reports less on purpose**: copies that are all public docstrings over different code, files
+whose header says generated, and one-line banners are out (`docs/rules-and-configuration.md`). On the
+labelled clusters of rounds 4–6 `main` still emits, FP go from 108/319 to 54/244, TP from 211 to 190.
+
+* **Pool:** §12.1's query on 2026-12-22, `stars:>500 pushed:>2026-09-23` (`>1000` leaves 13), 373
+  returned; filters 1 −4, 7 −110, 2 −3, 4 −62, 3 and 5 −0; first 20 in ASCII order, `pools["14.1"]`.
+* **Detector:** `7e5caa8`, built as §11.2, sha256 `798460c39a01b624b1886406e5ba957ca9047d9ac7436db3cf940b7df3313ab0`.
+* **Draw, runs, annotation:** as §12.2 and §12.3, seed `20261222`; 90 exact and 30 near are minima too.
+* **Gate, `holdout7`:** PASS iff both hold. (a) §12.4's bound, at most 37 FP of 120. (b) At least 0.80
+  of `4c40514`'s TPs kept: 40 clusters it alone emits (§9.7's test) are drawn with the same seed and
+  labelled among the 120; kept = `N·TP/120 / (N·TP/120 + M·TP_removed/40)`, `N` emitted, `M` removed.
+* PASS: `TPX003` leaves preview. RED: §5.4 applies.

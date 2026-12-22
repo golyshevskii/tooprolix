@@ -720,6 +720,30 @@
           "files_walked": 6226
         }
       }
+    },
+    "holdout7": {
+      "purpose": "the gate after amendment 10; round 7 alone, each pool in seeded order. Written before any of the twenty was cloned",
+      "threshold": 0.4,
+      "criterion": "wilson_upper",
+      "draws": [
+        {
+          "population": "exact",
+          "per_repo": 90,
+          "limit": 90,
+          "minimum": 90,
+          "seed": 20261222
+        },
+        {
+          "population": "near",
+          "per_repo": 30,
+          "limit": 30,
+          "minimum": 30,
+          "seed": 20261222
+        }
+      ],
+      "is_gate": true,
+      "threshold_reading": "main",
+      "repositories": 20
     }
   },
   "pools": {
@@ -849,6 +873,28 @@
       "18 https://github.com/hardness1020/learn-agent-architecture.git 0bdbc6e2a24d35dd5aaaefa10ef2c5868c90d7dd MIT 327",
       "19 https://github.com/img2threejs/img2threejs.git fe2b55080d5413cfd7adfa46168e8afca69e493a Apache-2.0 372",
       "20 https://github.com/mims-harvard/ToolUniverse.git 2eb7385fa5242c789f5f3600f2a0866b64225cf8 Apache-2.0 6226"
+    ],
+    "14.1": [
+      "1 https://github.com/AISecurityLab/hackagent.git 81b122ad82befde3fa4690f7d61245c86cf5e048 Apache-2.0 744",
+      "2 https://github.com/Abilityai/trinity.git 57bc6c1a3f4fe6af78af1c9f32bc2e0bf235ff09 Apache-2.0 2742",
+      "3 https://github.com/Arcadia-1/virtuoso-bridge-lite.git 84b19365590caefb3c4c0b1d3d7a29d3b065bd87 MIT 344",
+      "4 https://github.com/BruceLanLan/augur.git 50bb6f6e88e06c418acb9ca348dbc098b54d4869 MIT 549",
+      "5 https://github.com/Cranot/roam-code.git 25f3d71f8ceea53e65fcc1b3b5de5f73c90a7765 Apache-2.0 2538",
+      "6 https://github.com/Ikalus1988/MisakaNet.git adeca9d68ddbd3342a07c735acc0004c607527c0 Apache-2.0 845",
+      "7 https://github.com/LvcidPsyche/auto-browser.git a30057f2a0b04c249535c33d79ee62153c869579 MIT 722",
+      "8 https://github.com/NVlabs/nanolize.git b184db3dbd47c0a0b7ee6bf2fb9164c314239319 Apache-2.0 783",
+      "9 https://github.com/OmniJev/Flide.git e54c0ca49a6f64c71db905e19edd71c4e3d628c1 Apache-2.0 300",
+      "10 https://github.com/Rath-Team/OpenRath.git f39331700fb467eee0315f548135ba21cb945ed8 BSD-3-Clause 396",
+      "11 https://github.com/Scottcjn/Rustchain.git 3910b2a201a109d53da3618b8ae27f100d5e17d6 Apache-2.0 1740",
+      "12 https://github.com/U-C4N/Autocad-MCP.git 29eb9e8e0c80c1745a16c95c40453305d099b4ba MIT 609",
+      "13 https://github.com/YichengYang-Ethan/oracle3-prediction-market-agent.git 0f207b326d33cf75eb79b176d5880a62d830f0d7 Apache-2.0 251",
+      "14 https://github.com/aayushch/laya.git 46e5d85287657233013bc270a4299645e35c9ab0 Apache-2.0 325",
+      "15 https://github.com/agentpit-io/hunter-community.git 680730705f1a53880c43f2a7ecaf0a1807d7b132 Apache-2.0 851",
+      "16 https://github.com/aicodedecode/awesome-muse-skills.git 280bab2d2f9c0694950070638ecd2c8c81fea303 MIT 727",
+      "17 https://github.com/avibe-bot/avibe.git 7fc7a9a2665f8ecab4a8ab275c21d6a027c6b73d MIT 2748",
+      "18 https://github.com/bolna-ai/bolna.git e0a953a1a5caa9c389272067f8b8dca6fd02e606 MIT 423",
+      "19 https://github.com/caura-ai/caura.git c9cd8d097421456827a8580b49b2a2b52a7f5022 Apache-2.0 1725",
+      "20 https://github.com/countbot-ai/CountBot.git ccdeb13cdce6be2252a364e899d5969f42633cb4 MIT 437"
     ]
   }
 }
