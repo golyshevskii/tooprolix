@@ -15,6 +15,7 @@ VERSION: str = "0.5.1"
 FILENAMES: tuple[str, ...] = (
     f"tooprolix-{VERSION}.tar.gz",
     f"tooprolix-{VERSION}-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+    f"tooprolix-{VERSION}-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
     f"tooprolix-{VERSION}-py3-none-macosx_11_0_arm64.whl",
     f"tooprolix-{VERSION}-py3-none-win_amd64.whl",
 )

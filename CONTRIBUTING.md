@@ -64,7 +64,7 @@ VERSION="${TAG#v}"
      --tag-name "$TAG" ci.json artifacts.json
    ```
 
-2. Review `release-manifest-<run-id>` against the tag target/tree SHA, run ID, exact four filenames,
+2. Review `release-manifest-<run-id>` against the tag target/tree SHA, run ID, exact five filenames,
    sizes and SHA-256 hashes. `PyPI release manifest` is the last required preapproval job;
    `Publish to PyPI` is intentionally absent from that list because it is waiting for this approval.
 3. Approve the `pypi` environment only after steps 1–2 pass.
@@ -79,7 +79,7 @@ VERSION="${TAG#v}"
      ci.json artifacts-after.json
    ```
 
-5. Freshly download all four files for this release from PyPI into an otherwise empty `pypi-files/`
+5. Freshly download all five files for this release from PyPI into an otherwise empty `pypi-files/`
    directory, then compare the exact names, sizes and SHA-256 hashes with the approved manifest:
 
    ```bash
