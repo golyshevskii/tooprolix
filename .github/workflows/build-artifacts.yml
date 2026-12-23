@@ -8,7 +8,7 @@ name: Build artifacts
 # `main`, `v*` tags and pull requests; a bare `push:` also builds release-plz pushes.
 # No `paths:` filter: it always misses a shipped file (README.md, build.rs, LICENSE-*, docs/**).
 #
-# Three platforms plus an sdist, each wheel smoke-tested on its own OS. Floors: glibc 2.17
+# Four platforms plus an sdist, each wheel smoke-tested on its own OS. Floors: glibc 2.17
 # (`manylinux: 2_17`), macOS 11.0, Windows 10.
 
 on:
@@ -170,7 +170,7 @@ jobs:
       || startsWith(github.ref, 'refs/tags/v')
       || startsWith(github.head_ref, 'release-plz-')
     strategy:
-      # One red platform still leaves the other two measured.
+      # One red platform still leaves the others measured.
       fail-fast: false
       matrix:
         platform:
@@ -180,6 +180,13 @@ jobs:
             manylinux: "2_17"
             # The tag the wheel must carry, checked against what maturin produced.
             expect_tag: py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64
+          # Without this wheel pip builds the sdist, which fails in an image with no C compiler, such
+          # as `python:3.13-slim` on Apple Silicon.
+          - name: linux-arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            manylinux: "2_17"
+            expect_tag: py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64
           - name: macos-arm64
             runner: macos-15
             target: aarch64-apple-darwin
@@ -285,7 +292,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download the four independently built artifacts
+      - name: Download the five independently built artifacts
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           pattern: artifacts-*
@@ -313,16 +320,17 @@ jobs:
           fi
           tree_sha=$(git rev-parse 'HEAD^{tree}')
 
-          artifact_ids=(sdist linux-x86_64 macos-arm64 windows-x86_64)
+          artifact_ids=(sdist linux-x86_64 linux-arm64 macos-arm64 windows-x86_64)
           filenames=(
             "tooprolix-${version}.tar.gz"
             "tooprolix-${version}-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+            "tooprolix-${version}-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl"
             "tooprolix-${version}-py3-none-macosx_11_0_arm64.whl"
             "tooprolix-${version}-py3-none-win_amd64.whl"
           )
           mapfile -t downloaded_entries < <(find downloaded -mindepth 1 -maxdepth 1 -print | sort)
-          if [ "${#downloaded_entries[@]}" -ne 4 ]; then
-            echo "FAIL: expected four downloaded artifacts, found ${#downloaded_entries[@]}." >&2
+          if [ "${#downloaded_entries[@]}" -ne 5 ]; then
+            echo "FAIL: expected five downloaded artifacts, found ${#downloaded_entries[@]}." >&2
             exit 1
           fi
 
