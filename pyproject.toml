@@ -26,7 +26,7 @@ license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-APACHE", "LICENSE-MIT", "THIRD-PARTY-LICENSES.html"]
 # No `Python :: 3.x` rows: the wheel is `py3-none-<platform>` with no Python code in it.
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Operating System :: MacOS",
