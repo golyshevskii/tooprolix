@@ -39,9 +39,6 @@ $ uv add --dev tooprolix
 $ uv run tooprolix check .
 ```
 
-Wheels cover Linux x86-64 and ARM64 with glibc, macOS on Apple Silicon and Windows x86-64. Anywhere else,
-Alpine and Intel Macs included, the installer builds from source and needs a C compiler.
-
 And when the whole tree came back clean:
 
 ```console
