@@ -127,8 +127,8 @@ pub struct ProseBlock {
     pub line_end: usize,
     /// The prose verbatim, as it appears in the file, markers and all.
     pub raw: String,
-    /// [`normalize`]d form of [`Self::raw`] — the whole block, of a docstring only its literals
-    /// without their prefixes — and the unit [`MIN_BLOCK_WORDS`] and the volume rules are measured in.
+    /// [`normalize`]d form of [`Self::raw`] — of a docstring, of the string Python reads from it —
+    /// and the unit [`MIN_BLOCK_WORDS`] and the volume rules are measured in.
     pub normalized: String,
     /// [`narrative`] form of [`Self::raw`] — the block **without** its API-reference scaffolding,
     /// and the string `TPX003` compares.
@@ -399,17 +399,6 @@ pub(crate) fn compared_text(kind: ProseKind, raw: &str) -> Cow<'_, str> {
 /// at the opening quote.
 fn without_string_prefix(literal: &str) -> &str {
     literal.trim_start_matches(['r', 'R', 'u', 'U'])
-}
-
-/// The parts of the docstring in `range` without their prefixes and the comments between them.
-fn words_of_literal(source: &str, tokens: &Tokens, range: TextRange) -> String {
-    tokens
-        .in_range(range)
-        .iter()
-        .filter(|token| token.kind() == TokenKind::String)
-        .map(|token| without_string_prefix(&source[token.range()]))
-        .collect::<Vec<_>>()
-        .join(" ")
 }
 
 /// A block's [`narrative`] of its [`compared_text`] and whether it is a
@@ -700,11 +689,11 @@ pub fn read_source(path: &Path) -> Result<String, Error> {
 }
 
 /// The docstring of a body, if its first statement is a standalone string literal (ruff's rule).
-fn docstring_of(body: &[Stmt]) -> Option<TextRange> {
+fn docstring_of(body: &[Stmt]) -> Option<&ast::ExprStringLiteral> {
     let Stmt::Expr(expression) = body.first()? else {
         return None;
     };
-    expression.value.as_string_literal_expr().map(Ranged::range)
+    expression.value.as_string_literal_expr()
 }
 
 /// The statements after the docstring of `body`, if there are at least two.
@@ -715,8 +704,8 @@ fn code_after_docstring(body: &[Stmt]) -> Option<TextRange> {
     }
 }
 
-struct Docstring {
-    range: TextRange,
+struct Docstring<'a> {
+    literal: &'a ast::ExprStringLiteral,
     /// [`ProseBlock::public_reference`].
     public: bool,
     /// [`code_after_docstring`], of a class or function.
@@ -724,13 +713,13 @@ struct Docstring {
 }
 
 /// Collects every class and function docstring in a statement tree.
-struct Docstrings {
-    found: Vec<Docstring>,
+struct Docstrings<'a> {
+    found: Vec<Docstring<'a>>,
     /// Whether a public name in the body being visited is reachable from its module.
     public: bool,
 }
 
-impl<'a> StatementVisitor<'a> for Docstrings {
+impl<'a> StatementVisitor<'a> for Docstrings<'a> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         let (Stmt::ClassDef(ast::StmtClassDef { name, body, .. })
         | Stmt::FunctionDef(ast::StmtFunctionDef { name, body, .. })) = stmt
@@ -743,11 +732,12 @@ impl<'a> StatementVisitor<'a> for Docstrings {
         let is_test = name.starts_with(if is_class { "Test" } else { "test_" });
         let outer = self.public;
         let public = outer && !name.starts_with('_') && !is_test;
-        self.found.extend(docstring_of(body).map(|range| Docstring {
-            range,
-            public,
-            code: code_after_docstring(body),
-        }));
+        self.found
+            .extend(docstring_of(body).map(|literal| Docstring {
+                literal,
+                public,
+                code: code_after_docstring(body),
+            }));
         self.public = public && is_class;
         walk_stmt(self, stmt);
         self.public = outer;
@@ -761,8 +751,8 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
 
     let mut collector = Docstrings {
         found: docstring_of(body)
-            .map(|range| Docstring {
-                range,
+            .map(|literal| Docstring {
+                literal,
                 public: is_public_module(path),
                 // Not compared: holdout round 7 graded the rule without it.
                 code: None,
@@ -777,8 +767,10 @@ fn python_blocks(path: &Path, source: &str) -> Result<Vec<ProseBlock>, Error> {
     // Inner bodies first, so each outer one takes their hashes instead of reading them again.
     let mut inner_codes = Vec::new();
     for docstring in collector.found.into_iter().rev() {
-        let mut block = block(path, ProseKind::Docstring, source, &index, docstring.range);
-        block.normalized = normalize(&words_of_literal(source, parsed.tokens(), docstring.range));
+        let range = docstring.literal.range();
+        let mut block = block(path, ProseKind::Docstring, source, &index, range);
+        // Its value, not its spelling: a prefix, an escape or a comment between parts is no word.
+        block.normalized = normalize(docstring.literal.value.to_str());
         block.public_reference = docstring.public;
         if let Some(range) = docstring.code
             && docstring.public
@@ -1039,11 +1031,14 @@ fn is_tool_directive(text: &str) -> bool {
         body.get(..prefix.len())
             .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
     };
-    KEYS.iter().any(|key| starts_with(key))
-        || WORDS.iter().any(|word| {
-            starts_with(word)
-                && !body[word.len()..].starts_with(|c: char| c.is_ascii_alphanumeric())
-        })
+    KEYS.iter().any(|key| starts_with(key)) || WORDS.iter().any(|word| opens_with_word(body, word))
+}
+
+/// Whether `body` opens with `word`, in any case, and the word ends there.
+fn opens_with_word(body: &str, word: &str) -> bool {
+    body.get(..word.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(word))
+        && !body[word.len()..].starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_')
 }
 
 /// Whether one line of a comment run is a tool directive alone, `# pylint: disable=…`: `TPX003`
@@ -1100,10 +1095,10 @@ fn is_header_comment(source: &str, range: TextRange, index: &LineIndex) -> bool 
 /// Whether a comment is a machine directive rather than prose.
 fn is_pragma(text: &str) -> bool {
     let body = text.trim_start_matches('#').trim_start();
-    let lowered = body.to_ascii_lowercase();
     // The marker line is decided by its single owner, `rules::is_marker`. Near-misses are not
     // excluded: dropping one mid-run would split the run; `crate::cli` warns about them instead.
-    lowered.starts_with("noqa") || lowered.starts_with("type:") || crate::rules::is_marker(text)
+    // Type checkers read `type:` in lower case only: `# Type: …` is a sentence.
+    opens_with_word(body, "noqa") || body.starts_with("type:") || crate::rules::is_marker(text)
 }
 
 /// Whether `body` carries a PEP 263 encoding declaration.
@@ -1643,6 +1638,37 @@ mod tests {
         );
     }
 
+    /// Its value, as Python and `help()` have it, not its spelling.
+    #[test]
+    fn a_docstring_is_counted_by_its_value() {
+        for (spelling, words) in [
+            (r#""""one.\n\ntwo.""""#, 2),
+            (r#"("pyt" "hon code")"#, 2),
+            (r#"r"one\ntwo""#, 2),
+        ] {
+            let extracted = blocks("a.py", &format!("{spelling}\n"));
+
+            assert_eq!(extracted[0].size_words(), words, "{spelling}");
+        }
+    }
+
+    /// A type comment is lower-case and `noqa` a whole word; anything else is a sentence, and dropping
+    /// it hides its volume.
+    #[test]
+    fn prose_that_resembles_a_pragma_is_kept() {
+        let kept = |comment: &str| !blocks("a.py", &format!("x = 1\n{comment}\n")).is_empty();
+
+        for prose in [
+            "# Type: the kind of ledger entry",
+            "# noqa_rules are useful",
+        ] {
+            assert!(kept(prose), "{prose} was dropped as a pragma");
+        }
+        for pragma in ["# noqa", "#NoQA:E501", "# noqa E501", "# type:ignore"] {
+            assert!(!kept(pragma), "{pragma} was kept as prose");
+        }
+    }
+
     /// Glued, the four lines would pass the size floor, so a missing exclusion leaks.
     #[test]
     fn a_file_of_only_pragma_comments_yields_no_blocks() {
@@ -1767,7 +1793,8 @@ mod tests {
 
     #[test]
     fn a_tool_directive_needs_its_whole_word_and_a_trailing_position() {
-        let source = "x = 1  # pragmatic choice\ny = 2  # nosecurity here\n# pragma: no cover\n";
+        let source =
+            "x = 1  # pragmatic choice\ny = 2  # pragma_table is required\n# pragma: no cover\n";
 
         let lines: Vec<usize> = blocks("a.py", source)
             .iter()

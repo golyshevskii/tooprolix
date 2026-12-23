@@ -44,6 +44,7 @@ floor.
 Normalisation replaces punctuation with spaces before counting. That includes punctuation inside
 source references: `path/to/file.py:42` counts as five normalised words (`path`, `to`, `file`, `py`,
 `42`). This is the existing calibrated word unit, not a path-, URL-, or module-specific tokenizer.
+A docstring is counted as the string Python reads from it, so an escape such as `\n` is not a word.
 
 ### What `TPX003` compares: narrative prose, not the reference scaffolding
 
@@ -184,7 +185,7 @@ def settle(batch):
 ```
 
 For a docstring that means *inside* the body, between `def`/`class` and the literal — **not** above
-the `def` line.
+the `def` line, unless the docstring is on that line too: `def f(): "…"`.
 
 A marker silences the whole block it heads, and a comment block extends across blank lines, so a
 marker above a short comment also covers the comment groups below it that are separated from it by
@@ -284,7 +285,8 @@ A rule listed in `ignore` **cannot** be switched back on by a marker — configu
 in-file annotation, so disabling a rule centrally really disables it.
 
 `exclude` is a measurement boundary, not a filter on findings: excluded paths are never opened, they
-appear in the JSON document's `excluded` list, and the text output stays silent about them. Excluding
+appear in the JSON document's `excluded` list, and the text output stays silent about them. A path
+named on the command line is checked even when an entry matches it. Excluding
 every measurable file is legal and reported on stderr.
 
 At **most one configuration source** is used per run: every selected path must resolve to the same

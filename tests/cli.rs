@@ -1303,6 +1303,8 @@ fn explicit_path_configuration_errors_preserve_argument_order_before_walking() {
     );
     scratch.write("bad-glob/x.py", "x = 1\n");
     scratch.write("default/x.py", "x = 1\n");
+    scratch.write("no-table/pyproject.toml", "[project]\nname = \"example\"\n");
+    scratch.write("no-table/x.py", "x = 1\n");
     let cases: &[(&[&str], &str, &str)] = &[
         (
             &["one/x.py", "malformed/x.py"],
@@ -1321,18 +1323,23 @@ fn explicit_path_configuration_errors_preserve_argument_order_before_walking() {
         ),
         (
             &["default/missing.py", "one/x.py"],
+            "default/missing.py: no such file or directory",
             "different configuration sources",
-            "no such file or directory",
         ),
         (
             &["one/x.py", "default/missing.py", "malformed/x.py"],
+            "default/missing.py: no such file or directory",
             "different configuration sources",
-            "TOML parse error",
         ),
         (
             &["default/missing.py", "malformed/x.py"],
+            "default/missing.py: no such file or directory",
             "TOML parse error",
-            "no such file or directory",
+        ),
+        (
+            &["one/x.py", "no-table/x.py"],
+            "no [tool.tooprolix] found",
+            "no pyproject.toml",
         ),
         (
             &["default/missing.py", "default/x.py"],
@@ -3665,6 +3672,23 @@ fn a_broken_file_no_longer_hides_the_findings_of_the_files_that_parsed() {
         "the JSON run said nothing on stderr about the file it could not read: {:?}",
         stderr_of(&json)
     );
+}
+
+/// Only UTF-8 is read, whatever the encoding cookie says, and the reason does not repeat the path.
+#[test]
+fn a_file_in_another_encoding_is_skipped_with_a_reason_that_names_it_once() {
+    let scratch = Scratch::new("latin-1");
+    let path = scratch.write("latin.py", "");
+    std::fs::write(&path, b"# -*- coding: latin-1 -*-\n# caf\xe9\n").expect("the file is writable");
+
+    let output = scratch.check(&["--format", "json"]);
+
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert_eq!(
+        document_of(&output)["skipped"][0]["reason"],
+        "could not read: stream did not contain valid UTF-8"
+    );
+    assert_eq!(stderr_of(&output).matches("latin.py").count(), 1);
 }
 
 /// A partial run never exits 0, even when the only readable file is clean. Exactly 1, not 2.
