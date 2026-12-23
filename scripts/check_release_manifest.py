@@ -1,4 +1,4 @@
-"""Compare an approved tooprolix release manifest with exactly four downloaded files."""
+"""Compare an approved tooprolix release manifest with exactly five downloaded files."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ def expected_filenames(version: str) -> tuple[str, ...]:
     return (
         f"tooprolix-{version}.tar.gz",
         f"tooprolix-{version}-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        f"tooprolix-{version}-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
         f"tooprolix-{version}-py3-none-macosx_11_0_arm64.whl",
         f"tooprolix-{version}-py3-none-win_amd64.whl",
     )
@@ -42,8 +43,8 @@ def verify(manifest: Path, directory: Path, version: str) -> None:
     except (OSError, UnicodeError) as error:
         raise ManifestError(f"cannot read {manifest}: {error}") from error
 
-    if len(lines) != 10 or lines[4] != "" or lines[5] != "size\tfilename\tsha256":
-        raise ManifestError("manifest must contain four metadata lines, one blank, one header, and four rows")
+    if len(lines) != 11 or lines[4] != "" or lines[5] != "size\tfilename\tsha256":
+        raise ManifestError("manifest must contain four metadata lines, one blank, one header, and five rows")
     if lines[0] != f"tag: v{version}":
         raise ManifestError(f"manifest tag does not match version {version}")
     if not re.fullmatch(r"tag-target-sha: [0-9a-f]{40}", lines[1]):
@@ -72,7 +73,7 @@ def verify(manifest: Path, directory: Path, version: str) -> None:
         entries = list(directory.iterdir())
     except OSError as error:
         raise ManifestError(f"cannot list {directory}: {error}") from error
-    if len(entries) != 4 or {entry.name for entry in entries} != set(expected):
+    if len(entries) != 5 or {entry.name for entry in entries} != set(expected):
         raise ManifestError(f"download directory must contain exactly {list(expected)!r}")
     if any(not entry.is_file() or entry.is_symlink() for entry in entries):
         raise ManifestError("every downloaded entry must be a regular, non-symlink file")

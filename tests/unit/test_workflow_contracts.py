@@ -173,17 +173,18 @@ def run_build_artifact_step(step: str, cwd: Path, environment: dict[str, str]) -
 
 
 def release_artifact_names(version: str) -> tuple[str, ...]:
-    """Return the four files the supported tag matrix publishes."""
+    """Return the five files the supported tag matrix publishes."""
     return (
         f"tooprolix-{version}.tar.gz",
         f"tooprolix-{version}-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        f"tooprolix-{version}-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
         f"tooprolix-{version}-py3-none-macosx_11_0_arm64.whl",
         f"tooprolix-{version}-py3-none-win_amd64.whl",
     )
 
 
 def release_fixture(tmp_path: Path) -> tuple[Path, dict[str, str]]:
-    """Create the exact four downloaded build artifacts and the tag checkout that owns them."""
+    """Create the exact five downloaded build artifacts and the tag checkout that owns them."""
     root = tmp_path / "release"
     root.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=root, check=True)
@@ -197,7 +198,7 @@ def release_fixture(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     ).stdout.strip()
 
     artifact_names = release_artifact_names("0.5.1")
-    artifact_ids = ("sdist", "linux-x86_64", "macos-arm64", "windows-x86_64")
+    artifact_ids = ("sdist", "linux-x86_64", "linux-arm64", "macos-arm64", "windows-x86_64")
     for artifact_id, filename in zip(artifact_ids, artifact_names, strict=True):
         directory = root / "downloaded" / f"artifacts-{artifact_id}"
         directory.mkdir(parents=True)
@@ -320,7 +321,7 @@ def test_the_wheel_matrix_is_gated_on_release_events_and_the_sdist_is_not_gated_
     assert job_condition(build["sdist"]) is None, "the sdist must run on every event this workflow accepts"
 
     gate = job_condition(build["wheels"])
-    assert gate is not None, "the wheel matrix is ungated, so every ordinary PR pays for three wheel legs"
+    assert gate is not None, "the wheel matrix is ungated, so every ordinary PR pays for the wheel legs"
 
 
 def test_every_wheel_waits_for_the_sdist_freshness_gate() -> None:
@@ -775,6 +776,7 @@ def test_the_expected_tag_job_manifest_names_every_ci_job() -> None:
     assert in_artifacts == {
         "sdist (+ the wheel built from it)",
         "wheel linux-x86_64",
+        "wheel linux-arm64",
         "wheel macos-arm64",
         "wheel windows-x86_64",
         "PyPI release manifest",
