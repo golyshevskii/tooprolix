@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1](https://github.com/golyshevskii/tooprolix/compare/v0.8.0...v0.8.1) - 2026-12-23
+
+### Fixed
+
+- count a docstring by its value, keep prose that resembles a directive and name a mistyped path ([#131](https://github.com/golyshevskii/tooprolix/pull/131))
+
+### Other
+
+- mark the package as beta ([#133](https://github.com/golyshevskii/tooprolix/pull/133))
+- publish a Linux ARM64 wheel ([#130](https://github.com/golyshevskii/tooprolix/pull/130))
+
 ## [0.8.0](https://github.com/golyshevskii/tooprolix/compare/v0.7.3...v0.8.0) - 2026-12-22
 
 ### Added
