@@ -10,7 +10,7 @@
 # there is no importable module; a known finding exits 1 naming TPX002, a clean fixture exits 0.
 set -euo pipefail
 
-if [ $# -ne 2 ]; then
+if [ $# -ne 2 ] || [ -z "$2" ]; then
 	echo "usage: $0 <install-source> <expected-date>" >&2
 	echo "  a matrix wheel: $0 dist/x.whl \"\$(git log -1 --format=%cs)\"" >&2
 	echo "  offline sdist:  $0 dist/x.tar.gz unknown" >&2
@@ -129,7 +129,7 @@ run_check 0 'tooprolix check <path>' uv run tooprolix --help
 # other build disagrees here, and nothing else in this script would notice.
 expected_version="$(uv run python -c 'import importlib.metadata as m; print(m.version("tooprolix"))')"
 printf '$ tooprolix --version   (expecting version %s and date %s)\n' \
-	"$expected_version" "${expected_date:-<any YYYY-MM-DD>}"
+	"$expected_version" "$expected_date"
 version_output="$(uv run tooprolix --version)"
 printf '%s\n\n' "$version_output"
 
@@ -140,22 +140,12 @@ if [ "$(printf '%s\n' "$version_output" | wc -l | tr -d ' ')" != "1" ]; then
 	exit 1
 fi
 
-# With an oracle, the whole line must match exactly — that is what makes a binary from another
-# commit fail. Without one, the shape is all that can honestly be asserted, and `unknown` still
-# fails because it is not a date.
-if [ -n "$expected_date" ]; then
-	if [ "$version_output" != "tooprolix ${expected_version} (${expected_date})" ]; then
-		echo "FAIL: --version printed '$version_output'" >&2
-		echo "      expected exactly 'tooprolix ${expected_version} (${expected_date})'." >&2
-		echo "      The binary was built from a different commit than the one that was packaged." >&2
-		exit 1
-	fi
-elif ! printf '%s' "$version_output" |
-	grep -Eq "^tooprolix ${expected_version} \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$"; then
+# The whole line must match exactly: that is what makes a binary from another commit fail.
+if [ "$version_output" != "tooprolix ${expected_version} (${expected_date})" ]; then
 	echo "FAIL: --version printed '$version_output'" >&2
-	echo "      expected 'tooprolix ${expected_version} (YYYY-MM-DD)'." >&2
-	echo "      A date of 'unknown' means the build did not export SOURCE_DATE_EPOCH: an sdist has" >&2
-	echo "      no .git, and build.rs will not borrow a surrounding repository's commit date." >&2
+	echo "      expected exactly 'tooprolix ${expected_version} (${expected_date})'." >&2
+	echo "      The binary was built from a different commit than the one that was packaged, or, if the" >&2
+	echo "      date is 'unknown', without SOURCE_DATE_EPOCH: an sdist has no .git to read it from." >&2
 	exit 1
 fi
 
