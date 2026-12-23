@@ -32,7 +32,9 @@ startup error (see [repository configuration](rules-and-configuration.md#reposit
 
 A directory is walked for `*.py` files, in any case; stubs (`.pyi`) and notebooks are not read. The walk
 leaves out hidden entries and whatever `.gitignore`, `.ignore`, `.git/info/exclude` or git's global
-excludes file ignores, and an ignore file above the directory counts too. That is the boundary of "the
+excludes file ignores, and an ignore file above the directory counts too. Patterns are read as ruff and
+ripgrep read them, which differs from git in places: `*.{py,pyi}` ignores both kinds, `[[:lower:]]`
+matches nothing, and `!*.py` brings hidden files back. That is the boundary of "the
 tree" below: what it leaves out is neither reported nor counted as skipped. A file named directly is
 always checked.
 
@@ -135,7 +137,8 @@ above, never this success sentence. `--format json` never prints either text sum
 
 A file that does not parse, or that cannot be opened, does not fail the run: it is named on stderr
 with the reason, the rest of the tree is still checked, and the findings that were reachable are
-printed.
+printed. Sources are read as UTF-8 only: a file in another encoding is skipped even with a correct
+`# -*- coding: … -*-` line.
 
 **A tree that was not read whole never exits 0** — that guarantee is what makes the rest safe, so
 "no findings" and "not fully measured" are never the same answer.

@@ -46,8 +46,9 @@ $ uvx tooprolix check .
 All checks passed!
 ```
 
-Exit codes are the contract: `0` clean, `1` findings, `2` could not start. A tree that was not read
-whole **never** exits 0, unless its reader closes the pipe first. See the [CLI contract](docs/cli-contract.md).
+Exit codes are the contract: `0` clean, `1` findings, `2` could not start or write the output. A tree that
+was not read whole **never** exits 0, unless its reader closes the pipe first. See the
+[CLI contract](docs/cli-contract.md).
 
 ## Rules at a glance
 

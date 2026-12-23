@@ -152,11 +152,11 @@ one rule for comments and docstrings alike:
   below it separated from it by nothing that carries content.
 
   For a docstring that means inside the body, between `def`/`class` and the
-  literal — NOT above the `def` line. The space after `#` is required, so a
-  shebang is never a marker, and what follows the `!` must START with one of
-  OUR codes: `# !HTTP2 is mandatory` is an ordinary comment and silences
-  nothing. A code that is not recognised silences nothing and says so, and so
-  does a `# !TPX…` that is not one of them.
+  literal — NOT above the `def` line, unless the docstring is on that line too.
+  The space after `#` is required, so a shebang is never a marker, and what follows
+  the `!` must START with one of OUR codes: `# !HTTP2 is mandatory` is an ordinary
+  comment and silences nothing. A code that is not recognised silences nothing and
+  says so, and so does a `# !TPX…` that is not one of them.
 
 Opt out of a rule for the whole project, in pyproject.toml:
 
@@ -564,6 +564,10 @@ fn prepare_walks(paths: &[PathBuf]) -> Result<(Config, Vec<Walked>), Error> {
     let Some(first_path) = paths.first() else {
         return Err(Error::Usage("check needs a path".to_owned()));
     };
+    // First: a mistyped path has no configuration, and would be reported as a conflict of two.
+    if let Some(missing) = paths.iter().find(|path| !path.exists()) {
+        return Err(Error::Missing(missing.clone()));
+    }
     let mut loader = config::Loader::default();
     let first = loader.load(first_path)?;
     let config = first.config.clone();
@@ -780,11 +784,8 @@ fn parse_format(value: &str) -> Result<Format, Error> {
 ///
 /// # Errors
 ///
-/// [`Error::Missing`], [`Error::NotPython`] and [`Error::Walk`].
+/// [`Error::NotPython`] and [`Error::Walk`].
 fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
-    if !root.exists() {
-        return Err(Error::Missing(root.to_path_buf()));
-    }
     let is_file = root.is_file();
     if is_file && !is_python_source(root) {
         return Err(Error::NotPython(root.to_path_buf()));
@@ -839,7 +840,8 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
             Ok(entry) => entry,
             // An error below the root is a skip, not exit 2, so one unreadable directory does not
             // discard the whole run. Depth 0 means the run could not start. An error with no path
-            // or no depth (malformed ignore file, symlink loop) stays fatal.
+            // or no depth stays fatal. A malformed ignore file is not an error here: as in git, only
+            // its bad lines are lost.
             Err(error) => {
                 if let ignore::Error::WithPath { path, err } = &error
                     && err.depth().is_some_and(|depth| depth > 0)
@@ -1020,7 +1022,7 @@ fn path_identity(path: &Path) -> PathBuf {
 /// The configuration context as it appears in a startup error.
 fn config_source_label(config: &Config) -> String {
     config.source.as_ref().map_or_else(
-        || "defaults: no pyproject.toml".to_owned(),
+        || "defaults: no [tool.tooprolix] found".to_owned(),
         |source| source.display().to_string(),
     )
 }
@@ -1101,7 +1103,11 @@ fn read(
             // Io and parse failures alike: this file was not measured.
             Err(error) => skipped.push(Skipped {
                 path: file.display().to_string(),
-                reason: error.to_string(),
+                reason: match error {
+                    // `Skipped` already carries the path.
+                    extract::Error::Io { source, .. } => format!("could not read: {source}"),
+                    error => error.to_string(),
+                },
             }),
         }
     }

@@ -55,7 +55,7 @@ gh api -X GET search/repositories \
   --field sort=stars --field order=desc --field per_page=100 --paginate
 ```
 
-That is round 7's. The star floor was 2000 for the pools of rounds 1–4 and 1000 after them. Filters,
+That is round 7's. The star floor was 2000 for the pools of rounds 1–4 and 1000 for rounds 5 and 6. Filters,
 none of which mentions prose or style:
 
 | # | filter | fails closed on |
