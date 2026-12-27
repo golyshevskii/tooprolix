@@ -21,13 +21,14 @@ release-plz derives the next version from the commits that land on `main`. The m
 GitHub cannot select a merge method by PR kind, so the maintainer applies the Release PR exception.
 
 The version effect is release-plz's native Cargo SemVer behaviour, measured with release-plz
-0.3.160:
+0.5.1:
 
 | landed commit | while the crate is `0.x` | after `1.0.0` |
 |---|---|---|
 | `fix:` and other non-breaking types | patch | patch |
 | `feat:` | patch | minor |
 | `feat!:` / `fix!:` / `BREAKING CHANGE:` | minor | major |
+| any type that breaks the public Rust API (`cargo-semver-checks`) | minor | major |
 
 There is no automatic major release before `1.0.0`; choosing `1.0.0` is a deliberate API-stability
 decision. Do not enable `features_always_increment_minor`: release-plz documents that it violates

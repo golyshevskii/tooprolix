@@ -5,8 +5,8 @@ edition = "2024"
 description = "Deterministic linter for overlong and duplicated prose in Python comments and docstrings."
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/golyshevskii/tooprolix"
-# Keeps `corpus/` out of the package, not the repository: `cargo package` runs on every release
-# (`git_only = true`) and the corpus was five times the size of `src/`. Nothing in the build reads it.
+# Keeps `corpus/` out of the package, not the repository: the corpus was five times the size of `src/`,
+# and nothing in the build reads it.
 exclude = ["corpus/"]
 # Equals the ruff crates' floor and the rust-toolchain.toml pin, so CI compiles exactly this MSRV.
 # Lowering it needs a `cargo check` job on the new floor.
