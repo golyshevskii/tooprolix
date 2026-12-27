@@ -69,7 +69,6 @@ def _tags_from_filename(path: Path) -> frozenset[str]:
 
 
 def _wheel(path: Path) -> tuple[list[str], bytes]:
-    """Return the wheel's member names and its `METADATA` bytes."""
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
         metadata = next((n for n in names if n.endswith(".dist-info/METADATA")), None)
@@ -95,7 +94,6 @@ def _tags_inside(path: Path) -> frozenset[str]:
 
 
 def _sdist(path: Path) -> tuple[list[str], bytes]:
-    """Return the sdist's member names and its `PKG-INFO` bytes."""
     with tarfile.open(path) as archive:
         names = archive.getnames()
         info = next((n for n in names if n.count("/") == 1 and n.endswith("/PKG-INFO")), None)

@@ -66,8 +66,8 @@ fn the_duplicate_api_is_reachable_from_another_crate() {
     }
 }
 
-// `Limits` is built with a struct literal on purpose: `#[non_exhaustive]` would break the CLI and
-// only this test would notice.
+// `Limits` is built with a struct literal on purpose: `#[non_exhaustive]` would break that for every
+// other crate.
 #[test]
 fn the_volume_api_is_reachable_and_configurable_from_another_crate() {
     // 232 words: over the default 200, under a raised limit.

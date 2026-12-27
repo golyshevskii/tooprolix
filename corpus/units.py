@@ -1,13 +1,13 @@
 """
 Compare the four candidate units of "prose volume" at an equal alert volume.
 
-**This script does not currently run:** the pyo3 export `tooprolix.prose_blocks` is gone, so
+**This script does not run:** the pyo3 export `tooprolix.prose_blocks` is gone, so
 `load_blocks` raises `ModuleNotFoundError` and a stale build is refused.
-Recorded numbers: `corpus/REPORT.md`.
+Numbers: `corpus/REPORT.md`.
 
 Agreement between units cannot show which is more precise, so each unit fires on as many blocks per
-kind as words. `--verify` checks the word count against the CLI, `--emit` prints the blocks blind and
-`--join` maps the labels back.
+kind as words, give or take one. `--verify` checks the word count against the CLI, `--emit` prints
+them blind and `--join` maps labels back.
 
 shortcut: tiktoken is imported dynamically to stay stdlib-only for `ty`; declare the dependency if
 tokens become more than a one-off comparison.

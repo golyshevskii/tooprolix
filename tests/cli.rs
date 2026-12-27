@@ -822,7 +822,7 @@ fn this_repository_passes_its_own_check() {
     assert_eq!(output.status.code(), Some(0), "{output:?}");
 }
 
-/// Long enough for `TPX001`, repeated verbatim like a licence header.
+/// Too short for `TPX001`; two files that hold it form a `TPX003` cluster.
 const SHARED_RATIONALE: &str = "\
 import os
 # The retry budget is small because the upstream service rate limits us.
@@ -1627,8 +1627,8 @@ fn a_marker_silences_its_own_block_and_only_its_own_rule() {
 // Each case has a control that must fire.
 #[test]
 fn ordinary_prose_is_not_swallowed_by_a_marker_shaped_comment() {
-    // One 160-word line: dropping the line above would take the block below the two-line gate.
-    let body = format!("# {}\n", "word ".repeat(160));
+    // Exactly the limit: only the words of the line above take the block over it.
+    let body = format!("# {}\n", "word ".repeat(100));
     // Separate trees, or the shared prose would form a TPX003 cluster.
     let control = Scratch::new("prose-control");
     control.write(
@@ -1725,13 +1725,11 @@ fn a_word_in_the_reason_cannot_silence_a_rule_the_marker_never_named() {
         "c1.py",
         &format!("# !TPX002 blanket would be overkill here\n{body}"),
     );
-    // The blanket literal in the reason position.
     let blanket = Scratch::new("reason-blanket");
     blanket.write(
         "c2.py",
         &format!("# !TPX002 TPX* would be overkill here\n{body}"),
     );
-    // A real code in the reason position.
     let code = Scratch::new("reason-code");
     code.write(
         "c4.py",
@@ -2073,7 +2071,7 @@ fn the_walk_skips_hidden_entries() {
 #[test]
 fn a_path_beginning_with_a_dash_is_reachable_only_as_documented() {
     let scratch = Scratch::new("dash");
-    // TPX001 on its own: a single-file run cannot show TPX003.
+    // Repeated into one long run: a single block cannot show TPX003.
     scratch.write(
         "-weird.py",
         &format!(
@@ -4001,7 +3999,7 @@ fn exit_two_now_means_only_that_the_run_could_not_start() {
     );
 }
 
-// Both in one test, since turning every walk error into a skip would delete exit 2.
+// An unreadable directory is exit 1 below the root and exit 2 at it. Both in one test, since turning every walk error into a skip would delete exit 2.
 #[test]
 #[cfg(unix)]
 fn an_unreadable_directory_inside_the_tree_is_skipped_rather_than_fatal() {
@@ -4077,7 +4075,7 @@ fn an_unreadable_directory_inside_the_tree_is_skipped_rather_than_fatal() {
     assert_eq!(stdout_of(&at_the_root), "");
 }
 
-// A `*.py`-named symlink is always skipped: "where does the target live" never answered "was it
+// A walk always skips a `*.py`-named symlink: "where does the target live" never answered "was it
 // measured in this run" (a target under the root can still be unwalked). Reading the FIFO would
 // block forever.
 #[test]

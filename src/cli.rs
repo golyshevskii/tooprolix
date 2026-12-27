@@ -657,7 +657,6 @@ fn report_skipped(skipped: &[Skipped], config: &Config) {
         lines.join("\n")
     );
 
-    // Only when TPX003 actually ran.
     if !config.ignores(Rule::DuplicateProse) {
         diagnostic!(
             "warning: TPX003 was computed over an incomplete set of files; a missing file makes a \

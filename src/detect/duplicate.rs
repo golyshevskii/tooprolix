@@ -1888,7 +1888,6 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    // The library takes any `f64`.
     #[test]
     fn a_minimum_above_one_or_nan_finds_no_near_pair_and_does_not_panic() {
         let left = "import os\n# the retry budget here is small\n# because upstream throttles\n";

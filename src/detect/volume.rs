@@ -25,8 +25,8 @@ pub const DEFAULT_COMMENT_MAX_VOLUME: usize = 100;
 
 /// The largest prose block, in normalised words, each kind may carry without a finding.
 ///
-/// Fields mirror the `[tool.tooprolix]` keys. Not `#[non_exhaustive]`: the CLI builds it with a
-/// struct literal.
+/// Fields mirror the `[tool.tooprolix]` keys. Not `#[non_exhaustive]`: other crates build it
+/// with a struct literal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
     /// Largest allowed comment run, in normalised words. Above it, `TPX001`.
@@ -132,7 +132,7 @@ pub struct Report<'a> {
 /// assert_eq!(report.overruns[0].words, 202);
 /// assert_eq!(report.overruns[0].max_volume, 200);
 ///
-/// // The same blocks under a limit this repository raised for itself: silence.
+/// // The same blocks under a raised limit: silence.
 /// let relaxed = Limits { docstring_max_volume: 500, ..Limits::default() };
 /// assert!(volume(&blocks, relaxed).overruns.is_empty());
 /// # Ok::<(), tooprolix::Error>(())

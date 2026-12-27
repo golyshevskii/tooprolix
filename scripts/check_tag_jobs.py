@@ -1,7 +1,7 @@
 """
 Refuse a `v*` tag unless every expected job concluded `success`.
 
-The jobs must equal the set in `.github/expected-tag-jobs.txt`, each from the tag's own run.
+The prerequisite jobs must equal `.github/expected-tag-jobs.txt`, each from the tag's own run.
 `Publish to PyPI` is pending before approval, `success` with `--postupload`. Not established: the
 checkout, the run's event, the payload's authenticity.
 

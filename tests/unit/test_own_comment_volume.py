@@ -22,8 +22,8 @@ COMMENT = {
     ".rs": re.compile(r"^\s*//(?!/(?!/)|!)(.*)"),
     "#": re.compile(r"^\s*@?#(?!!)(.*)"),
 }
-# shortcut: line prefixes only; `/* */` and `#!` comments are missed and `//` inside a raw string
-# counts. None exist in the repository today; parse per language if one appears.
+# shortcut: line prefixes only; trailing, `/* */` and `#!` comments are missed and `//` inside a raw string
+# counts. No long one exists in the repository today; parse per language if one appears.
 SOURCES = re.compile(r"(\.rs|\.toml|\.ya?ml|\.sh|(^|/)Makefile)$")
 
 
@@ -42,6 +42,10 @@ def comment_runs(lines: list[str], comment: re.Pattern[str]) -> list[tuple[int, 
     if start:
         runs.append((start, words))
     return runs
+
+
+def test_nothing_loosens_the_decided_limits() -> None:
+    assert OWN == {"exclude": ["tests/fixtures"], "comment-max-volume": 50, "docstring-max-volume": 150}
 
 
 def test_comment_runs_glue_across_blank_lines_and_stop_at_code() -> None:

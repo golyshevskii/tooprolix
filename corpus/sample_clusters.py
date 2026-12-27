@@ -1,7 +1,7 @@
 """
 Draw the annotation sample of `TPX003` clusters and print it with the prose to be judged.
 
-* Near clusters only, by default: a cluster whose weakest edge is 1.0 holds identical text and
+* Near clusters only, by default: a cluster whose weakest edge is 1.0 holds equal shingles and
   says nothing about the 0.75 near threshold. `weakest < 1.0` is conservative: a near edge scoring
   exactly 1.0 counts as exact. `--population exact|all` reaches the rest, and the population used
   is printed in the sample's heading.

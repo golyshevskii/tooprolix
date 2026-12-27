@@ -254,7 +254,7 @@ fn is_operator_here(
 /// Every non-alphanumeric character becomes a space; Unicode letters survive. This is the unit
 /// [`MIN_BLOCK_WORDS`] and the volume limits were calibrated in, so operators are not kept here:
 /// keeping them inflated `TPX001`/`TPX002` counts. The crate-internal `normalize_comparable` keeps
-/// them for `TPX003`.
+/// them for `TPX003`. Must match `corpus/measure.py::normalise`, which measured the limits.
 #[must_use]
 pub fn normalize(text: &str) -> String {
     fold(text, false)
@@ -358,7 +358,8 @@ const SPHINX_FIELDS: [&str; 20] = [
 const SPHINX_FIELDS_WITHOUT_ARGUMENT: [&str; 6] =
     ["return", "returns", "rtype", "vartype", "yield", "yields"];
 
-/// The block with its API-reference scaffolding removed, [`normalize`]d — what `TPX003` compares.
+/// The block without its API-reference scaffolding, [`normalize`]d but for its relational operators —
+/// what `TPX003` compares.
 ///
 /// A parameter table repeated across `post`/`put` cannot be merged, so it is not compared.
 /// Removed: Google `GOOGLE_SECTIONS` blocks, underlined `NUMPY_SECTIONS` blocks, Sphinx
@@ -1386,7 +1387,6 @@ mod tests {
         assert_eq!(report.overruns[0].words, 151);
     }
 
-    // Without this, the exclusion tests above pass against an extractor that returns nothing.
     #[test]
     fn a_block_passing_both_halves_is_kept() {
         let source = "# a comment block that spans two physical lines\n\

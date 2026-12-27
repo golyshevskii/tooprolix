@@ -23,7 +23,6 @@ CORPUS_RUNNERS: tuple[Path, ...] = (REPO_ROOT / "corpus/run_all.sh", REPO_ROOT /
 
 
 def fake(tmp_path: Path, name: str, body: str) -> Path:
-    """Write an executable shell stub and return its path."""
     script = tmp_path / name
     script.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
