@@ -2,8 +2,7 @@ name: Release-plz
 
 # Version bumps and CHANGELOG.md are generated from the Conventional Commits, never written by hand.
 # All configuration lives in release-plz.toml, and that is also the ONE place registry publishing is
-# switched off (`[workspace] publish = false`). It is deliberately NOT set in Cargo.toml, where the
-# same key would disable release-plz altogether — Cargo.toml carries a comment explaining why.
+# switched off (`[workspace] publish = false`).
 on:
   push:
     branches: [main]

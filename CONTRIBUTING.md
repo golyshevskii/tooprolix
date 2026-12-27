@@ -28,7 +28,10 @@ The version effect is release-plz's native Cargo SemVer behaviour, measured with
 | `fix:` and other non-breaking types | patch | patch |
 | `feat:` | patch | minor |
 | `feat!:` / `fix!:` / `BREAKING CHANGE:` | minor | major |
-| any type that breaks the public Rust API (`cargo-semver-checks`) | minor | major |
+| any type with an API break that `cargo-semver-checks` finds | minor | major |
+
+`cargo-semver-checks` finds a removed public function but not a changed return type, so mark every
+breaking change with `!`.
 
 There is no automatic major release before `1.0.0`; choosing `1.0.0` is a deliberate API-stability
 decision. Do not enable `features_always_increment_minor`: release-plz documents that it violates
@@ -43,8 +46,7 @@ Merging the Release PR creates the tag and the GitHub release. The two registrie
 
 - **crates.io is off** — `[workspace] publish = false` in `release-plz.toml` keeps release-plz to
   version, changelog, tag and GitHub release, and `release-plz.yml` withholds
-  `CARGO_REGISTRY_TOKEN` as a backstop. Do **not** add `publish = false` to `Cargo.toml` instead:
-  it silently disables release-plz entirely (see the comment there);
+  `CARGO_REGISTRY_TOKEN` as a backstop;
 - **PyPI is tag-only** — `build-artifacts.yml` records the exact artifact manifest, then its `pypi`
   environment uses Trusted Publishing after approval. No API token is stored.
 
