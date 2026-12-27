@@ -2,14 +2,15 @@
 # once merged, tags and releases. Policy: CONTRIBUTING.md. ruff hand-rolls releases; this is our choice.
 
 [workspace]
-# Publishing to crates.io is off here, NOT via `publish = false` in Cargo.toml: that form makes
-# release-plz skip the package entirely (see the comment there).
+# The one switch that keeps the crate off crates.io.
 publish = false
 
 # Release only when the Release PR is merged, not on every push to main.
 release_always = false
 
-# cargo-semver-checks covers public Rust API compatibility, not Python, CLI or behavioural changes.
+# cargo-semver-checks covers public Rust API compatibility, not Python, CLI or behavioural changes. It
+# runs `build.rs`, so a dependency that needs Python at build time (pyo3) breaks the Release PR job
+# where no suitable interpreter is found, and `make rust.build` would not notice an unused one.
 semver_check = true
 
 # The tag and GitHub release are what the wheel build hangs off.
@@ -17,7 +18,5 @@ git_tag_enable = true
 git_release_enable = true
 
 # The last version comes from the git tag: the crate is never on crates.io, so without this release-plz
-# finds no previous release and never bumps. Costs: it refuses a dirty tree and runs `cargo package`,
-# which compiles the crate — so a build-time Python dependency (pyo3) would break release-plz.yml,
-# and `make rust.build` would not notice an unused one.
+# finds no previous release and never bumps. The version update refuses a dirty tree.
 git_only = true
