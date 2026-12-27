@@ -29,7 +29,6 @@ fn the_public_api_is_reachable_from_another_crate() {
     assert!(block.is_large_enough());
 }
 
-/// A caller's own `From` impl names the error through the crate-root re-export.
 #[test]
 fn the_error_type_is_reachable_through_the_crate_root() {
     let error: tooprolix::Error =

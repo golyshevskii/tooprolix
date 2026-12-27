@@ -238,10 +238,8 @@ pub enum ExitStatus {
 }
 
 impl ExitStatus {
-    /// The number this outcome is reported as.
-    ///
-    /// No `_` arm, so a new variant is a compile error here. `Incomplete => 1` is the line that
-    /// keeps a partial run from exiting 0.
+    // No `_` arm, so a new variant is a compile error here. `Incomplete => 1` is the line that
+    // keeps a partial run from exiting 0.
     pub(crate) const fn code(self) -> u8 {
         match self {
             Self::Success => 0,
@@ -268,21 +266,15 @@ pub enum Format {
     Json,
 }
 
-/// What the command line asked for.
 #[derive(Debug, Clone, PartialEq)]
 enum Invocation {
-    /// `tooprolix check <path>... [--format …]`.
     Check {
-        /// The files or directories to walk, exactly as they were typed.
+        /// Exactly as they were typed.
         paths: Vec<PathBuf>,
-        /// The output format.
         format: Format,
     },
-    /// `tooprolix --help`.
     Help,
-    /// `tooprolix --version` or `tooprolix -V`.
     Version,
-    /// `tooprolix --rules`.
     Rules,
 }
 
@@ -404,10 +396,6 @@ fn reader_stopped_reading(error: &Error) -> bool {
 /// `Ok(())` on `EBADF` (an fd opened read-only, a directory, or closed), so the run would exit in
 /// silence. The dup uses safe code only and dropping it never closes fd 1. The explicit flush is
 /// needed because [`std::io::BufWriter`] drops errors on `Drop`. Non-Unix keeps the old behaviour.
-///
-/// # Errors
-///
-/// [`Error::Output`], with the [`std::io::Error`] unchanged so `status` can read its kind.
 fn emit(write: impl FnOnce(&mut dyn Write) -> std::io::Result<()>) -> Result<(), Error> {
     #[cfg(unix)]
     {
@@ -647,8 +635,6 @@ fn success_line() -> Result<(), Error> {
     }
 }
 
-/// Whether the success line is coloured: stdout is a terminal and `NO_COLOR` is absent or empty.
-///
 /// `NO_COLOR=` (empty) counts as unset, per `no-color.org`.
 fn use_colour(is_terminal: bool, no_color: Option<&OsStr>) -> bool {
     is_terminal && no_color.is_none_or(OsStr::is_empty)
@@ -680,10 +666,7 @@ fn report_skipped(skipped: &[Skipped], config: &Config) {
     }
 }
 
-/// Parses `tooprolix check <path>... [--format …]` and nothing else.
-///
-/// Hand-written: the grammar is too small to justify an argument-parser dependency. `arguments`
-/// excludes the program name; `src/main.rs` does the `.skip(1)`.
+// Hand-written: the grammar is too small to justify an argument-parser dependency.
 fn parse<I: IntoIterator<Item = OsString>>(arguments: I) -> Result<Invocation, Error> {
     let mut arguments = arguments.into_iter().map(|argument| {
         argument
@@ -756,7 +739,6 @@ fn alone<I: Iterator<Item = Result<String, Error>>>(
     }
 }
 
-/// Records the format, refusing a second `--format` rather than letting the last one win.
 fn set_format(slot: &mut Option<Format>, format: Format) -> Result<(), Error> {
     if slot.is_some() {
         return Err(Error::Usage(
@@ -767,7 +749,6 @@ fn set_format(slot: &mut Option<Format>, format: Format) -> Result<(), Error> {
     Ok(())
 }
 
-/// `text` or `json`, and an error that names the alternatives rather than a silent fallback.
 fn parse_format(value: &str) -> Result<Format, Error> {
     match value {
         "text" => Ok(Format::Text),
@@ -781,10 +762,6 @@ fn parse_format(value: &str) -> Result<Format, Error> {
 /// Every Python file under `root`, in whatever order the walk produced.
 ///
 /// Deliberately unsorted, so a missing sort in [`findings`] cannot hide behind an ordered input.
-///
-/// # Errors
-///
-/// [`Error::NotPython`] and [`Error::Walk`].
 fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
     let is_file = root.is_file();
     if is_file && !is_python_source(root) {
@@ -839,8 +816,7 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
         let entry = match entry {
             Ok(entry) => entry,
             // An error below the root is a skip, not exit 2, so one unreadable directory does not
-            // discard the whole run. Depth 0 means the run could not start. An error with no path
-            // or no depth stays fatal. A malformed ignore file is not an error here: as in git, only
+            // discard the whole run. A malformed ignore file is not an error here: as in git, only
             // its bad lines are lost.
             Err(error) => {
                 if let ignore::Error::WithPath { path, err } = &error
@@ -898,7 +874,6 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
     })
 }
 
-/// What a walk found, and what `exclude` kept it from finding.
 struct Walked {
     /// Every Python file the walk yielded, unsorted — see [`python_files`].
     files: Vec<PathBuf>,
@@ -1019,7 +994,6 @@ fn path_identity(path: &Path) -> PathBuf {
     })
 }
 
-/// The configuration context as it appears in a startup error.
 fn config_source_label(config: &Config) -> String {
     config.source.as_ref().map_or_else(
         || "defaults: no [tool.tooprolix] found".to_owned(),
@@ -1214,7 +1188,6 @@ pub(crate) fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R 
     results.into_iter().map(|(_, result)| result).collect()
 }
 
-/// Prints collected diagnostics to stderr, deduplicated and sorted by path.
 fn warn_sorted(mut warnings: Vec<String>) {
     warnings.sort();
     warnings.dedup();
@@ -1371,8 +1344,8 @@ mod tests {
             .collect()
     }
 
-    /// Only a closed pipe is a clean stop; a full disk must stay loud. End-to-end tests cannot
-    /// produce `ENOSPC`, so the decision is pinned here.
+    // Only a closed pipe is a clean stop; a full disk must stay loud. End-to-end tests cannot
+    // produce `ENOSPC`, so the decision is pinned here.
     #[test]
     fn only_a_closed_pipe_is_a_clean_stop() {
         use std::io::ErrorKind;
@@ -1401,7 +1374,6 @@ mod tests {
         );
     }
 
-    /// Both the terminal and `NO_COLOR` must be able to veto colour; empty `NO_COLOR` is unset.
     #[test]
     fn colour_needs_a_terminal_and_the_absence_of_no_color() {
         for (terminal, no_color, expected) in [
@@ -1488,7 +1460,7 @@ mod tests {
         }
     }
 
-    /// `--format yaml` falling back to text would feed prose to a machine-readable pipeline.
+    // `--format yaml` falling back to text would feed prose to a machine-readable pipeline.
     #[test]
     fn a_malformed_command_line_is_never_a_silent_default() {
         for arguments in [
@@ -1513,8 +1485,8 @@ mod tests {
         }
     }
 
-    /// Blocks arrive in reverse order and both detectors contribute, so dropping the sort in
-    /// `findings` fails this test.
+    // Blocks arrive in reverse order and both detectors contribute, so dropping the sort in
+    // `findings` fails this test.
     #[test]
     fn the_findings_are_ordered_whatever_order_the_blocks_arrive_in() {
         let (zebra, zebra_text) = long_comment("z.py", "the zebra module");
@@ -1542,7 +1514,7 @@ mod tests {
         );
     }
 
-    /// Paired: a never-firing rule passes the marked half, an unread marker the unmarked half.
+    // Paired: a never-firing rule passes the marked half, an unread marker the unmarked half.
     #[test]
     fn a_marker_removes_exactly_its_own_finding() {
         let (path, text) = long_comment("api.py", "the retry policy");
@@ -1583,8 +1555,8 @@ mod tests {
         );
     }
 
-    /// Only the "fewer than two members is not a finding" half: identical blocks cannot tell
-    /// before- from after-clustering suppression. The next test covers that.
+    // Only the "fewer than two members is not a finding" half: identical blocks cannot tell
+    // before- from after-clustering suppression. The next test covers that.
     #[test]
     fn a_cluster_that_falls_below_two_members_disappears_entirely() {
         let shared = "import os\n# One rationale, written once and copied into two more modules verbatim,\n\
@@ -1615,11 +1587,9 @@ mod tests {
         );
     }
 
-    /// Suppression happens before clustering, and the weakest edge proves it.
-    ///
-    /// `a.py` and `b.py` are identical; `c.py` differs by one word, so it still clusters at 0.900
-    /// and is the weakest link. Marking `c.py` must report `a.py ~ b.py` at 1.000, not an edge to
-    /// the suppressed file.
+    // `a.py` and `b.py` are identical; `c.py` differs by one word, so it still clusters at 0.900
+    // and is the weakest link. Marking `c.py` must report `a.py ~ b.py` at 1.000, not an edge to
+    // the suppressed file.
     #[test]
     fn a_marker_recomputes_the_weakest_edge_over_the_surviving_members() {
         let exact = "import os\n# The retry budget here is deliberately small, and that matters because\n\
@@ -1654,7 +1624,6 @@ mod tests {
              {before_line}"
         );
 
-        // After marking, the weakest edge is between the survivors.
         assert_eq!(after.len(), 1, "{after:#?}");
         let after_line = after[0].to_string();
         assert_eq!(
@@ -1668,7 +1637,6 @@ mod tests {
         );
     }
 
-    /// `ignore` is wider than a marker, and a marker cannot undo it.
     #[test]
     fn a_rule_in_ignore_stays_off_and_no_marker_turns_it_back_on() {
         let (path, text) = long_comment("api.py", "the retry policy");
@@ -1684,7 +1652,6 @@ mod tests {
         );
     }
 
-    /// One block can be both an overrun and a cluster member, and both findings must survive.
     #[test]
     fn one_block_can_produce_two_findings_under_two_codes() {
         let line = "# The settlement window is described here at length and on purpose.\n";
@@ -1705,7 +1672,6 @@ mod tests {
         assert_eq!(at_a, vec![Rule::CommentVolume, Rule::DuplicateProse]);
     }
 
-    /// A block's own limits are the ones the detector runs with, and the boundary is `>`.
     #[test]
     fn the_configured_limit_is_the_last_size_still_allowed() {
         let text = format!("\"\"\"Overview.\n{}\"\"\"\n", "word ".repeat(9));
@@ -1767,7 +1733,7 @@ mod tests {
         assert_eq!(counts, (1, 1), "shared config reads and matcher builds");
     }
 
-    /// Workers never parse more than the budget at once, except one file larger than it, alone.
+    // Workers never parse more than the budget at once, except one file larger than it, alone.
     #[test]
     fn workers_hold_no_more_than_the_parse_budget() {
         let sizes: Vec<usize> = [PARSE_BUDGET / 3; 30]
@@ -1798,8 +1764,6 @@ mod tests {
         assert_eq!(*budget.held.lock().expect("no worker panicked"), 0);
     }
 
-    /// Results come back in input order however the workers interleave, no input runs no thread,
-    /// and a worker's panic reaches the caller instead of a silently missing result.
     #[test]
     fn in_parallel_keeps_order_and_panics() {
         let items: Vec<u64> = (0..2_000).collect();
@@ -1821,8 +1785,8 @@ mod tests {
         assert!(outcome.is_err(), "a worker's panic was swallowed");
     }
 
-    /// Each per-file glob compiles once per run: compiling it per file cost 22% of a 1 763-file run
-    /// with four entries.
+    // Each per-file glob compiles once per run: compiling it per file cost 22% of a 1 763-file run
+    // with four entries.
     #[test]
     fn a_run_compiles_each_per_file_glob_once() {
         let root = std::env::temp_dir().join(format!(

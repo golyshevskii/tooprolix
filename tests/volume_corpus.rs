@@ -39,11 +39,8 @@ const PINNED_CHECKOUTS: [&str; 10] = [
 /// test prints.
 const EXPECTED_UNPARSEABLE: usize = 6;
 
-/// Every Python file under `root`, skipping symlinks so a linked tree is not counted twice.
-///
-/// # Errors
-///
-/// Any [`fs::read_dir`] failure: an unreadable checkout must not read as "zero findings".
+/// Every Python file under `root`, skipping symlinks so a linked tree is not counted twice. A read
+/// failure is an error: an unreadable checkout must not read as "zero findings".
 fn python_files(root: &Path, found: &mut Vec<PathBuf>) -> std::io::Result<()> {
     for entry in fs::read_dir(root)? {
         let path = entry?.path();
@@ -72,9 +69,6 @@ struct Scan {
     unparseable: usize,
 }
 
-/// # Panics
-///
-/// If the checkout cannot be walked or one of its files cannot be read.
 fn scan(repo: &Path, limits: Limits) -> Scan {
     let mut files = Vec::new();
     python_files(repo, &mut files)
@@ -121,8 +115,8 @@ fn checkouts() -> PathBuf {
     root
 }
 
-/// Not corpus-backed, so it runs in CI. [`extract`] matches the extension case-insensitively, so a
-/// walker comparing `== "py"` would silently skip `LOUD.PY`.
+// Not corpus-backed, so it runs in CI. [`extract`] matches the extension case-insensitively, so a
+// walker comparing `== "py"` would silently skip `LOUD.PY`.
 #[test]
 fn the_walk_accepts_the_same_files_extract_does() {
     let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join("walk_case");
@@ -146,12 +140,9 @@ fn the_walk_accepts_the_same_files_extract_does() {
     }
 }
 
-/// A floor, not per-repository counts (those would redden on every re-pin): limits that fire
-/// nowhere fail. The printed `TPX002` / `TPX001` figures are the floor table in
-/// `docs/rules-and-configuration.md`.
-///
-/// A weak assertion over an unknown input is empty, so the input is pinned: [`PINNED_CHECKOUTS`],
-/// propagated walk errors, and [`EXPECTED_UNPARSEABLE`].
+// A floor, not per-repository counts (those would redden on every re-pin): limits that fire nowhere
+// fail. The input is pinned by [`PINNED_CHECKOUTS`], propagated walk errors and
+// [`EXPECTED_UNPARSEABLE`].
 #[test]
 #[ignore = "needs corpus/checkouts on disk"]
 fn volume_finds_something_on_the_corpus() {

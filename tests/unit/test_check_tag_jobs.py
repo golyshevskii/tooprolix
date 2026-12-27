@@ -215,7 +215,6 @@ def test_the_environment_gated_publish_job_is_not_a_circular_preapproval_require
 
 
 def test_only_the_named_publish_job_is_exempt_from_preapproval_success(tmp_path: Path) -> None:
-    """Any other pending or unexpected job still fails closed."""
     assert grade(tmp_path, (*COMPLETE, ("publish-lookalike", None)), names()) == 1
 
 
@@ -230,7 +229,6 @@ def test_a_job_that_has_not_finished_blocks_publication(tmp_path: Path) -> None:
 
 
 def test_a_run_of_another_commit_blocks_publication(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """Every expected job succeeded, but in a run of another commit."""
     assert grade(tmp_path, COMPLETE, names(), head_sha=OTHER_SHA) == 1
     assert OTHER_SHA in capsys.readouterr().err
 

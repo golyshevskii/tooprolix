@@ -110,7 +110,6 @@ def _sdist(path: Path) -> tuple[list[str], bytes]:
 
 
 def _member_bytes(path: Path, member: str) -> bytes:
-    """Read one named member from a wheel or sdist."""
     if path.suffix == ".whl":
         with zipfile.ZipFile(path) as archive:
             return archive.read(member)

@@ -178,7 +178,6 @@ fn narrative_follows_python_physical_lines() {
     }
 }
 
-/// Volume is measured in normalised words, so physical wrapping cannot decide eligibility.
 #[test]
 fn one_line_volume_matches_wrapped_prose_in_text_and_json() {
     let scratch = Scratch::new("one-line-volume");
@@ -253,7 +252,6 @@ fn one_line_volume_matches_wrapped_prose_in_text_and_json() {
     }
 }
 
-/// The configured maxima are allowed values for one-line prose in both output formats.
 #[test]
 fn one_line_volume_boundaries_are_silent_in_text_and_json() {
     let scratch = Scratch::new("one-line-volume-boundaries");
@@ -287,7 +285,6 @@ fn one_line_volume_boundaries_are_silent_in_text_and_json() {
     }
 }
 
-/// Tool-looking labels that were not already pragmas cannot split a long comment run and hide it.
 #[test]
 fn new_tool_directive_prefixes_do_not_hide_comment_volume() {
     // 151 words on sixteen lines; the directive makes seventeen.
@@ -320,7 +317,6 @@ fn new_tool_directive_prefixes_do_not_hide_comment_volume() {
     }
 }
 
-/// `comment-max-volume = 0` reaches a trailing comment, and the marker above its line silences it.
 #[test]
 fn a_zero_comment_limit_reaches_trailing_comments() {
     let scratch = Scratch::new("trailing-comment-ban");
@@ -344,13 +340,8 @@ fn a_zero_comment_limit_reaches_trailing_comments() {
     );
 }
 
-/// `per-file-*-max-volume` tables set a limit for the files a glob matches, so one project can
-/// ban comments in some files and keep the word limit everywhere else.
-///
-/// Globs read like `exclude`: relative to the configuration file, a bare name at any depth, a
-/// trailing `/` for a directory and everything under it. Overlapping globs take the smallest
-/// limit, so the answer does not depend on table order and a ban cannot be widened away; a
-/// table may also raise a limit. The same answer holds when the check runs from a subdirectory.
+// Overlapping globs take the smallest limit, so the answer does not depend on table order and a ban
+// cannot be widened away.
 #[test]
 fn per_file_tables_set_the_limit_for_the_files_they_match() {
     let scratch = Scratch::new("per-file-limits");
@@ -430,8 +421,8 @@ fn per_file_comment_limit_matches_a_literal_leading_hash() {
     assert_eq!(findings[0]["path"], "./h/#demo.py");
 }
 
-/// Whitespace between own-line comments cannot reset accumulated `TPX001` volume, or the limit
-/// could be dodged by pressing Enter. The whole stdout is pinned: the summary proves one finding.
+// Otherwise the limit could be dodged by pressing Enter. The whole stdout is pinned: the summary
+// proves one finding.
 #[test]
 fn blank_lines_do_not_reset_comment_volume() {
     let first = "# alpha beta gamma delta epsilon zeta";
@@ -505,7 +496,6 @@ fn blank_lines_do_not_reset_comment_volume() {
     assert_eq!(stderr_of(&output), "", "{output:?}");
 }
 
-/// Existing markers suppress one-line volume, while a parse failure still makes the run partial.
 #[test]
 fn one_line_volume_suppression_does_not_hide_an_incomplete_run() {
     let scratch = Scratch::new("one-line-volume-suppression");
@@ -556,7 +546,6 @@ fn one_line_volume_suppression_does_not_hide_an_incomplete_run() {
     assert!(stderr_of(&incomplete_json).contains("malformed.py"));
 }
 
-/// New small blocks use volume relevance, while the old duplicate floor keeps its warning contract.
 #[test]
 fn unknown_marker_relevance_preserves_the_old_floor_and_gates_new_one_line_blocks() {
     // Same two-word maximum: the first block is under it and too short for TPX003; the second is
@@ -631,7 +620,6 @@ fn unknown_marker_relevance_preserves_the_old_floor_and_gates_new_one_line_block
     );
 }
 
-/// Volume warnings use the same threshold as findings, before block suppression is applied.
 #[test]
 fn volume_marker_warnings_share_eligibility_but_not_suppression() {
     for (kind, code) in [("comment", "TPX001"), ("docstring", "TPX002")] {
@@ -699,8 +687,7 @@ fn volume_marker_warnings_share_eligibility_but_not_suppression() {
     }
 }
 
-/// The exit contract, all three codes, in one test so a CLI that always exits 0 cannot pass.
-/// Exit 2 now means only a run that cannot start; the `broken` tree is partial (exit 1).
+// All three codes in one test, so a CLI that always exits 0 cannot pass.
 #[test]
 fn the_exit_code_says_which_of_the_three_outcomes_happened() {
     // A missing fixture must fail here, not read as "no findings".
@@ -727,7 +714,6 @@ fn the_exit_code_says_which_of_the_three_outcomes_happened() {
         "exit 1 with an empty stdout is a finding nobody can act on"
     );
 
-    // An unparsable file is measured as far as it goes and is never 0.
     assert_eq!(broken.status.code(), Some(1), "broken: {broken:?}");
     assert!(
         stdout_of(&broken).contains("TPX002"),
@@ -748,8 +734,8 @@ fn the_exit_code_says_which_of_the_three_outcomes_happened() {
     assert_eq!(stdout_of(&cannot_start), "");
 }
 
-/// A parse failure does not withhold the findings of files that did parse. The finding is first
-/// proved real on its own, or this would pass on a fixture with nothing to report.
+// The finding is first proved real on its own, or this would pass on a fixture with nothing to
+// report.
 #[test]
 fn a_parse_failure_no_longer_withholds_the_findings_of_the_files_that_did_parse() {
     let reachable = tooprolix(&["check", "tests/fixtures/broken/long_docstring.py"]);
@@ -826,6 +812,16 @@ impl Drop for Scratch {
     }
 }
 
+// The limits in this repository's own `pyproject.toml` bind its Python; `make test` holds the Rust to them.
+#[test]
+fn this_repository_passes_its_own_check() {
+    let output = tooprolix(&["check", "."]);
+
+    assert_eq!(stdout_of(&output), CLEAN_STDOUT);
+    assert_eq!(stderr_of(&output), "");
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+}
+
 /// Long enough for `TPX001`, repeated verbatim like a licence header.
 const SHARED_RATIONALE: &str = "\
 import os
@@ -833,7 +829,6 @@ import os
 # The retry budget is small because the upstream service rate limits us.
 ";
 
-/// A path that does not exist is a tool error, not an empty repository.
 #[test]
 fn an_unreadable_path_is_an_error_and_not_a_clean_tree() {
     let output = tooprolix(&["check", "tests/fixtures/does-not-exist"]);
@@ -847,8 +842,6 @@ fn an_unreadable_path_is_an_error_and_not_a_clean_tree() {
     );
 }
 
-/// All three shipping codes render, sorted by address, with an ordered aggregate, and the run is
-/// byte-identical.
 #[test]
 fn the_findings_are_ordered_and_the_run_is_reproducible() {
     // JSON too: order-dependent ties between equal edges would flap `weakest` and `locations`
@@ -892,7 +885,6 @@ fn the_findings_are_ordered_and_the_run_is_reproducible() {
     );
 }
 
-/// A finding says where the block ends, checked against the JSON `end_line` of the same finding.
 #[test]
 fn a_finding_addresses_the_whole_block_and_not_only_its_first_line() {
     let json = tooprolix(&[
@@ -915,8 +907,8 @@ fn a_finding_addresses_the_whole_block_and_not_only_its_first_line() {
     );
 }
 
-/// Every address on a `TPX003` line carries the range. The whole line is pinned: a substring check
-/// would miss a range dropped from the `weakest` pair alone.
+// The whole line is pinned: a substring check would miss a range dropped from the `weakest` pair
+// alone.
 #[test]
 fn every_address_on_a_cluster_line_carries_the_range() {
     let output = tooprolix(&["check", "tests/fixtures/dup-corpus"]);
@@ -934,8 +926,8 @@ fn every_address_on_a_cluster_line_carries_the_range() {
     );
 }
 
-/// A clean full run says so in plain bytes. `Command::output` gives a pipe, so the explicit `ESC`
-/// scan keeps the colour rule if the wording changes.
+// `Command::output` gives a pipe, so the explicit `ESC` scan keeps the colour rule if the wording
+// changes.
 #[test]
 fn a_clean_full_run_says_so_and_a_pipe_receives_no_escape_codes() {
     let output = tooprolix(&["check", "tests/fixtures/clean"]);
@@ -954,8 +946,6 @@ fn a_clean_full_run_says_so_and_a_pipe_receives_no_escape_codes() {
     );
 }
 
-/// A partial run with no findings must not claim the tree passed; the summary carries the
-/// incomplete state.
 #[test]
 fn a_partial_run_with_nothing_to_report_prints_no_success_line() {
     let scratch = Scratch::new("partial-no-success-line");
@@ -976,7 +966,6 @@ fn a_partial_run_with_nothing_to_report_prints_no_success_line() {
     );
 }
 
-/// A single file is a legal target, and `--help` has to say what it can and cannot find.
 #[test]
 fn a_single_file_is_checked_and_the_help_says_what_that_misses() {
     let single = tooprolix(&["check", "tests/fixtures/dup-corpus/client.py"]);
@@ -1011,7 +1000,6 @@ fn a_single_file_is_checked_and_the_help_says_what_that_misses() {
     );
 }
 
-/// Several explicit files form one report, so cross-file TPX003 still sees every block.
 #[test]
 fn multiple_explicit_paths() {
     let text = tooprolix(&[
@@ -1153,7 +1141,6 @@ fn explicit_socket_aliases_are_skipped_once() {
     }
 }
 
-/// An explicitly named file wins over every spelling of the same file reached by a walk.
 #[test]
 #[cfg(unix)]
 fn explicit_path_wins_over_walked_duplicate() {
@@ -1213,7 +1200,6 @@ fn explicit_path_wins_over_walked_duplicate() {
     assert_eq!(paths, vec!["excluded.py", "visible.py"]);
 }
 
-/// Several targets cannot make CLI order choose between different project configurations.
 #[test]
 fn conflicting_explicit_path_configurations() {
     let scratch = Scratch::new("conflicting-configs");
@@ -1417,7 +1403,6 @@ fn a_symlinked_configuration_keeps_its_discovered_identity_and_exclude_base() {
     }
 }
 
-/// `.` is one of the three path forms the user confirmed, and it must not be special-cased.
 #[test]
 fn a_directory_and_a_dot_are_the_same_walk() {
     let dot = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
@@ -1433,7 +1418,6 @@ fn a_directory_and_a_dot_are_the_same_walk() {
     assert_eq!(stdout_of(&dot), rebased);
 }
 
-/// Nothing outside the fixture trees leaks into a run: paths are printed as they were reached.
 #[test]
 fn the_reported_path_is_the_one_the_user_typed() {
     let output = tooprolix(&["check", "tests/fixtures/dup-corpus/config.py"]);
@@ -1445,7 +1429,6 @@ fn the_reported_path_is_the_one_the_user_typed() {
     );
 }
 
-/// A file that is not Python is a tool error rather than a quiet zero.
 #[test]
 fn a_non_python_file_named_directly_is_an_error() {
     let output = tooprolix(&["check", "README.md"]);
@@ -1458,7 +1441,6 @@ fn a_non_python_file_named_directly_is_an_error() {
     );
 }
 
-/// A walk that visited nothing must not read as a clean report.
 #[test]
 fn a_directory_with_no_python_is_reported_rather_than_scored_clean() {
     let empty = repository_root().join("target/tests/empty-tree");
@@ -1478,8 +1460,6 @@ fn a_directory_with_no_python_is_reported_rather_than_scored_clean() {
     );
 }
 
-/// The JSON parses, carries its version and keeps both finding shapes. Checked as parsed JSON, not
-/// bytes, pinning every field a consumer reads.
 #[test]
 fn the_json_document_is_valid_versioned_and_carries_both_shapes() {
     let output = tooprolix(&["check", "tests/fixtures/dup-corpus", "--format", "json"]);
@@ -1565,7 +1545,6 @@ fn the_json_document_is_valid_versioned_and_carries_both_shapes() {
     );
 }
 
-/// AC3's own gate, run the way the acceptance criterion words it: through a real Python parser.
 #[test]
 fn the_json_document_parses_in_python() {
     let output = tooprolix(&["check", "tests/fixtures/dup-corpus", "--format", "json"]);
@@ -1598,8 +1577,8 @@ fn the_json_document_parses_in_python() {
     assert_eq!(stdout_of(&python).trim(), "2 3 True");
 }
 
-/// The paired opt-out: "marked is silent" passes on a rule that never fires and "unmarked fires" on a
-/// marker never read, so both are asserted together.
+// The paired opt-out: "marked is silent" passes on a rule that never fires and "unmarked fires" on a
+// marker never read, so both are asserted together.
 #[test]
 fn a_marker_silences_its_own_block_and_only_its_own_rule() {
     let output = tooprolix(&["check", "tests/fixtures/optout"]);
@@ -1633,7 +1612,6 @@ fn a_marker_silences_its_own_block_and_only_its_own_rule() {
         "got {flagged:#?}"
     );
 
-    // A marker naming an unknown code warns and silences nothing.
     assert!(
         stderr_of(&output).contains("`TPX999` in an opt-out marker is not a rule code"),
         "an unknown code in a marker was swallowed: {:?}",
@@ -1646,8 +1624,7 @@ fn a_marker_silences_its_own_block_and_only_its_own_rule() {
     );
 }
 
-/// Prose is never eaten by a comment that merely looks marker-shaped (`# !important: ...`), and a
-/// BOM in front of a real marker does not disable it. Each case has a control that must fire.
+// Each case has a control that must fire.
 #[test]
 fn ordinary_prose_is_not_swallowed_by_a_marker_shaped_comment() {
     // One 160-word line: dropping the line above would take the block below the two-line gate.
@@ -1736,8 +1713,6 @@ fn ordinary_prose_is_not_swallowed_by_a_marker_shaped_comment() {
     );
 }
 
-/// A word in the reason cannot silence a rule the marker never named, least of all the blanket
-/// literal.
 #[test]
 fn a_word_in_the_reason_cannot_silence_a_rule_the_marker_never_named() {
     // Still over the limit and multi-line without its marker line, so "no finding" is unambiguous.
@@ -1784,7 +1759,6 @@ fn a_word_in_the_reason_cannot_silence_a_rule_the_marker_never_named() {
         stdout_of(&c1)
     );
 
-    // Neither reason may take the finding away.
     assert!(
         stdout_of(&c2).contains("TPX001"),
         "`TPX*` in the reason position set the blanket: {:?} / {:?}",
@@ -1798,7 +1772,6 @@ fn a_word_in_the_reason_cannot_silence_a_rule_the_marker_never_named() {
         stderr_of(&c4)
     );
 
-    // An unrecognised token in the comma list warns.
     assert!(
         stdout_of(&c3).contains("TPX001"),
         "`TPX0*` suppressed a rule: {}",
@@ -1811,12 +1784,10 @@ fn a_word_in_the_reason_cannot_silence_a_rule_the_marker_never_named() {
     );
 }
 
-/// A near-miss marker (a forgotten `!` leaves `# TPX002`) is reported, and reported is all it is:
-///
-/// 1. the 0.1.0 marker warns, in both positions it can occupy;
-/// 2. it silences nothing;
-/// 3. it does not change the exit code, in either direction;
-/// 4. a working marker produces no warning at all.
+// 1. the 0.1.0 marker warns, in both positions it can occupy;
+// 2. it silences nothing;
+// 3. it does not change the exit code, in either direction;
+// 4. a working marker produces no warning at all.
 #[test]
 fn a_comment_that_was_aiming_at_a_marker_is_reported_without_changing_the_outcome() {
     let long_comment =
@@ -1940,7 +1911,6 @@ fn a_comment_that_was_aiming_at_a_marker_is_reported_without_changing_the_outcom
     );
 }
 
-/// One physical near-miss is one diagnostic even when it neighbours a docstring.
 #[test]
 fn a_near_miss_is_reported_once_per_physical_line() {
     let scratch = Scratch::new("near-miss-once");
@@ -1962,7 +1932,6 @@ fn a_near_miss_is_reported_once_per_physical_line() {
     }
 }
 
-/// `.gitignore` is respected, and the fixture is proved capable of the finding it suppresses.
 #[test]
 fn the_walk_respects_gitignore_and_the_fixture_can_prove_it() {
     let scratch = Scratch::new("gitignore");
@@ -1993,7 +1962,7 @@ fn the_walk_respects_gitignore_and_the_fixture_can_prove_it() {
     );
 }
 
-/// `0` bans every comment and docstring, a wordless one too: `# ---` and `"..."` passed as 0 words.
+// `0` bans every comment and docstring, a wordless one too: `# ---` and `"..."` passed as 0 words.
 #[test]
 fn a_zero_limit_bans_prose_without_words() {
     let scratch = Scratch::new("wordless-ban");
@@ -2011,7 +1980,7 @@ fn a_zero_limit_bans_prose_without_words() {
     );
 }
 
-/// The document lists what `exclude` removed; a link was dropped when its target was measured.
+// The link used to be dropped from `excluded` when its target was measured.
 #[cfg(unix)]
 #[test]
 fn an_excluded_symlink_is_listed_although_its_target_is_measured() {
@@ -2034,7 +2003,6 @@ fn an_excluded_symlink_is_listed_although_its_target_is_measured() {
     assert_eq!(document_of(&named)["excluded"], serde_json::json!([]));
 }
 
-/// The walk does not follow symlinks, so one file behind two names is one file.
 #[test]
 #[cfg(unix)]
 fn the_walk_does_not_follow_symlinks() {
@@ -2071,8 +2039,8 @@ fn the_walk_does_not_follow_symlinks() {
     );
 }
 
-/// Hidden entries are skipped: the only defence against linting `.venv`. This diverges from ruff,
-/// which has a default `exclude` list we do not ship.
+// Hidden entries are skipped: the only defence against linting `.venv`. This diverges from ruff,
+// which has a default `exclude` list we do not ship.
 #[test]
 fn the_walk_skips_hidden_entries() {
     let scratch = Scratch::new("hidden");
@@ -2101,7 +2069,7 @@ fn the_walk_skips_hidden_entries() {
     );
 }
 
-/// There is no `--` end-of-options marker; the `./-name.py` workaround `--help` documents works.
+// There is no `--` end-of-options marker; the `./-name.py` workaround `--help` documents works.
 #[test]
 fn a_path_beginning_with_a_dash_is_reachable_only_as_documented() {
     let scratch = Scratch::new("dash");
@@ -2147,7 +2115,6 @@ fn a_path_beginning_with_a_dash_is_reachable_only_as_documented() {
     );
 }
 
-/// `[tool.tooprolix]` reaches the detectors, and each key reaches its own rule.
 #[test]
 fn the_project_configuration_changes_what_is_reported() {
     let scratch = Scratch::new("config");
@@ -2218,8 +2185,7 @@ fn the_project_configuration_changes_what_is_reported() {
     );
 }
 
-/// A broken configuration is exit 2, naming the file and the mistake, never a silent default.
-/// A 6/8 pair is one finding at the default and none at 0.8; exact copies stay at 1.0.
+// A 6/8 pair is one finding at the default and none at 0.8; exact copies stay at 1.0.
 #[test]
 fn duplicate_min_similarity_moves_the_tpx003_edge() {
     let scratch = Scratch::new("min-similarity");
@@ -2294,8 +2260,7 @@ fn a_broken_configuration_is_a_tool_error_and_not_a_default() {
     }
 }
 
-/// The configuration is found from the checked path, not the working directory, so a CI job that
-/// changes directory keeps its thresholds.
+// So a CI job that changes directory keeps its thresholds.
 #[test]
 fn the_configuration_is_found_relative_to_the_checked_path() {
     let scratch = Scratch::new("discovery");
@@ -2325,8 +2290,8 @@ fn the_configuration_is_found_relative_to_the_checked_path() {
     );
 }
 
-/// A clean run says so in text, and is exactly one document in JSON: zero bytes would look like a
-/// crash, and an appended success line fails parsing of the whole stdout.
+// Zero bytes would look like a crash, and an appended success line fails parsing of the whole
+// stdout.
 #[test]
 fn a_clean_run_says_so_in_text_and_is_only_a_document_in_json() {
     let text = tooprolix(&["check", "tests/fixtures/clean"]);
@@ -2365,8 +2330,8 @@ fn long_comment(subject: &str) -> String {
     format!("# The {subject} is described here at length and entirely on purpose.\n").repeat(20)
 }
 
-/// The tree of a source is as deep as the source is long, so no fixed stack is enough: 1.2 million
-/// operators overflowed 64 MiB, in code and in a comment tried as code.
+// The tree of a source is as deep as the source is long, so no fixed stack is enough: 1.2 million
+// operators overflowed 64 MiB, in code and in a comment tried as code.
 #[test]
 fn a_tree_deeper_than_the_worker_stack_is_parsed_rather_than_a_crash() {
     let scratch = Scratch::new("deeper-than-the-stack");
@@ -2379,8 +2344,8 @@ fn a_tree_deeper_than_the_worker_stack_is_parsed_rather_than_a_crash() {
     assert_eq!(output.status.code(), Some(0), "{output:?}");
 }
 
-/// The parser recurses once per nesting level, and a stack overflow is an abort: no exit code, no
-/// output. On the main thread's 8 MiB a debug build died at 2 000 nested parentheses.
+// The parser recurses once per nesting level, and a stack overflow is an abort: no exit code, no
+// output. On the main thread's 8 MiB a debug build died at 2 000 nested parentheses.
 #[test]
 fn deep_nesting_is_parsed_rather_than_a_crash() {
     let scratch = Scratch::new("deep-nesting");
@@ -2401,8 +2366,8 @@ fn deep_nesting_is_parsed_rather_than_a_crash() {
     );
 }
 
-/// Valid Python, yet the commented-out-code test parses the comment as code; 40 000 levels
-/// overflowed the worker stack of a release build.
+// Valid Python, yet the commented-out-code test parses the comment as code; 40 000 levels
+// overflowed the worker stack of a release build.
 #[test]
 fn a_deeply_nested_comment_is_measured_rather_than_a_crash() {
     let scratch = Scratch::new("deep-comment");
@@ -2432,15 +2397,14 @@ fn a_deeply_nested_comment_is_measured_rather_than_a_crash() {
     );
 }
 
-/// An excluded file is neither checked nor a reason to fail. The "before" run proves the fixture
-/// fails; the "after" run proves `exclude` did not swallow the whole tree.
+// The "before" run proves the fixture fails; the "after" run proves `exclude` did not swallow the
+// whole tree.
 #[test]
 fn an_excluded_unparsable_file_is_not_a_measurement_failure() {
     let scratch = Scratch::new("exclude-broken");
     scratch.write("vendor/parser_fixture.py", "def f(:\n    pass\n");
     scratch.write("app.py", "\"\"\"A short docstring.\"\"\"\n");
 
-    // Without the key first, to prove the tree really fails.
     let before = scratch.check(&[]);
     scratch.write(
         "pyproject.toml",
@@ -2448,7 +2412,6 @@ fn an_excluded_unparsable_file_is_not_a_measurement_failure() {
     );
     let after = scratch.check(&[]);
 
-    // The unparsable file is visible before, so excluding it is not a no-op.
     assert_eq!(
         before.status.code(),
         Some(1),
@@ -2475,13 +2438,7 @@ fn an_excluded_unparsable_file_is_not_a_measurement_failure() {
     );
 }
 
-/// The glob is matched against the path relative to the configuration file, not the basename. The
-/// third file makes a basename matcher observable:
-///
-/// | matcher | excluded | surviving blocks | reported |
-/// |---|---|---|---|
-/// | relative path (correct) | `vendor/copy.py` | `keep/copy.py`, `anchor.py` | `TPX003 in 2 places` |
-/// | basename (the mutation) | both `copy.py` | `anchor.py` | nothing, exit 0 |
+// Not on the basename: a basename matcher would exclude both `copy.py` and report nothing.
 #[test]
 fn exclude_is_matched_on_the_path_relative_to_the_configuration_file_not_on_the_basename() {
     let scratch = Scratch::new("exclude-relative");
@@ -2527,8 +2484,8 @@ fn exclude_is_matched_on_the_path_relative_to_the_configuration_file_not_on_the_
     );
 }
 
-/// The relative base is the configuration file's directory even when the walk starts below it:
-/// from `pkg`, `./generated/g.py` must still match a glob written as `pkg/generated`.
+// The relative base is the configuration file's directory even when the walk starts below it:
+// from `pkg`, `./generated/g.py` must still match a glob written as `pkg/generated`.
 #[test]
 fn exclude_means_the_same_thing_from_a_subdirectory_as_from_the_project_root() {
     let scratch = Scratch::new("exclude-subdir");
@@ -2565,7 +2522,7 @@ fn exclude_means_the_same_thing_from_a_subdirectory_as_from_the_project_root() {
     );
 }
 
-/// The root `.gitattributes` sits above the walk root, as for `tooprolix check src`.
+// The root `.gitattributes` sits above the walk root, as for `tooprolix check src`.
 #[test]
 fn a_generated_or_vendored_file_is_not_compared_but_its_volume_counts() {
     let scratch = Scratch::new("linguist-generated");
@@ -2619,7 +2576,7 @@ fn a_generated_or_vendored_file_is_not_compared_but_its_volume_counts() {
     );
 }
 
-/// The repository root sits above the walk root, as for `tooprolix check src`.
+// The repository root sits above the walk root, as for `tooprolix check src`.
 #[test]
 fn copies_kept_on_purpose_by_self_contained_trees_are_not_reported() {
     let rationale = |sentence: &str| format!("x = 1\n# {sentence}\n# {sentence}\n");
@@ -2685,7 +2642,6 @@ fn copies_kept_on_purpose_by_self_contained_trees_are_not_reported() {
     );
 }
 
-/// The `TPX003` lines of `output`.
 fn duplicates_in(output: &Output) -> Vec<&str> {
     stdout_of(output)
         .lines()
@@ -2693,8 +2649,8 @@ fn duplicates_in(output: &Output) -> Vec<&str> {
         .collect()
 }
 
-/// A public docstring is the reference `help()` shows, so copies that are all public leave nothing
-/// to delete; one private copy does, and the finding names them all. Volume counts every one.
+// A public docstring is the reference `help()` shows, so copies that are all public leave nothing
+// to delete; one private copy does, and the finding names them all. Volume counts every one.
 #[test]
 fn copies_of_public_reference_are_reported_only_with_another_copy() {
     let scratch = Scratch::new("public-reference");
@@ -2718,7 +2674,6 @@ fn copies_of_public_reference_are_reported_only_with_another_copy() {
     assert!(reported[0].contains("in 3 places"), "{mixed:?}");
 }
 
-/// A copied file is one copy to merge, not one explanation per block; its notes are no finding.
 #[test]
 fn the_notes_of_a_copied_file_are_not_reported() {
     let note = |sentence: &str| format!("# {sentence}\n# {sentence}\n");
@@ -2786,7 +2741,6 @@ fn ten_lines(shared: &[&str], own: &str) -> String {
     lines.join("\n") + "\n"
 }
 
-/// A copy holds seven tenths of the smaller file's lines; at six tenths it is a fork.
 #[test]
 fn a_copy_holds_seven_tenths_of_the_smaller_files_lines() {
     let shared = ["s_0 = 0", "s_1 = 1", "s_2 = 2", "s_3 = 3", "s_4 = 4"];
@@ -2810,8 +2764,6 @@ fn a_copy_holds_seven_tenths_of_the_smaller_files_lines() {
     }
 }
 
-/// Copying is not transitive: three files of one name are copies only if every two of them are,
-/// however their paths are spelled.
 #[test]
 fn three_files_of_one_name_are_copies_only_if_every_two_are() {
     let scratch = Scratch::new("copy-pairs");
@@ -2843,7 +2795,6 @@ fn three_files_of_one_name_are_copies_only_if_every_two_are() {
     }
 }
 
-/// Lines ended by a carriage return alone are still lines to the copy check.
 #[test]
 fn a_copy_with_carriage_return_line_endings_is_a_copy() {
     let scratch = Scratch::new("copy-cr");
@@ -2862,7 +2813,6 @@ fn a_copy_with_carriage_return_line_endings_is_a_copy() {
     assert!(duplicates_in(&output).is_empty(), "{output:?}");
 }
 
-/// A note that names the module it defers to is already deduplicated.
 #[test]
 fn a_note_naming_another_module_of_the_run_is_not_compared() {
     let scratch = Scratch::new("cited-owner");
@@ -2953,9 +2903,9 @@ fn a_note_naming_another_module_of_the_run_is_not_compared() {
     );
 }
 
-/// Trees are read below the repository root, not the walk root or the configuration file: files
-/// handed over as pre-commit hands them, beside a `pyproject.toml` inside `examples`, are examples;
-/// one bundle name in two repositories is two bundles.
+// Trees are read below the repository root, not the walk root or the configuration file: files
+// handed over as pre-commit hands them, beside a `pyproject.toml` inside `examples`, are examples;
+// one bundle name in two repositories is two bundles.
 #[test]
 fn trees_are_read_below_the_repository_root() {
     let copy = |sentence: &str| format!("x = 1\n# {sentence}\n# {sentence}\n");
@@ -2986,8 +2936,8 @@ fn trees_are_read_below_the_repository_root() {
     assert_eq!(stdout_of(&siblings), CLEAN_STDOUT, "{siblings:?}");
 }
 
-/// The `./x` anchor is relative to the configuration file, not the walk root; rebased, `./generated`
-/// would match `pkg/generated` when run from `pkg`.
+// The `./x` anchor is relative to the configuration file, not the walk root; rebased, `./generated`
+// would match `pkg/generated` when run from `pkg`.
 #[test]
 fn an_anchored_entry_stays_anchored_to_the_configuration_file_from_a_subdirectory() {
     // The same name at the root and inside the package, so a rebased anchor is visible.
@@ -3005,7 +2955,6 @@ fn an_anchored_entry_stays_anchored_to_the_configuration_file_from_a_subdirector
         let from_root = scratch.check(&[]);
         let from_pkg = scratch.check_from("pkg", ".");
 
-        // From the root the anchor selects only the top-level one.
         assert!(
             !stdout_of(&from_root).contains("top.py")
                 && stdout_of(&from_root).contains("g.py")
@@ -3013,7 +2962,6 @@ fn an_anchored_entry_stays_anchored_to_the_configuration_file_from_a_subdirector
             "`{entry}` from the root did not select exactly the top-level `generated`: {}",
             stdout_of(&from_root)
         );
-        // Starting below the base does not re-anchor it.
         assert!(
             stdout_of(&from_pkg).contains("g.py") && stdout_of(&from_pkg).contains("keep.py"),
             "`{entry}` swallowed `pkg/generated` when the walk started at `pkg`, so the anchor was \
@@ -3023,8 +2971,8 @@ fn an_anchored_entry_stays_anchored_to_the_configuration_file_from_a_subdirector
     }
 }
 
-/// `exclude` is a second layer over `.gitignore`, not a replacement: the crate's default override
-/// matcher would bring ignored files back.
+// `exclude` is a second layer over `.gitignore`, not a replacement: the crate's default override
+// matcher would bring ignored files back.
 #[test]
 fn exclude_adds_to_gitignore_rather_than_replacing_it() {
     let scratch = Scratch::new("exclude-gitignore");
@@ -3060,8 +3008,7 @@ fn exclude_adds_to_gitignore_rather_than_replacing_it() {
     );
 }
 
-/// A path named directly on the command line is checked even when a glob excludes it, as in ruff:
-/// `exclude` steers the walk, not explicit requests.
+// As in ruff: `exclude` steers the walk, not explicit requests.
 #[test]
 fn an_explicitly_named_path_is_checked_even_when_it_is_excluded() {
     let scratch = Scratch::new("exclude-explicit");
@@ -3075,7 +3022,6 @@ fn an_explicitly_named_path_is_checked_even_when_it_is_excluded() {
     let named_file = scratch.check_from("", "vendor/loud.py");
     let named_directory = scratch.check_from("", "vendor");
 
-    // The walk skips it; naming it does not.
     assert_eq!(walked.status.code(), Some(0), "{walked:?}");
     assert!(
         stderr_of(&walked).contains("excluded"),
@@ -3118,8 +3064,7 @@ fn exclude_preserves_the_extension_of_an_explicit_symlink() {
     );
 }
 
-/// `exclude` does not switch symlink following back on: adding a filter layer is how a walk gets
-/// rebuilt with different options.
+// Adding a filter layer is how a walk gets rebuilt with different options.
 #[test]
 #[cfg(unix)]
 fn exclude_does_not_make_the_walk_follow_symlinks() {
@@ -3150,8 +3095,6 @@ fn exclude_does_not_make_the_walk_follow_symlinks() {
     );
 }
 
-/// A glob that matches the whole tree must not be a silent green: exit 0 stays, but stderr says
-/// nothing was measured and names `exclude` as the reason.
 #[test]
 fn excluding_the_whole_tree_says_so_rather_than_scoring_it_clean() {
     let scratch = Scratch::new("exclude-everything");
@@ -3189,14 +3132,8 @@ fn excluding_the_whole_tree_says_so_rather_than_scoring_it_clean() {
     );
 }
 
-/// An `exclude` entry the tool cannot act on is fatal, and never a silent "excluded nothing":
-///
-/// | entry | what the crate does with it, unguarded |
-/// |---|---|
-/// | `""` | accepted, builds an **empty** matcher — excludes nothing, silently |
-/// | `" "` | the same |
-/// | `"!vendor"` | accepted, and excludes **nothing** — the negation cancels ours |
-/// | `"a["` | a parse error, which is the only one of the four that was already loud |
+// Unguarded, the crate accepts `""`, `" "` and `"!vendor"` and excludes nothing; only `"a["` was
+// already an error.
 #[test]
 fn a_malformed_exclude_entry_is_fatal_rather_than_quietly_doing_nothing() {
     let scratch = Scratch::new("exclude-malformed");
@@ -3233,7 +3170,6 @@ fn a_malformed_exclude_entry_is_fatal_rather_than_quietly_doing_nothing() {
     }
 }
 
-/// An unknown key is still fatal, and the message lists the known keys, `exclude` included.
 #[test]
 fn an_unknown_key_is_still_fatal_and_the_known_list_now_carries_exclude() {
     let scratch = Scratch::new("exclude-unknown-key");
@@ -3259,15 +3195,12 @@ fn an_unknown_key_is_still_fatal_and_the_known_list_now_carries_exclude() {
     );
 }
 
-/// An entry is trimmed, then judged: whitespace can neither smuggle a `!` past the negation guard
-/// (` !vendor`) nor turn ` vendor` into a no-op.
 #[test]
 fn surrounding_whitespace_cannot_smuggle_a_negation_past_the_guard() {
     let scratch = Scratch::new("exclude-whitespace");
     scratch.write("app.py", "\"\"\"Short.\"\"\"\n");
     scratch.write("vendor/fat.py", &long_comment("vendored retry policy"));
 
-    // Every spelling of a negated entry is refused, wherever the whitespace sits.
     for entry in [" !vendor", "!vendor ", "\t!vendor", "  !vendor  "] {
         scratch.write(
             "pyproject.toml",
@@ -3308,8 +3241,6 @@ fn surrounding_whitespace_cannot_smuggle_a_negation_past_the_guard() {
     );
 }
 
-/// The empty-walk diagnostic reports what the walk did, not what the config says: an `exclude`
-/// that matched nothing is not blamed. Both directions, on one fixture.
 #[test]
 fn the_empty_walk_diagnostic_blames_exclude_only_when_exclude_actually_excluded_something() {
     // The only difference is whether anything matches the glob.
@@ -3352,8 +3283,6 @@ fn the_empty_walk_diagnostic_blames_exclude_only_when_exclude_actually_excluded_
     );
 }
 
-/// The empty-walk diagnostic names only globs that removed something: one fires and one cannot,
-/// so a message built from the configuration differs visibly from one built from the walk.
 #[test]
 fn the_empty_walk_diagnostic_names_nothing_the_walk_did_not_observe() {
     // `vendor/` holds the only Python; `absent-glob` matches nothing.
@@ -3380,8 +3309,8 @@ fn the_empty_walk_diagnostic_names_nothing_the_walk_did_not_observe() {
     );
 }
 
-/// Excluding a non-Python file (`README.md`) loses nothing measurable, so no warning. A pruned
-/// directory cannot be known without descending, so it still counts.
+// Excluding a non-Python file (`README.md`) loses nothing measurable, so no warning. A pruned
+// directory cannot be known without descending, so it still counts.
 #[test]
 fn removing_something_that_was_never_measurable_is_not_an_incomplete_measurement() {
     // No Python anywhere; only the reason for the empty walk differs.
@@ -3421,8 +3350,8 @@ fn removing_something_that_was_never_measurable_is_not_an_incomplete_measurement
     );
 }
 
-/// A bare name matches at any depth; a spelling that carries a `/` names the root directory only,
-/// as in ruff 0.16.0. Separator noise (`.//x`, `././x`) collapses.
+// A bare name matches at any depth; a spelling that carries a `/` names the root directory only,
+// as in ruff 0.16.0. Separator noise (`.//x`, `././x`) collapses.
 #[test]
 fn each_exclude_spelling_selects_the_depth_it_names() {
     // One TPX001 at each depth, so both depths are distinguishable in one run.
@@ -3483,8 +3412,8 @@ fn each_exclude_spelling_selects_the_depth_it_names() {
     }
 }
 
-/// A leading `/` is refused, and the message hands back the spelling that works. ruff gives it two
-/// opposite meanings (`/vendor` excludes nothing, `/*.py` everything), so there is none to copy.
+// A leading `/` is refused, and the message hands back the spelling that works. ruff gives it two
+// opposite meanings (`/vendor` excludes nothing, `/*.py` everything), so there is none to copy.
 #[test]
 fn a_leading_slash_is_refused_and_names_the_spelling_that_works() {
     let scratch = Scratch::new("exclude-leading-slash");
@@ -3533,8 +3462,8 @@ fn a_leading_slash_is_refused_and_names_the_spelling_that_works() {
     }
 }
 
-/// A rejected entry is never offered a rejected fix: for `/!vendor`, both spellings the slash advice
-/// would name hit the negation guard, so the advice is withheld.
+// A rejected entry is never offered a rejected fix: for `/!vendor`, both spellings the slash advice
+// would name hit the negation guard, so the advice is withheld.
 #[test]
 fn a_refusal_never_recommends_a_spelling_that_is_also_refused() {
     let scratch = Scratch::new("exclude-unhelpable");
@@ -3570,8 +3499,6 @@ fn a_refusal_never_recommends_a_spelling_that_is_also_refused() {
     }
 }
 
-/// A pattern that cannot match anything under the configuration file (`..`) is refused, not
-/// silently ignored.
 #[test]
 fn an_exclude_entry_that_can_never_match_is_refused() {
     let scratch = Scratch::new("exclude-unmatchable");
@@ -3617,8 +3544,6 @@ fn document_of(output: &Output) -> serde_json::Value {
     })
 }
 
-/// The finding of a file that parsed survives a sibling that did not, and the broken file is
-/// named, in both formats.
 #[test]
 fn a_broken_file_no_longer_hides_the_findings_of_the_files_that_parsed() {
     let scratch = Scratch::new("graceful-ac1");
@@ -3674,7 +3599,6 @@ fn a_broken_file_no_longer_hides_the_findings_of_the_files_that_parsed() {
     );
 }
 
-/// Only UTF-8 is read, whatever the encoding cookie says, and the reason does not repeat the path.
 #[test]
 fn a_file_in_another_encoding_is_skipped_with_a_reason_that_names_it_once() {
     let scratch = Scratch::new("latin-1");
@@ -3691,7 +3615,6 @@ fn a_file_in_another_encoding_is_skipped_with_a_reason_that_names_it_once() {
     assert_eq!(stderr_of(&output).matches("latin.py").count(), 1);
 }
 
-/// A partial run never exits 0, even when the only readable file is clean. Exactly 1, not 2.
 #[test]
 fn a_partial_run_never_exits_zero_even_with_nothing_to_report() {
     let scratch = Scratch::new("graceful-never-zero");
@@ -3728,7 +3651,6 @@ fn a_partial_run_never_exits_zero_even_with_nothing_to_report() {
     assert_eq!(document["findings"].as_array().map(Vec::len), Some(0));
 }
 
-/// 0 of N files readable must not look successful.
 #[test]
 fn a_tree_where_no_file_could_be_read_does_not_look_successful() {
     let scratch = Scratch::new("graceful-none-readable");
@@ -3761,8 +3683,7 @@ fn a_tree_where_no_file_could_be_read_does_not_look_successful() {
     assert_eq!(document["skipped"].as_array().map(Vec::len), Some(2));
 }
 
-/// `complete` answers in both directions, and all three fields are always present: absence would
-/// read as "fully measured".
+// All three fields are always present: absence would read as "fully measured".
 #[test]
 fn the_json_document_carries_completeness_in_both_directions() {
     let scratch = Scratch::new("graceful-complete");
@@ -3805,8 +3726,7 @@ fn the_json_document_carries_completeness_in_both_directions() {
     );
 }
 
-/// A partial run is byte-identical across two invocations, in both formats: `skipped` and
-/// `excluded` come from a walk whose order is not guaranteed.
+// `skipped` and `excluded` come from a walk whose order is not guaranteed.
 #[test]
 fn a_partial_run_is_reproducible_byte_for_byte() {
     // Enough files that an unsorted list can visibly disagree.
@@ -3859,9 +3779,8 @@ fn a_partial_run_is_reproducible_byte_for_byte() {
     assert_eq!(excluded, sorted, "`excluded` is in walk order: {document}");
 }
 
-/// A refusal (`skipped`) and a boundary (`excluded`) are two channels, pinned on one run that has
-/// both. Only the refusal makes the run incomplete. Text stays silent about exclusions, which would
-/// otherwise warn on every run of a configured repository.
+// Text stays silent about exclusions, which would otherwise warn on every run of a configured
+// repository.
 #[test]
 fn a_skipped_file_and_an_excluded_file_are_two_different_channels() {
     let scratch = Scratch::new("graceful-two-channels");
@@ -3918,7 +3837,6 @@ fn a_skipped_file_and_an_excluded_file_are_two_different_channels() {
     );
 }
 
-/// The whole tree excluded is still a complete run: nothing was refused.
 #[test]
 fn an_excluded_tree_is_a_complete_measurement_of_what_was_in_scope() {
     let scratch = Scratch::new("graceful-excluded-complete");
@@ -3947,7 +3865,7 @@ fn an_excluded_tree_is_a_complete_measurement_of_what_was_in_scope() {
     );
 }
 
-/// Unreadable by permissions takes the same skip channel as a parse failure: a separate call site.
+// A separate call site from a parse failure.
 #[test]
 #[cfg(unix)]
 fn a_file_unreadable_by_permissions_is_skipped_and_not_a_refusal_to_run() {
@@ -3989,8 +3907,6 @@ fn a_file_unreadable_by_permissions_is_skipped_and_not_a_refusal_to_run() {
     );
 }
 
-/// A skipped file that would have been a cluster member changes the `TPX003` answer, and the run
-/// says so: a cluster of three becomes a different cluster of two.
 #[test]
 fn a_skipped_cluster_member_makes_the_run_warn_that_the_graph_is_incomplete() {
     let scratch = Scratch::new("graceful-cluster");
@@ -4026,7 +3942,6 @@ fn a_skipped_cluster_member_makes_the_run_warn_that_the_graph_is_incomplete() {
     );
 }
 
-/// No cluster warning when `TPX003` was switched off; the skipped file is still reported.
 #[test]
 fn the_incomplete_graph_warning_is_absent_when_tpx003_never_ran() {
     let scratch = Scratch::new("graceful-cluster-ignored");
@@ -4051,8 +3966,6 @@ fn the_incomplete_graph_warning_is_absent_when_tpx003_never_ran() {
     );
 }
 
-/// Exit 2 means only "the tool could not start", enumerated, with the unparsable file asserted as
-/// no longer exit 2.
 #[test]
 fn exit_two_now_means_only_that_the_run_could_not_start() {
     let scratch = Scratch::new("graceful-exit-two");
@@ -4088,8 +4001,7 @@ fn exit_two_now_means_only_that_the_run_could_not_start() {
     );
 }
 
-/// An unreadable directory mid-walk is a skip (exit 1); the same failure at the root is exit 2.
-/// Both in one test, since turning every walk error into a skip would delete exit 2.
+// Both in one test, since turning every walk error into a skip would delete exit 2.
 #[test]
 #[cfg(unix)]
 fn an_unreadable_directory_inside_the_tree_is_skipped_rather_than_fatal() {
@@ -4126,7 +4038,6 @@ fn an_unreadable_directory_inside_the_tree_is_skipped_rather_than_fatal() {
          half of this test proves anything"
     );
 
-    // Mid-walk: the run continues and never exits 0.
     assert_eq!(
         inside.status.code(),
         Some(1),
@@ -4157,7 +4068,6 @@ fn an_unreadable_directory_inside_the_tree_is_skipped_rather_than_fatal() {
         stderr_of(&inside_text)
     );
 
-    // At the root nothing could be read: exit 2.
     assert_eq!(
         at_the_root.status.code(),
         Some(2),
@@ -4167,19 +4077,9 @@ fn an_unreadable_directory_inside_the_tree_is_skipped_rather_than_fatal() {
     assert_eq!(stdout_of(&at_the_root), "");
 }
 
-/// A path named `*.py` that was never opened must not be counted as measured. Four positions, one
-/// exact-set assertion:
-///
-/// | entry | reported? | why |
-/// |---|---|---|
-/// | `probe.py`, a FIFO | **yes** | a `.py` nobody opened, and reading it would block forever |
-/// | `alias.py`, a symlink into this tree | **yes** | not followed, therefore not measured *as this entry* |
-/// | `outsider.py`, a symlink out of this tree | **yes** | same |
-/// | `dead.py`, a symlink that dangles | **yes** | same |
-///
-/// A `*.py`-named symlink is skipped always: "where does the target live" never answered "was it
-/// measured in this run" (a target under the root can still be unwalked). The corpus has none.
-/// Naming a symlink directly still measures it, as an explicit argument does in ruff.
+// A `*.py`-named symlink is always skipped: "where does the target live" never answered "was it
+// measured in this run" (a target under the root can still be unwalked). Reading the FIFO would
+// block forever.
 #[test]
 #[cfg(unix)]
 fn a_path_named_python_that_is_not_a_regular_file_is_not_counted_as_measured() {
@@ -4274,14 +4174,12 @@ fn a_path_named_python_that_is_not_a_regular_file_is_not_counted_as_measured() {
         stdout_of(&walked)
     );
 
-    // Naming the FIFO directly is not a silent success either.
     assert_eq!(
         named.status.code(),
         Some(1),
         "a FIFO named directly exited 0 with `no Python files`: {named:?}"
     );
     assert_eq!(document_of(&named)["complete"], false);
-    // And it does not also claim the path holds no Python, which would contradict the skip.
     assert!(
         !stderr_of(&named).contains("no Python files"),
         "the run blamed an absence of Python for a `.py` it had just reported as unread: {:?}",
@@ -4289,9 +4187,8 @@ fn a_path_named_python_that_is_not_a_regular_file_is_not_counted_as_measured() {
     );
 }
 
-/// A tree holding a symlinked source must not be told it passed, even when the link resolves
-/// inside the tree to a file the walk never reads (`notes.txt`). The target is first proved to be
-/// a real finding through the direct-argument path.
+// The link resolves inside the tree to a file the walk never reads. The target is first proved to
+// be a real finding through the direct-argument path.
 #[test]
 #[cfg(unix)]
 fn a_tree_holding_a_symlinked_source_is_not_reported_as_a_clean_measurement() {
@@ -4321,7 +4218,6 @@ fn a_tree_holding_a_symlinked_source_is_not_reported_as_a_clean_measurement() {
     let output = scratch.check(&[]);
     let json = scratch.check(&["--format", "json"]);
 
-    // Every channel says the tree was not measured whole.
     assert_eq!(
         stdout_of(&output),
         "No findings; check incomplete: 1 file skipped.\n",
@@ -4341,7 +4237,6 @@ fn a_tree_holding_a_symlinked_source_is_not_reported_as_a_clean_measurement() {
             .any(|entry| entry["path"] == "./alias.py"),
         "the link is not named as unread: {document}"
     );
-    // The same file named directly is measured.
     assert!(
         stdout_of(&named_directly).contains("TPX001"),
         "naming the link directly stopped measuring it: {:?}",
@@ -4349,8 +4244,7 @@ fn a_tree_holding_a_symlinked_source_is_not_reported_as_a_clean_measurement() {
     );
 }
 
-/// Marker diagnostics come out sorted, in both channels. Asserted directly, not by a re-run: walk
-/// order is stable on one disk, so an unsorted output would match itself.
+// Not by a re-run: walk order is stable on one disk, so an unsorted output would match itself.
 #[test]
 fn the_marker_diagnostics_are_emitted_in_a_deterministic_order() {
     // Written out of alphabetical order, one nested, so the walk cannot agree with the sort by luck.
@@ -4403,12 +4297,9 @@ fn the_marker_diagnostics_are_emitted_in_a_deterministic_order() {
     }
 }
 
-/// The printed version comes from `Cargo.toml` read off disk, not `env!("CARGO_PKG_VERSION")`,
-/// which is the same self-report the CLI uses. The date is compared to `git log -1 --format=%cs`,
-/// not checked by shape, so a literal or a stale build fails.
-///
-/// The three branches are the build script's three states; with `SOURCE_DATE_EPOCH` set the
-/// variable is the answer. No branch returns early.
+// The version is read off disk, not from `env!("CARGO_PKG_VERSION")`, which is the same self-report
+// the CLI uses. The date is compared to `git log -1 --format=%cs`, so a literal or a stale build
+// fails.
 #[test]
 fn the_version_is_the_one_in_cargo_toml_and_carries_a_build_date() {
     let manifest = std::fs::read_to_string(repository_root().join("Cargo.toml"))
@@ -4456,12 +4347,9 @@ fn the_version_is_the_one_in_cargo_toml_and_carries_a_build_date() {
     }
 }
 
-/// No cargo profile may abort on panic: abort is `SIGABRT`, not a 0/1/2 code, and drops whatever
-/// `cli::emit`'s `BufWriter` holds.
-///
-/// Not `cfg!(panic = "unwind")`: cargo forces unwinding for test harnesses, so that is always true.
-/// Every `[profile…]` table is scanned, since the key could move to `[profile.bench]` or a package
-/// override.
+// Abort is `SIGABRT`, not a 0/1/2 code, and drops whatever `cli::emit`'s `BufWriter` holds. Not
+// `cfg!(panic = "unwind")`: cargo forces unwinding for test harnesses, so that is always true.
+// Every `[profile…]` table is scanned, since the key could move.
 #[test]
 fn no_cargo_profile_aborts_on_panic() {
     let manifest = std::fs::read_to_string(repository_root().join("Cargo.toml"))
@@ -4526,8 +4414,6 @@ fn git(arguments: &[&str]) -> Option<String> {
     }
 }
 
-/// One registry feeds `--rules` and the Rules block of `--help`: every `--rules` line appears in
-/// `--help` indented by two spaces.
 #[test]
 fn the_rules_listing_and_the_help_render_the_same_registry() {
     let rules = tooprolix(&["--rules"]);
@@ -4560,7 +4446,6 @@ fn the_rules_listing_and_the_help_render_the_same_registry() {
     }
 }
 
-/// The binary and every documented rule table agree on codes, descriptions, order and status.
 #[test]
 fn the_rules_listing_agrees_with_every_documented_table() {
     let rules = tooprolix(&["--rules"]);
@@ -4626,7 +4511,6 @@ fn the_rules_listing_agrees_with_every_documented_table() {
     }
 }
 
-/// The discovery flags are documented in `--help`.
 #[test]
 fn the_discovery_surface_names_every_flag_and_an_unknown_command_points_at_it() {
     let help = tooprolix(&["--help"]);
@@ -4655,8 +4539,7 @@ fn the_discovery_surface_names_every_flag_and_an_unknown_command_points_at_it() 
     assert_eq!(stdout_of(&short), stdout_of(&tooprolix(&["--version"])));
 }
 
-/// A flag that reports and exits takes nothing else, so `--version --rules` cannot silently pick.
-/// `--help` keeps ignoring what follows it: shipped behaviour.
+// `--help` keeps ignoring what follows it: shipped behaviour.
 #[test]
 fn two_reporting_flags_at_once_are_refused_rather_than_ranked() {
     for arguments in [
@@ -4711,9 +4594,8 @@ fn pipe_without_a_reader() -> std::io::PipeWriter {
     writer
 }
 
-/// A consumer that stops reading (`| head`) gets exit 0 and no panic, as in ruff, without losing
-/// skip diagnostics. The reader closes before the child writes, so there is no race. Both formats:
-/// JSON is one `write_all`, text is a loop.
+// The reader closes before the child writes, so there is no race. Both formats: JSON is one
+// `write_all`, text is a loop.
 #[test]
 fn a_consumer_that_stops_reading_is_not_an_error() {
     // Enough findings that the writer is still writing when the reader is gone.
@@ -4768,7 +4650,7 @@ fn a_consumer_that_stops_reading_is_not_an_error() {
     }
 }
 
-/// A reader that does read still gets exit 1: the clean stop keys on `ErrorKind::BrokenPipe` alone.
+// A reader that does read still gets exit 1: the clean stop keys on `ErrorKind::BrokenPipe` alone.
 #[test]
 fn a_readable_pipe_still_reports_findings() {
     let scratch = Scratch::new("broken-pipe-readable");
@@ -4794,8 +4676,8 @@ fn a_readable_pipe_still_reports_findings() {
     );
 }
 
-/// A write failure other than a closed pipe is exit 2 with the reason on stderr. A read-only fd as
-/// stdout makes every write fail with `EBADF`; `std::io::stdout()` would swallow it (see `emit`).
+// A write failure other than a closed pipe is exit 2 with the reason on stderr. A read-only fd as
+// stdout makes every write fail with `EBADF`; `std::io::stdout()` would swallow it (see `emit`).
 #[cfg(unix)]
 #[test]
 fn a_write_failure_that_is_not_a_closed_pipe_is_reported() {

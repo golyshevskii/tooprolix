@@ -29,7 +29,6 @@ struct Marks {
 }
 
 impl Attributes {
-    /// Whether `file` is marked `linguist-generated` or `linguist-vendored`.
     pub(crate) fn marked(&mut self, file: &Path) -> bool {
         let Some(path) = self.resolve(file) else {
             return false;

@@ -57,8 +57,8 @@ fn stdout_of(output: &Output) -> String {
     String::from_utf8(output.stdout.clone()).expect("ruff writes UTF-8")
 }
 
-/// The rejected `# noqa` spelling is the control: "no RUF100" also passes on a ruff run that
-/// reported nothing at all, so the same command must be seen firing RUF100 on it.
+// The rejected `# noqa` spelling is the control: "no RUF100" also passes on a ruff run that
+// reported nothing at all, so the same command must be seen firing RUF100 on it.
 #[test]
 fn the_marker_fires_no_ruff_rule_and_survives_ruff_check_fix() {
     let ours = scratch("marker_ours.py", &fixture("# !TPX002"));

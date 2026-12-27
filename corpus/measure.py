@@ -273,7 +273,6 @@ def shingles(normalised: str) -> frozenset[tuple[str, ...]]:
 
 
 def jaccard(a: frozenset[tuple[str, ...]], b: frozenset[tuple[str, ...]]) -> float:
-    """Score |A n B| / |A u B|; 0.0 if either side is empty."""
     if not a or not b:
         return 0.0
     union: int = len(a | b)
@@ -868,7 +867,6 @@ def checkout_is_pinned(dest: Path, sha: str) -> bool:
 
 
 def measure_repo(url: str, sha: str, root: Path) -> RepoStats:
-    """Walk every eligible `.py` file of a checked-out repo."""
     stats = RepoStats(name=repo_name(url), url=url, sha=sha, available=True)
     for path in iter_python_files(root):
         rel: str = path.relative_to(root).as_posix()

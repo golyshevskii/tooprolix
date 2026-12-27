@@ -2,8 +2,7 @@
 //!
 //! Keys: `docs/rules-and-configuration.md`. No file, or no `[tool.tooprolix]`, means
 //! [`Limits::default`]. The file is the nearest `pyproject.toml` at or above the canonicalised
-//! checked path, so `cd` cannot change it. An excluded file does not set `complete: false` in
-//! [`crate::finding::Report`].
+//! checked path, so `cd` cannot change it.
 //!
 //! | situation | behaviour |
 //! |---|---|
@@ -90,7 +89,6 @@ pub struct PerFileLimit {
 }
 
 impl Default for Config {
-    /// The corpus-measured limits, nothing ignored, nothing excluded, no file, trees skipped.
     fn default() -> Self {
         Self {
             limits: Limits::default(),
@@ -160,7 +158,6 @@ impl PerFileLimits {
         }
     }
 
-    /// See [`Config::limits_for`].
     pub(crate) fn limits_for(&self, file: &Path) -> Limits {
         let mut limits = self.limits;
         let Some(base) = self.base.as_deref().filter(|_| !self.entries.is_empty()) else {
@@ -330,7 +327,6 @@ fn prepare(path: Option<PathBuf>) -> Result<Prepared, Error> {
 /// does not resolve.
 fn discover(target: &Path) -> Option<PathBuf> {
     let resolved = std::fs::canonicalize(target).ok()?;
-    // A file's configuration is its directory's configuration; a directory is its own.
     let mut directory: &Path = if resolved.is_dir() {
         &resolved
     } else {
@@ -346,7 +342,6 @@ fn discover(target: &Path) -> Option<PathBuf> {
     }
 }
 
-/// Reads `[tool.tooprolix]` out of an already-parsed document.
 fn from_document(document: &toml::Table, path: PathBuf) -> Result<Prepared, Error> {
     let mut config = Config {
         source: Some(path.clone()),
@@ -853,7 +848,7 @@ mod tests {
         }
     }
 
-    /// The two limits differ from each other and from the defaults, so a swap is visible.
+    // The two limits differ from each other and from the defaults, so a swap is visible.
     #[test]
     fn each_key_reaches_its_own_field() {
         let config = parse(
@@ -899,7 +894,6 @@ mod tests {
         );
     }
 
-    /// Both ends of the measured range are legal, and so is a whole `1`.
     #[test]
     fn a_similarity_inside_the_range_is_accepted_including_a_whole_one() {
         for (value, expected) in [("0.5", 0.5), ("1.0", 1.0), ("1", 1.0), ("0.8", 0.8)] {
@@ -916,7 +910,7 @@ mod tests {
         }
     }
 
-    /// Below 0.5 is unmeasured for speed; above 1.0 and NaN can never match.
+    // Below 0.5 is unmeasured for speed; above 1.0 and NaN can never match.
     #[test]
     fn a_similarity_outside_the_range_is_an_error_that_names_the_key() {
         for value in [
@@ -940,7 +934,6 @@ mod tests {
         }
     }
 
-    /// Every key in [`KNOWN_KEYS`] is accepted by the `match` in [`from_document`].
     #[test]
     fn every_advertised_key_is_actually_accepted() {
         for key in KNOWN_KEYS {
@@ -966,7 +959,7 @@ mod tests {
         }
     }
 
-    /// Order matters: gitignore globs are last-match-wins.
+    // Order matters: gitignore globs are last-match-wins.
     #[test]
     fn exclude_is_read_in_file_order_and_touches_no_other_field() {
         let config = parse(
@@ -978,7 +971,6 @@ mod tests {
             config.exclude,
             vec!["vendor", "tests/fixtures", "*.generated.py"]
         );
-        // Stored trimmed.
         assert_eq!(
             parse("[tool.tooprolix]\nexclude = [\"  vendor  \"]\n")
                 .expect("padding is not an error")
@@ -993,7 +985,7 @@ mod tests {
         );
     }
 
-    /// Expected strings are spelled out, so a normaliser mangling every case alike cannot pass.
+    // Expected strings are spelled out, so a normaliser mangling every case alike cannot pass.
     #[test]
     fn normalisation_collapses_redundant_separators_and_anchors_the_root_only_spellings() {
         for (written, expected) in [
@@ -1021,7 +1013,6 @@ mod tests {
         }
     }
 
-    /// Entries that compile but would silently exclude everything or nothing.
     #[test]
     fn an_exclude_entry_that_would_silently_do_the_wrong_thing_is_refused() {
         for (text, expected, what) in [
@@ -1109,7 +1100,6 @@ mod tests {
         }
     }
 
-    /// Every malformed setting is fatal and names itself, never a silent default.
     #[test]
     fn every_malformed_setting_is_an_error_that_names_itself() {
         let cases = [

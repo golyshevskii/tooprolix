@@ -64,7 +64,6 @@ impl Rule {
     }
 }
 
-/// Every shipping code, comma separated, for diagnostics.
 pub(crate) fn shipping_codes() -> String {
     Rule::ALL
         .iter()
@@ -201,12 +200,11 @@ fn comment_body(line: &str) -> Option<&str> {
         .strip_prefix('#')
 }
 
-/// The code list at the head of `directive`: everything before the first whitespace.
 fn code_list(directive: &str) -> Option<&str> {
     directive.split_whitespace().next()
 }
 
-/// The code list split into tokens, empties dropped. **A comma, and nothing else, separates codes.**
+/// A comma, and nothing else, separates codes.
 fn tokens(list: &str) -> impl Iterator<Item = &str> {
     list.split(',').filter(|token| !token.is_empty())
 }
@@ -332,7 +330,6 @@ fn is_code_shaped(token: &str) -> bool {
             .all(u8::is_ascii_digit)
 }
 
-/// Our code namespace.
 const NAMESPACE: &str = "TPX";
 
 /// Whether `token` was aiming at our namespace: `TP*` reaches for `TPX*`, `HTTP2` does not.
@@ -364,7 +361,7 @@ fn is_legacy_marker(body: &str) -> bool {
 mod tests {
     use super::*;
 
-    /// The codes are a published contract: text output, JSON schema and user markers.
+    // The codes are a published contract: text output, JSON schema and user markers.
     #[test]
     fn each_rule_owns_exactly_one_code_and_the_codes_are_the_shipped_ones() {
         assert_eq!(Rule::CommentVolume.code(), "TPX001");
@@ -449,7 +446,7 @@ mod tests {
         }
     }
 
-    /// If an unknown code fell back to blanket, `# !TPX999` would be the most dangerous typo.
+    // If an unknown code fell back to blanket, `# !TPX999` would be the most dangerous typo.
     #[test]
     fn the_blanket_token_silences_everything_and_a_mistyped_marker_silences_nothing() {
         let blanket = parse_marker("# !TPX*").expect("blanket marker");
@@ -466,7 +463,7 @@ mod tests {
         assert!(blanket.unknown_codes().is_empty());
     }
 
-    /// The working spelling is asserted too, or a parser rejecting everything would pass.
+    // The working spelling is asserted too, or a parser rejecting everything would pass.
     #[test]
     fn the_space_after_the_hash_is_part_of_the_grammar() {
         assert!(
@@ -488,8 +485,8 @@ mod tests {
         }
     }
 
-    /// ruff splits `F401F841`; here a squashed list is no marker, so it never silences codes the
-    /// author did not write separately.
+    // ruff splits `F401F841`; here a squashed list is no marker, so it never silences codes the
+    // author did not write separately.
     #[test]
     fn squashed_codes_are_not_silently_recovered() {
         assert_eq!(parse_marker("# !TPX001TPX002"), None);
@@ -518,9 +515,6 @@ mod tests {
         }
     }
 
-    /// **No marker may ever widen its own scope by being mistyped.**
-    ///
-    /// Each line must either not be a marker or be one naming only unknown codes.
     #[test]
     fn a_marker_that_names_something_unrecognised_never_widens_to_a_blanket() {
         for line in [
@@ -563,7 +557,6 @@ mod tests {
         assert!(parse_marker("# !TPX004").is_some());
     }
 
-    /// With the test above: the blanket set is exactly the markers carrying `TPX*`.
     #[test]
     fn only_the_literal_blanket_token_is_a_blanket() {
         for line in [
@@ -584,7 +577,6 @@ mod tests {
         }
     }
 
-    /// A reason word shaped like a code is still prose.
     #[test]
     fn an_explanation_after_a_recognised_code_is_not_reported_as_a_typo() {
         for line in [
@@ -610,25 +602,14 @@ mod tests {
         }
     }
 
-    /// **The code list ends at the first space. Everything after it is the author's reason.**
-    ///
-    /// When whitespace also separated codes:
-    ///
-    /// ```text
-    /// # !TPX002 blanket would be overkill here  → TPX001 reported  (correct)
-    /// # !TPX002 TPX* would be overkill here     → nothing, and no warning
-    /// # !TPX002 TPX001 was fixed above          → nothing, and no warning
-    /// ```
-    ///
-    /// Inside a comma list an unrecognised token warns; after a space nothing warns.
+    // When whitespace also separated codes, the reason of `# !TPX002 TPX* would be overkill here`
+    // silenced every rule without a warning.
     #[test]
     fn the_code_list_ends_at_the_first_space_and_the_rest_is_the_reason() {
-        // A comma list is still a list.
         let list = parse_marker("# !TPX001,TPX002").expect("marker");
         assert!(list.silences(Rule::CommentVolume) && list.silences(Rule::DocstringVolume));
         assert!(list.unknown_codes().is_empty());
 
-        // ... and a space is no longer a separator, so only the first code is named.
         let spaced = parse_marker("# !TPX001 TPX002").expect("marker");
         assert!(spaced.silences(Rule::CommentVolume));
         assert!(
@@ -647,7 +628,6 @@ mod tests {
         }
         assert!(reasoned_blanket.unknown_codes().is_empty());
 
-        // A real code in the reason position is prose too.
         let reasoned_code = parse_marker("# !TPX002 TPX001 was fixed above").expect("marker");
         assert!(reasoned_code.silences(Rule::DocstringVolume));
         assert!(
@@ -669,7 +649,6 @@ mod tests {
              starred form to warn and suppress nothing"
         );
 
-        // The blanket itself is untouched, in first position where it belongs.
         let blanket = parse_marker("# !TPX* the whole block is deliberate").expect("marker");
         for rule in Rule::ALL {
             assert!(blanket.silences(rule));
@@ -677,10 +656,8 @@ mod tests {
         assert!(blanket.unknown_codes().is_empty());
     }
 
-    /// A directive whose text is not a code must be **rejected**, in any script, without panicking.
-    ///
-    /// Byte slicing panicked only on a 3-byte lead (CJK, Devanagari); 2- and 4-byte leads land on
-    /// a char boundary. The cases cover all three widths, right after `!` and inside a token.
+    // Byte slicing panicked only on a 3-byte lead (CJK, Devanagari); 2- and 4-byte leads land on a
+    // char boundary. The cases cover all three widths, right after `!` and inside a token.
     #[test]
     fn a_non_ascii_directive_is_rejected_rather_than_panicking() {
         for line in [
@@ -715,9 +692,7 @@ mod tests {
         }
     }
 
-    /// A marker whose **reason** is not ASCII is still a marker.
-    ///
-    /// The pair to the test above, which a parser rejecting all non-ASCII lines would pass.
+    // The pair to the test above, which a parser rejecting all non-ASCII lines would pass.
     #[test]
     fn a_marker_with_a_non_ascii_tail_is_still_a_marker() {
         let blanket = parse_marker("# !TPX* 這個區塊是故意的").expect("marker");
@@ -742,16 +717,13 @@ mod tests {
         assert!(blanket.unknown_codes().is_empty());
     }
 
-    /// A marker must own its line: a trailing `# !TPX001` after code is not one.
     #[test]
     fn the_marker_must_own_its_line() {
         assert_eq!(parse_marker("value = 1  # !TPX001"), None);
     }
 
-    /// **A marker has to NAME something, or ordinary English silences a block.**
-    ///
-    /// `# !important: …` once parsed as a marker, `extract` dropped it, and the finding vanished
-    /// with no warning. Cost: `# !nonsense` is no longer reported as a typo.
+    // `# !important: …` once parsed as a marker, `extract` dropped it, and the finding vanished
+    // with no warning. Cost: `# !nonsense` is no longer reported as a typo.
     #[test]
     fn a_marker_must_name_a_code_shaped_token_or_it_is_not_a_marker() {
         for line in [
@@ -784,10 +756,7 @@ mod tests {
         }
     }
 
-    /// **Only OUR namespace can make a line a marker.** Anything else is prose, and stays prose.
-    ///
-    /// `[A-Z]+[0-9]+` accepted `HTTP2`, `SHA256` and other technical prose. Each line must be
-    /// neither a marker nor a near-miss.
+    // `[A-Z]+[0-9]+` accepted `HTTP2`, `SHA256` and other technical prose.
     #[test]
     fn only_our_own_namespace_can_make_a_line_a_marker() {
         for line in [
@@ -813,9 +782,7 @@ mod tests {
         }
     }
 
-    /// A directive that aims at our namespace and misses is **reported**, never silent.
-    ///
-    /// `starts_with`, not `contains`: `HTTP2` contains `tp`, `TP*` begins with it.
+    // `starts_with`, not `contains`: `HTTP2` contains `tp`, `TP*` begins with it.
     #[test]
     fn a_directive_aimed_at_our_namespace_that_misses_is_reported() {
         for line in [
@@ -842,7 +809,6 @@ mod tests {
         }
     }
 
-    /// The legacy clause matches the 0.1.0 **grammar**, not two words in the same sentence.
     #[test]
     fn only_the_actual_0_1_0_spelling_counts_as_a_legacy_marker() {
         for line in [
@@ -868,9 +834,7 @@ mod tests {
         }
     }
 
-    /// A UTF-8 BOM must not decide whether a marker is a marker.
-    ///
-    /// `trim_start` keeps U+FEFF, while `extract` already treats the BOM'd line as a comment.
+    // `trim_start` keeps U+FEFF, while `extract` already treats the BOM'd line as a comment.
     #[test]
     fn a_byte_order_mark_does_not_unmake_a_marker() {
         let marker = parse_marker("\u{feff}# !TPX002").expect("a BOM'd marker is a marker");
@@ -882,13 +846,10 @@ mod tests {
             is_near_miss("\u{feff}# tooprolix: noqa TPX002"),
             "a BOM hid a near-miss as well"
         );
-        // A BOM does not turn a shebang into a marker either.
         assert_eq!(parse_marker("\u{feff}#!/usr/bin/env python"), None);
     }
 
-    /// A comment that was aiming at a marker is reported, and one that was not is not.
-    ///
-    /// Both directions are asserted: a predicate that always says `true` would pass one.
+    // Both directions are asserted: a predicate that always says `true` would pass one.
     #[test]
     fn a_comment_that_was_aiming_at_a_marker_is_reported() {
         for line in [

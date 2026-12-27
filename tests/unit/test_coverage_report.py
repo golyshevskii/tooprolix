@@ -60,7 +60,6 @@ def instrumentable_rust_sources(root: Path = REPO_ROOT) -> set[str]:
 
 
 def fake_crate(root: Path, sources: dict[str, str]) -> None:
-    """Lay out a throwaway `src/` tree."""
     for name, body in sources.items():
         path = root / "src" / name
         path.parent.mkdir(parents=True, exist_ok=True)

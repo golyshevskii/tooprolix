@@ -3,16 +3,15 @@ The classification artifact of the anti-false-positive gate, and the checker tha
 
 A JSON artifact holds one record per classified finding; `verify` re-reads the run it claims to
 describe and fails if the two disagree. Everything `verify` checks comes from outside the artifact:
-the run's SHA-256 is computed from disk, the population is re-drawn by `sample_clusters` from those
-bytes, and each record is compared against the finding the run emitted. Whether a verdict is right
+the run's SHA-256 is computed from disk, the population is re-drawn by `sample_clusters`, and each
+record is compared against the finding the run emitted. Whether a verdict is right
 cannot be checked, which is why a `TP` must name its proposed fix.
 
 There are exactly two classes. A rejected finding whose prose stayed is an `FP` (optionally
 `intentional` in `attributes`); a third class would drop it from the numerator and turn a failed gate
 into a pass by renaming.
 
-Stdlib only, not Pydantic, like the rest of `corpus/`: a measurement must not move because a
-dependency resolved differently.
+Stdlib only: a measurement must not move with a dependency.
 
 Usage:
     uv run python3 corpus/classification.py --profile dry_run
@@ -39,7 +38,6 @@ Criterion = Literal["point", "wilson_upper"]
 
 CRITERIA: tuple[str, ...] = get_args(Criterion)
 
-#: No third class; see the module docstring.
 Classification = Literal["TP", "FP"]
 
 CLASSIFICATIONS: tuple[str, ...] = get_args(Classification)

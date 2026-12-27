@@ -234,7 +234,6 @@ impl fmt::Display for Finding {
     }
 }
 
-/// The addresses after the first, folded at [`MAX_RENDERED_LOCATIONS`].
 fn render_others(others: &[Location]) -> String {
     let shown: Vec<String> = others
         .iter()
@@ -357,7 +356,7 @@ mod tests {
 
     #[test]
     fn one_block_has_one_address_in_every_renderer() {
-        // Arrange — multi-line blocks, so a dropped range is visible.
+        // Multi-line blocks, so a dropped range is visible.
         let long = format!("\"\"\"Overview.\n{}\"\"\"\n", "word ".repeat(231));
         let long_blocks = blocks_of("api.py", &long);
         let overruns = volume(&long_blocks, Limits::default());
@@ -458,7 +457,7 @@ mod tests {
         assert_eq!(finding.code, Rule::DuplicateProse);
     }
 
-    /// `a.py` and `b.py` are identical, so the weakest edge is not the first two members.
+    // `a.py` and `b.py` are identical, so the weakest edge is not the first two members.
     #[test]
     fn the_text_output_names_the_two_ends_of_the_weakest_edge() {
         let original = "import os\n# The retry budget here is deliberately small, and that matters because\n\
@@ -572,7 +571,7 @@ mod tests {
 
     #[test]
     fn the_envelope_derives_completeness_from_the_failures_it_carries() {
-        // Arrange — reverse-ordered input, and an `excluded` entry that must not touch `complete`.
+        // Reverse-ordered input, and an `excluded` entry that must not touch `complete`.
         let refusal = |path: &str| Skipped {
             path: path.to_owned(),
             reason: "could not parse Python source".to_owned(),
@@ -649,7 +648,7 @@ mod tests {
         assert!(volume_finding.sort_key() < duplicate_finding.sort_key());
     }
 
-    /// Unreachable from the CLI, but a library caller can build two such findings.
+    // Unreachable from the CLI, but a library caller can build two such findings.
     #[test]
     fn the_ordering_key_is_total_for_two_findings_at_one_address_under_one_code() {
         let at = Location {
