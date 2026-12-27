@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2](https://github.com/golyshevskii/tooprolix/compare/v0.8.1...v0.8.2) - 2026-12-27
+
+### Other
+
+- limit own comments to 50 words and docstrings to 150 ([#135](https://github.com/golyshevskii/tooprolix/pull/135))
+- update release-plz to 0.5.1 ([#134](https://github.com/golyshevskii/tooprolix/pull/134))
+
 ## [0.8.1](https://github.com/golyshevskii/tooprolix/compare/v0.8.0...v0.8.1) - 2026-12-23
 
 ### Fixed
