@@ -116,7 +116,6 @@ fn git_inputs() -> Vec<String> {
     inputs
 }
 
-/// One git invocation, trimmed, or `None` when git is missing, fails, or answers nothing.
 fn git(arguments: &[&str]) -> Option<String> {
     let output = Command::new("git").args(arguments).output().ok()?;
     if !output.status.success() {

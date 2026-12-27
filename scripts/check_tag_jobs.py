@@ -1,19 +1,17 @@
 """
-Refuse to approve publication of a `v*` tag unless every expected job of that tag raw-concluded
-`success`.
+Refuse a `v*` tag unless every expected job concluded `success`.
 
-Jobs are compared by set equality with `.github/expected-tag-jobs.txt`; each must report the tag's
-SHA and name, from one run attempt. `Build artifacts / Publish to PyPI` is required once: pending
-before approval, `success` with `--postupload`. Not established: what checkout materialised, the
-run's event, the payload's authenticity.
+The prerequisite jobs must equal `.github/expected-tag-jobs.txt`, each from the tag's own run.
+`Publish to PyPI` is pending before approval, `success` with `--postupload`. Not established: the
+checkout, the run's event, the payload's authenticity.
 
-Usage, once per tag, before approving the `pypi` environment (a test parses these lines):
+Before approval (a test parses these lines):
 
     gh api repos/golyshevskii/tooprolix/actions/runs/<ci-run>/jobs --paginate > ci.json
     gh api repos/golyshevskii/tooprolix/actions/runs/<artifact-run>/jobs --paginate > artifacts.json
     python scripts/check_tag_jobs.py --tag-sha $(git rev-parse v0.4.8^{commit}) --tag-name v0.4.8 ci.json artifacts.json
 
-After upload, regrade in postupload mode:
+After upload:
 
     gh api repos/golyshevskii/tooprolix/actions/runs/<artifact-run>/jobs --paginate > artifacts-after.json
     python scripts/check_tag_jobs.py --postupload --tag-sha $(git rev-parse v0.4.8^{commit}) --tag-name v0.4.8 ci.json artifacts-after.json

@@ -1,15 +1,14 @@
 """
 Draw the annotation sample of `TPX003` clusters and print it with the prose to be judged.
 
-* Near clusters only, by default: a cluster whose weakest edge is 1.0 holds identical text and
+* Near clusters only, by default: a cluster whose weakest edge is 1.0 holds equal shingles and
   says nothing about the 0.75 near threshold. `weakest < 1.0` is conservative: a near edge scoring
   exactly 1.0 counts as exact. `--population exact|all` reaches the rest, and the population used
   is printed in the sample's heading.
 * Round-robin over repositories: a global prefix over `(repo, path, line)` never leaves `OpenHands`.
 
-Input is `corpus/runs/<repo>.json` from `corpus/run_all.sh`. Output is Markdown on stdout, one
-section per cluster with every member's source quoted and the verdict left blank for
-`corpus/annotations.md`. Stdlib only, like `corpus/measure.py`.
+Input is `corpus/runs/<repo>.json` from `corpus/run_all.sh`; output is Markdown on stdout with the
+verdict left blank for `corpus/annotations.md`.
 
 Usage:
     CORPUS_ROOT=/somewhere/outside uv run python3 corpus/sample_clusters.py [--per-repo 4]
@@ -117,7 +116,6 @@ class Cluster:
 
     @property
     def is_exact(self) -> bool:
-        """Whether the cluster's weakest edge is exact, i.e. the cluster came off the exact path."""
         return self.weakest >= 1.0
 
 
@@ -213,7 +211,7 @@ def round_robin(
     shuffled = {repo: list(pools[repo]) for repo in ordered}
     if seed is not None:
         for repo, pool in shuffled.items():
-            # `tpx003_clusters` orders each pool by address, so the shuffle sees the same list every time.
+            # The pool arrives ordered by address, so the shuffle sees the same list every time.
             random.Random(f"{seed}/{repo}").shuffle(pool)
     for index in range(per_repo):
         for repo in ordered:
@@ -231,7 +229,6 @@ def round_robin(
 
 
 def _quote(root: Path, member: Member) -> str:
-    """Return the member's own source lines, indented as a Markdown code block."""
     source = (root / member.path).read_text(encoding="utf-8", errors="replace").splitlines()
     body = source[member.line - 1 : member.end_line]
     return "\n".join(f"    {line}" for line in body)

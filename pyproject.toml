@@ -52,6 +52,9 @@ Issues = "https://github.com/golyshevskii/tooprolix/issues"
 # `tests/fixtures` holds deliberately broken and duplicated input; without this exclude the self-check
 # reports it and exits 1. A path named on the command line is still checked.
 exclude = ["tests/fixtures"]
+# In words. `tests/unit/test_own_comment_volume.py` holds the Rust files to the same two limits.
+comment-max-volume = 50
+docstring-max-volume = 150
 
 [tool.maturin]
 # The wheel carries the native executable, not an importable module: every corpus number was

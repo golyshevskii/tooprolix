@@ -26,7 +26,6 @@ const EXAMPLES: [&str; 14] = [
     "quickstarts",
 ];
 
-/// Where one file sits.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Place {
     /// Below a `migrations` or `alembic` directory, or an example directory such as `examples`,
@@ -37,7 +36,6 @@ pub(crate) struct Place {
 }
 
 impl Place {
-    /// The place of a file at `relative`, its path below the repository `root`.
     pub(crate) fn of(root: &Path, relative: &Path) -> Self {
         let directories: Vec<&OsStr> = relative
             .parent()
@@ -180,8 +178,8 @@ mod tests {
         assert!(copies(&[&one, &two]));
     }
 
-    /// Lossy UTF-8 renders both as `examples/\u{fffd}/a.py`; a nested repository makes the second
-    /// a plain file.
+    // Lossy UTF-8 renders both as `examples/\u{fffd}/a.py`; a nested repository makes the second
+    // a plain file.
     #[cfg(unix)]
     #[test]
     fn files_that_render_alike_cannot_hide_a_finding() {

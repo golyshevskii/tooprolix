@@ -1,4 +1,4 @@
-//! The AC3 budget, `< 5 s / 100 000 lines`, on input that defeats the candidate index: headers
+//! The budget, `< 5 s / 100 000 lines`, on input that defeats the candidate index: headers
 //! differing in one token put every pair in the candidate set. [`LINES_PER_FILE`] makes 2 000 files
 //! exactly 100 000 lines.
 //!
@@ -176,9 +176,9 @@ fn all_pairs(n: usize) -> usize {
     n * (n - 1) / 2
 }
 
-/// The premise of the timing: every pair here scores above the threshold, so the candidate filter
-/// may remove none. Red means the filter dropped a real edge. Guards only the "fewer pairs"
-/// direction; `bench_smoke_comparisons_grow_no_faster_than_the_corpus` guards the other.
+// The premise of the timing: every pair here scores above the threshold, so the candidate filter
+// may remove none. Red means the filter dropped a real edge. Guards only the "fewer pairs"
+// direction; `bench_smoke_comparisons_grow_no_faster_than_the_corpus` guards the other.
 #[test]
 fn the_generated_headers_are_adversarial_by_construction() {
     const FILES: usize = 64;
@@ -225,7 +225,7 @@ fn the_generated_headers_are_adversarial_by_construction() {
     fs::remove_dir_all(&directory).expect("the scratch tree is removable");
 }
 
-/// Keeps the module table attached to the trees it timed; the ignored benchmark checks only time.
+// Keeps the module table attached to the trees it timed; the ignored benchmark checks only time.
 #[test]
 fn the_timed_trees_are_the_ones_the_recorded_numbers_were_measured_on() {
     // (files, lines, bytes, fingerprint)
@@ -264,7 +264,7 @@ fn a_run_exactly_on_the_budget_has_not_met_it() {
     assert!(over_budget(Duration::from_millis(5_001), budget));
 }
 
-/// Prints the module table. A debug build measures the profile, not the algorithm.
+// Prints the module table. A debug build measures the profile, not the algorithm.
 #[test]
 #[ignore = "wall-clock instrument: needs --release and writes up to 10 000 files"]
 fn adversarial_headers_stay_within_the_line_rate_budget() {

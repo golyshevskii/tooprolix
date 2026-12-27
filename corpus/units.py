@@ -1,17 +1,13 @@
 """
 Compare the four candidate units of "prose volume" at an equal alert volume.
 
-Agreement between units cannot show which is more precise, so this produces material for
-annotating true positives:
+**This script does not run:** the pyo3 export `tooprolix.prose_blocks` is gone, so
+`load_blocks` raises `ModuleNotFoundError` and a stale build is refused.
+Numbers: `corpus/REPORT.md`.
 
-1. **Blocks come from the shipped extractor** (`tooprolix.prose_blocks`). **This script does not
-   currently run:** the pyo3 export is gone, so `load_blocks` raises `ModuleNotFoundError` and a stale
-   build is refused (see [`_the_extractor`]). Recorded numbers are in `corpus/REPORT.md`.
-2. **`--verify` checks the word count against the CLI** by replaying the shipped limits and
-   comparing with the `TPX001`/`TPX002` findings in `corpus/runs/`; a mismatch aborts.
-3. **Equal alert volume:** each unit fires on as many blocks per kind as words.
-4. **Blind presentation:** `--emit` strips the proposing unit and orders by digest; `--join` maps
-   labels back.
+Agreement between units cannot show which is more precise, so each unit fires on as many blocks per
+kind as words, give or take one. `--verify` checks the word count against the CLI, `--emit` prints
+them blind and `--join` maps labels back.
 
 shortcut: tiktoken is imported dynamically to stay stdlib-only for `ty`; declare the dependency if
 tokens become more than a one-off comparison.

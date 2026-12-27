@@ -1,8 +1,5 @@
 //! Prose block extraction: the single owner of "what is one prose block?".
 //!
-//! [`crate::detect::duplicate`] and [`crate::detect::volume`] consume blocks; extraction compares
-//! nothing.
-//!
 //! * **Sources** — `.py`, case-insensitive; anything else is [`Error::UnsupportedSource`].
 //! * **Docstrings** — a string literal first in a module, class or function body, nested `def`s
 //!   included.
@@ -13,9 +10,6 @@
 //! * **Excluded** — a shebang at the start of the file (after an optional UTF-8 BOM), an own-line
 //!   encoding cookie on line 1 or on line 2 after a blank line or a comment without a cookie,
 //!   `# noqa…`, `# type: …`, and the opt-out marker ([`crate::rules::is_marker`]).
-//! * **Normalisation** — [`normalize`], as `corpus/measure.py::normalise` measured it.
-//! * **Duplicate candidates** — [`MIN_BLOCK_LINES`] and [`MIN_BLOCK_WORDS`]; smaller blocks are
-//!   kept for volume.
 
 use std::borrow::Cow;
 use std::fmt;
@@ -84,7 +78,7 @@ pub enum ProseKind {
 }
 
 impl ProseKind {
-    /// The lower-case name of this kind, for reports and for the Python boundary.
+    /// The lower-case name of this kind, for reports.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -260,7 +254,7 @@ fn is_operator_here(
 /// Every non-alphanumeric character becomes a space; Unicode letters survive. This is the unit
 /// [`MIN_BLOCK_WORDS`] and the volume limits were calibrated in, so operators are not kept here:
 /// keeping them inflated `TPX001`/`TPX002` counts. The crate-internal `normalize_comparable` keeps
-/// them for `TPX003`.
+/// them for `TPX003`. Must match `corpus/measure.py::normalise`, which measured the limits.
 #[must_use]
 pub fn normalize(text: &str) -> String {
     fold(text, false)
@@ -364,7 +358,8 @@ const SPHINX_FIELDS: [&str; 20] = [
 const SPHINX_FIELDS_WITHOUT_ARGUMENT: [&str; 6] =
     ["return", "returns", "rtype", "vartype", "yield", "yields"];
 
-/// The block with its API-reference scaffolding removed, [`normalize`]d — what `TPX003` compares.
+/// The block without its API-reference scaffolding, [`normalize`]d but for its relational operators —
+/// what `TPX003` compares.
 ///
 /// A parameter table repeated across `post`/`put` cannot be merged, so it is not compared.
 /// Removed: Google `GOOGLE_SECTIONS` blocks, underlined `NUMPY_SECTIONS` blocks, Sphinx
@@ -696,7 +691,6 @@ fn docstring_of(body: &[Stmt]) -> Option<&ast::ExprStringLiteral> {
     expression.value.as_string_literal_expr()
 }
 
-/// The statements after the docstring of `body`, if there are at least two.
 fn code_after_docstring(body: &[Stmt]) -> Option<TextRange> {
     match body {
         [_, first, .., last] => Some(TextRange::new(first.start(), last.end())),
@@ -712,7 +706,6 @@ struct Docstring<'a> {
     code: Option<TextRange>,
 }
 
-/// Collects every class and function docstring in a statement tree.
 struct Docstrings<'a> {
     found: Vec<Docstring<'a>>,
     /// Whether a public name in the body being visited is reachable from its module.
@@ -1034,7 +1027,6 @@ fn is_tool_directive(text: &str) -> bool {
     KEYS.iter().any(|key| starts_with(key)) || WORDS.iter().any(|word| opens_with_word(body, word))
 }
 
-/// Whether `body` opens with `word`, in any case, and the word ends there.
 fn opens_with_word(body: &str, word: &str) -> bool {
     body.get(..word.len())
         .is_some_and(|head| head.eq_ignore_ascii_case(word))
@@ -1049,7 +1041,6 @@ fn is_directive_line(line: &str) -> bool {
     line.starts_with('#') && is_tool_directive(line)
 }
 
-/// `text` without its [`is_directive_line`] lines.
 fn without_directive_lines(text: &str) -> Cow<'_, str> {
     if !text
         .universal_newlines()
@@ -1166,7 +1157,7 @@ mod tests {
         extract(Path::new(path), source).expect("the fixture is a supported source")
     }
 
-    /// The `#`-run spans the blank line between the fixture's two comment groups.
+    // The `#`-run spans the blank line between the fixture's two comment groups.
     #[test]
     fn extracts_the_python_fixture() {
         let mut extracted = blocks("tests/fixtures/extract/sample.py", SAMPLE_PY);
@@ -1238,10 +1229,10 @@ mod tests {
         }
     }
 
-    /// Every shape [`is_operator_here`] decides gets a row: pairs a reader calls different.
+    // Every shape [`is_operator_here`] decides gets a row: pairs a reader calls different.
     #[test]
     fn these_shapes_must_not_normalise_alike() {
-        // Arrange — (what it is, left, right).
+        // (what it is, left, right).
         let cases = [
             (
                 "a comparison against its absence",
@@ -1276,7 +1267,7 @@ mod tests {
             ),
         ];
 
-        // Act — every row, not the first failing one.
+        // Every row, not the first failing one.
         let collapsed: Vec<&str> = cases
             .into_iter()
             .filter(|(_, left, right)| normalize_comparable(left) == normalize_comparable(right))
@@ -1291,10 +1282,10 @@ mod tests {
         );
     }
 
-    /// The mirror table: every clause of [`is_operator_here`] can also keep too much.
+    // The mirror table: every clause of [`is_operator_here`] can also keep too much.
     #[test]
     fn these_shapes_must_normalise_alike() {
-        // Arrange — (what it is, left, right).
+        // (what it is, left, right).
         let cases = [
             (
                 "an operator spaced differently, which is one statement written twice",
@@ -1396,7 +1387,6 @@ mod tests {
         assert_eq!(report.overruns[0].words, 151);
     }
 
-    /// Without this, the exclusion tests above pass against an extractor that returns nothing.
     #[test]
     fn a_block_passing_both_halves_is_kept() {
         let source = "# a comment block that spans two physical lines\n\
@@ -1461,8 +1451,8 @@ mod tests {
         }
     }
 
-    /// Each pragma test sits the pragma above a two-line run, so a leak is visible in the block
-    /// span rather than hidden by the size floor.
+    // Each pragma test sits the pragma above a two-line run, so a leak is visible in the block
+    // span rather than hidden by the size floor.
     #[test]
     fn the_shebang_branch_alone_keeps_the_shebang_out() {
         let source = "#!/usr/bin/env python3\n\
@@ -1497,11 +1487,11 @@ mod tests {
         );
     }
 
-    /// Fails if extraction re-spells the marker grammar in either direction, including excluding
-    /// `is_near_miss` lines.
+    // Fails if extraction re-spells the marker grammar in either direction, including excluding
+    // `is_near_miss` lines.
     #[test]
     fn a_comment_is_excluded_as_a_marker_exactly_when_the_marker_parser_accepts_it() {
-        // Arrange — eight words per line, so only block boundaries are under test.
+        // Eight words per line, so only block boundaries are under test.
         let prose = "# one two three four five six seven eight\n";
         let accepted = format!("# ! TPX001\n{prose}{prose}");
         let rejected = format!("{prose}# tooprolix: noqa\n{prose}");
@@ -1638,7 +1628,7 @@ mod tests {
         );
     }
 
-    /// Its value, as Python and `help()` have it, not its spelling.
+    // Its value, as Python and `help()` have it, not its spelling.
     #[test]
     fn a_docstring_is_counted_by_its_value() {
         for (spelling, words) in [
@@ -1652,8 +1642,8 @@ mod tests {
         }
     }
 
-    /// A type comment is lower-case and `noqa` a whole word; anything else is a sentence, and dropping
-    /// it hides its volume.
+    // A type comment is lower-case and `noqa` a whole word; anything else is a sentence, and dropping
+    // it hides its volume.
     #[test]
     fn prose_that_resembles_a_pragma_is_kept() {
         let kept = |comment: &str| !blocks("a.py", &format!("x = 1\n{comment}\n")).is_empty();
@@ -1669,7 +1659,7 @@ mod tests {
         }
     }
 
-    /// Glued, the four lines would pass the size floor, so a missing exclusion leaks.
+    // Glued, the four lines would pass the size floor, so a missing exclusion leaks.
     #[test]
     fn a_file_of_only_pragma_comments_yields_no_blocks() {
         let source = "#!/usr/bin/env python3\n\
@@ -1731,8 +1721,8 @@ mod tests {
         assert!(blocks("a.py", source).is_empty());
     }
 
-    /// The own-line side is `new_tool_directive_prefixes_do_not_hide_comment_volume` in
-    /// `tests/cli.rs`.
+    // The own-line side is `new_tool_directive_prefixes_do_not_hide_comment_volume` in
+    // `tests/cli.rs`.
     #[test]
     fn a_trailing_tool_directive_is_not_a_block() {
         for directive in [
@@ -1756,7 +1746,7 @@ mod tests {
         }
     }
 
-    /// Volume still counts the directive: `new_tool_directive_prefixes_do_not_hide_comment_volume`.
+    // Volume still counts the directive: `new_tool_directive_prefixes_do_not_hide_comment_volume`.
     #[test]
     fn an_own_line_tool_directive_is_not_compared() {
         let note = "import pytest\n\
@@ -1776,7 +1766,7 @@ mod tests {
         );
     }
 
-    /// A docstring line is text, whatever it starts with: only a comment can be a directive.
+    // A docstring line is text, whatever it starts with: only a comment can be a directive.
     #[test]
     fn a_docstring_keeps_its_directive_shaped_lines() {
         let source = "def f():\n    \"\"\"Explain how this module silences one lint rule.\n\n    \
@@ -1819,7 +1809,7 @@ mod tests {
         assert_eq!((extracted[1].line_start, extracted[1].line_end), (4, 5));
     }
 
-    /// Otherwise the volume limit could be dodged by pressing Enter.
+    // Otherwise the volume limit could be dodged by pressing Enter.
     #[test]
     fn blank_lines_and_other_whitespace_do_not_end_a_comment_run() {
         let source = "# alpha beta gamma delta epsilon zeta\n\n   \n\t\n\u{c}\n\\\n# eta theta iota kappa lambda mu\r\n\r\n\\\r\n\\\r# nu xi omicron pi rho sigma\n";
@@ -1835,7 +1825,7 @@ mod tests {
         );
     }
 
-    /// Dropped pragmas and the marker still leave their bytes in the gap.
+    // Dropped pragmas and the marker still leave their bytes in the gap.
     #[test]
     fn code_a_pragma_or_a_marker_between_comment_runs_still_ends_the_run() {
         for separator in [
@@ -1880,7 +1870,7 @@ mod tests {
         assert!(extracted.is_empty(), "got {extracted:?}");
     }
 
-    /// Four lines and over eight words, so the size floor cannot mask a leak.
+    // Four lines and over eight words, so the size floor cannot mask a leak.
     #[test]
     fn a_non_string_first_statement_is_not_a_docstring() {
         let source = "[\n\
@@ -1893,7 +1883,7 @@ mod tests {
         assert!(extracted.is_empty(), "got {extracted:?}");
     }
 
-    /// No "call it twice and compare" test: `extract` is pure, so that one cannot fail.
+    // No "call it twice and compare" test: `extract` is pure, so that one cannot fail.
     #[test]
     fn blocks_are_ordered_by_line() {
         let extracted = blocks("tests/fixtures/extract/sample.py", SAMPLE_PY);
@@ -1968,12 +1958,11 @@ mod tests {
                          \"\"\"";
         let role_only = ":class:`Response` is returned whenever the server answers at all.";
 
-        // Act & Assert
         assert_eq!(narrative(docstring), "r sends a post request");
         assert_eq!(narrative(role_only), normalize_comparable(role_only));
     }
 
-    /// `NumPy` is nearly absent from the corpus, so this test is the branch's only defence.
+    // `NumPy` is nearly absent from the corpus, so this test is the branch's only defence.
     #[test]
     fn a_numpy_section_is_recognised_by_its_underline_and_only_by_it() {
         let underlined = "\"\"\"Summarise the run.\n\n\
@@ -1990,7 +1979,7 @@ mod tests {
                         config : Mapping\n\
                         \"\"\"";
 
-        // Act & Assert — `Notes` is not in the closed list.
+        // `Notes` is not in the closed list.
         assert_eq!(
             narrative(underlined),
             "summarise the run notes the summary is advisory only"
@@ -2022,7 +2011,6 @@ mod tests {
                                          \x20   the caller keeps ownership of the buffer.\n\
                                          \"\"\"";
 
-        // Act & Assert
         assert_eq!(
             narrative(fenced),
             "returns a schema that matches a float value"
@@ -2038,11 +2026,11 @@ mod tests {
         );
     }
 
-    /// Every new branch of [`narrative`] adds its malformed shape here: dropping too much text
-    /// silently deletes a finding.
+    // Every new branch of [`narrative`] adds its malformed shape here: dropping too much text
+    // silently deletes a finding.
     #[test]
     fn a_malformed_or_unrecognised_construct_leaves_the_narrative_unchanged() {
-        // Arrange — (what it is, the fixture).
+        // (what it is, the fixture).
         let cases = [
             (
                 "a section header outside the closed list",
@@ -2108,7 +2096,7 @@ mod tests {
             ),
         ];
 
-        // Act — every row, not the first failing one.
+        // Every row, not the first failing one.
         let swallowed: Vec<&str> = cases
             .into_iter()
             .filter(|(_, text)| narrative(text) != normalize_comparable(text))
@@ -2125,7 +2113,7 @@ mod tests {
 
     #[test]
     fn a_form_feed_resets_the_column_so_the_paragraph_after_it_is_narrative() {
-        // Arrange — a genuine `Args:` section, then a paragraph indented with a tab and a form feed.
+        // A genuine `Args:` section, then a paragraph indented with a tab and a form feed.
         let text = "\"\"\"Do the thing.\n\n\
                     \x20   Args:\n\
                     \x20       buffer: a knob\n\n\
@@ -2146,7 +2134,7 @@ mod tests {
 
     #[test]
     fn a_tab_indented_section_body_is_scaffolding_like_a_space_indented_one() {
-        // Arrange — the same docstring twice, differing only in how the entry is indented.
+        // The same docstring twice, differing only in how the entry is indented.
         let tabbed = "\"\"\"Update a webhook entry based on project_id or group_id.\n\n\
                       \x20   Args:\n\
                       \twebhook: object containing the updated fields and either project_id\n\
@@ -2158,7 +2146,6 @@ mod tests {
                       \x20       or group_id as the identifier.\n\
                       \x20   \"\"\"";
 
-        // Act & Assert
         let expected = "update a webhook entry based on project id or group id";
         assert_eq!(narrative(spaced), expected, "the control must strip");
         assert_eq!(
@@ -2170,13 +2157,12 @@ mod tests {
 
     #[test]
     fn a_comment_run_is_narrative_in_full() {
-        // Arrange — every marker the grammar knows, behind a `#`.
+        // Every marker the grammar knows, behind a `#`.
         let run = "# Args:\n\
                    #     the retry budget here is deliberately small\n\
                    # :param timeout: and that matters, because the upstream\n\
                    # >>> service rate limits us on every fourth call\n";
 
-        // Act & Assert
         assert_eq!(narrative(run), normalize_comparable(run));
     }
 }

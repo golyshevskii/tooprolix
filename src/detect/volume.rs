@@ -25,8 +25,8 @@ pub const DEFAULT_COMMENT_MAX_VOLUME: usize = 100;
 
 /// The largest prose block, in normalised words, each kind may carry without a finding.
 ///
-/// Fields mirror the `[tool.tooprolix]` keys. Not `#[non_exhaustive]`: the CLI builds it with a
-/// struct literal.
+/// Fields mirror the `[tool.tooprolix]` keys. Not `#[non_exhaustive]`: other crates build it
+/// with a struct literal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
     /// Largest allowed comment run, in normalised words. Above it, `TPX001`.
@@ -36,7 +36,6 @@ pub struct Limits {
 }
 
 impl Default for Limits {
-    /// The corpus-measured defaults.
     fn default() -> Self {
         Self {
             comment_max_volume: DEFAULT_COMMENT_MAX_VOLUME,
@@ -114,8 +113,7 @@ pub struct Report<'a> {
 
 /// Every block longer than `limits` allows its kind to be, sorted.
 ///
-/// `blocks` is what [`crate::extract::extract`] produced. A block of exactly `max_volume` words
-/// is not a finding.
+/// `blocks` is what [`crate::extract::extract`] produced.
 ///
 /// # Examples
 ///
@@ -134,7 +132,7 @@ pub struct Report<'a> {
 /// assert_eq!(report.overruns[0].words, 202);
 /// assert_eq!(report.overruns[0].max_volume, 200);
 ///
-/// // The same blocks under a limit this repository raised for itself: silence.
+/// // The same blocks under a raised limit: silence.
 /// let relaxed = Limits { docstring_max_volume: 500, ..Limits::default() };
 /// assert!(volume(&blocks, relaxed).overruns.is_empty());
 /// # Ok::<(), tooprolix::Error>(())
@@ -171,13 +169,11 @@ mod tests {
     };
     use crate::extract::{ProseKind, extract};
 
-    /// A module docstring of exactly `words` normalised words, across two physical lines.
     fn docstring_of(words: usize) -> String {
         let body: Vec<String> = (1..=words).map(|index| format!("w{index}")).collect();
         format!("\"\"\"{}\n{}\"\"\"\n", body[0], body[1..].join(" "))
     }
 
-    /// An own-line comment run of exactly `words` normalised words, across two physical lines.
     fn comment_of(words: usize) -> String {
         let body: Vec<String> = (1..=words).map(|index| format!("w{index}")).collect();
         format!("# {}\n# {}\n", body[0], body[1..].join(" "))
@@ -195,10 +191,9 @@ mod tests {
             .join("\n")
     }
 
-    /// Names the numbers, so a drift reports as one changed constant.
+    // Names the numbers, so a drift reports as one changed constant.
     #[test]
     fn the_default_limits_are_the_measured_constants() {
-        // Arrange / Act
         let limits = Limits::default();
 
         assert_eq!(limits.docstring_max_volume, 200);
@@ -207,7 +202,7 @@ mod tests {
         assert_eq!(limits.comment_max_volume, DEFAULT_COMMENT_MAX_VOLUME);
     }
 
-    /// Sizes are literals, not the constant, so a drifted limit fails here.
+    // Sizes are literals, not the constant, so a drifted limit fails here.
     #[test]
     fn a_docstring_of_exactly_the_limit_is_silent() {
         let blocks = blocks_of("api.py", &docstring_of(200));
@@ -235,8 +230,8 @@ mod tests {
         assert_eq!(report.overruns[0].max_volume, 200);
     }
 
-    /// The prefix of `r"""` made a raw docstring of exactly the limit a finding, and a comment
-    /// between the parts of a joined docstring counted as its words.
+    // The prefix of `r"""` made a raw docstring of exactly the limit a finding, and a comment
+    // between the parts of a joined docstring counted as its words.
     #[test]
     fn only_the_words_of_a_docstring_are_counted() {
         for source in [
@@ -282,7 +277,7 @@ mod tests {
         assert_eq!(report.overruns[0].max_volume, 100);
     }
 
-    /// 175 words sits between the two limits, so swapping them inverts the result.
+    // 175 words sits between the two limits, so swapping them inverts the result.
     #[test]
     fn the_two_limits_are_not_interchangeable() {
         let mut blocks = blocks_of("doc.py", &docstring_of(175));
@@ -346,10 +341,10 @@ mod tests {
         );
     }
 
-    /// Path, size and limit orders all disagree with the expected order, and two `dup.py` blocks
-    /// differ only in text, so every coarser sort key fails.
-    ///
-    /// No "call twice and compare": `volume` is pure, so that passes even with a wrong sort.
+    // Path, size and limit orders all disagree with the expected order, and two `dup.py` blocks
+    // differ only in text, so every coarser sort key fails.
+    //
+    // No "call twice and compare": `volume` is pure, so that passes even with a wrong sort.
     #[test]
     fn the_output_is_a_function_of_the_input_set() {
         let mut blocks = blocks_of("c.py", &comment_of(160));

@@ -258,7 +258,6 @@ struct Components {
 }
 
 impl Components {
-    /// One component per block, with no edges yet.
     fn new(blocks: usize) -> Self {
         Self {
             parent: (0..blocks).collect(),
@@ -267,7 +266,6 @@ impl Components {
         }
     }
 
-    /// The root of `position`'s component, halving the path on the way up.
     fn find(&mut self, mut position: usize) -> usize {
         while self.parent[position] != position {
             self.parent[position] = self.parent[self.parent[position]];
@@ -307,11 +305,6 @@ impl Components {
     }
 
     /// Every component with at least two distinct members, as sorted [`Cluster`]s.
-    ///
-    /// # Panics
-    ///
-    /// Never: two distinct members imply an edge between different addresses, which
-    /// [`Self::connect`] records, so the weakest edge exists and both ends survive the dedup.
     fn into_clusters<'a>(mut self, blocks: &[&'a ProseBlock]) -> Vec<Cluster<'a>> {
         let mut by_root: HashMap<usize, Vec<usize>> = HashMap::new();
         for position in 0..blocks.len() {
@@ -380,18 +373,12 @@ impl Components {
 /// use tooprolix::detect::duplicate::{SIMILARITY_THRESHOLD, duplicates};
 /// use tooprolix::extract::extract;
 ///
-/// // One line per Python source: rustdoc would hide a line starting with `# `.
-/// let left = "import os\n# The retry budget here is small, and that matters:\n# the upstream throttles us.\n";
-/// let right = "import os\n#   The retry budget here is small,\n#   and that matters: the\n#   upstream throttles us.\n";
-///
-/// let mut blocks = extract(Path::new("client.py"), left)?;
-/// blocks.extend(extract(Path::new("server.py"), right)?);
+/// let source = "import os\n# The retry budget here is small:\n# the upstream throttles us.\n";
+/// let mut blocks = extract(Path::new("client.py"), source)?;
+/// blocks.extend(extract(Path::new("server.py"), source)?);
 ///
 /// let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
-/// assert_eq!(report.clusters.len(), 1);
-/// let members = &report.clusters[0].members;
-/// assert_eq!(members.len(), 2);
-/// assert_eq!(members[0].path, Path::new("client.py"));
+/// assert_eq!(report.clusters[0].members.len(), 2);
 /// # Ok::<(), tooprolix::Error>(())
 /// ```
 #[must_use]
@@ -630,7 +617,7 @@ mod tests {
         }
     }
 
-    /// Holds for direct public-API callers too, not only `extract` output.
+    // Holds for direct public-API callers too, not only `extract` output.
     #[test]
     fn exact_one_line_twins_are_not_grouped() {
         let text = "one line with enough words to satisfy the measured word floor";
@@ -647,7 +634,7 @@ mod tests {
 
     #[test]
     fn near_one_line_twins_are_not_shingled() {
-        // Arrange — six shared of eight total shingles: exactly the 0.75 threshold.
+        // Six shared of eight total shingles: exactly the 0.75 threshold.
         let blocks = [
             block(
                 "left.py",
@@ -673,7 +660,7 @@ mod tests {
 
     #[test]
     fn duplicate_internals_are_sized_from_eligible_borrowed_candidates() {
-        // Arrange — excluded twins surround the eligible pair, so positions from the original
+        // Excluded twins surround the eligible pair, so positions from the original
         // slice would index the wrong blocks.
         let text = "the retry budget here is deliberately small because upstream throttles us";
         let blocks = [
@@ -816,8 +803,8 @@ preserve_existing_api_key: bool = False
         assert!(report.clusters.is_empty(), "got {}", render(&report));
     }
 
-    /// Each pair differs only in its tool directive, which `TPX003` does not read; without the
-    /// directive no pair clears the floor or reads as prose.
+    // Each pair differs only in its tool directive, which `TPX003` does not read; without the
+    // directive no pair clears the floor or reads as prose.
     #[test]
     fn a_tool_directive_leaves_nothing_behind_for_the_floor_or_the_code_check() {
         for (case, prose) in [
@@ -849,7 +836,6 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// One cluster per line, in output order.
     fn render(report: &Report<'_>) -> String {
         let mut rendered = String::new();
         for cluster in &report.clusters {
@@ -934,7 +920,7 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// Comparing `raw` instead of the normalised text must turn this red.
+    // Comparing `raw` instead of the normalised text must turn this red.
     #[test]
     fn the_same_sentence_wrapped_differently_is_one_cluster() {
         let flat = "import os\n# The retry budget here is deliberately small, and that matters because the \
@@ -959,8 +945,8 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// The size floor lives in [`crate::extract`]; this goes through the detector to prove it is
-    /// not bypassed. One real duplicate keeps an empty-report detector from passing.
+    // The size floor lives in [`crate::extract`]; this goes through the detector to prove it is
+    // not bypassed. One real duplicate keeps an empty-report detector from passing.
     #[test]
     fn two_copies_of_a_short_docstring_are_not_a_finding() {
         let left = "class Client:\n    \"\"\"Initialize the class.\"\"\"\n\n\
@@ -989,7 +975,7 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// Without this, flagging everything that shares a word would pass.
+    // Without this, flagging everything that shares a word would pass.
     #[test]
     fn two_blocks_sharing_one_term_are_not_a_cluster() {
         let left = "import os\n# The retry budget is small because the upstream service rate limits us on\n\
@@ -1012,11 +998,9 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// `requests/src/requests/api.py:123-166` verbatim: the docstrings share only a reST field
-    /// list, and each callable needs its own table, so there is nothing to merge. Their narratives
-    /// share no shingle.
-    ///
-    /// They scored 0.898, above genuine findings at 0.885 and 0.750, so no threshold separates them.
+    // The docstrings share only a reST field list, and each callable needs its own table, so there
+    // is nothing to merge. They scored 0.898, above genuine findings at 0.885 and 0.750, so no
+    // threshold separates them.
     #[test]
     fn a_shared_parameter_table_is_not_duplicate_prose() {
         let blocks = corpus(&[("api.py", REQUESTS_API_PY)]);
@@ -1031,8 +1015,8 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// The guard against overreach: a genuine copied rationale (0.885) with no scaffolding, so
-    /// only a `narrative` that eats prose can silence it.
+    // The guard against overreach: a genuine copied rationale (0.885) with no scaffolding, so
+    // only a `narrative` that eats prose can silence it.
     #[test]
     fn a_rationale_copied_between_two_files_is_still_a_finding() {
         let blocks = corpus(&[
@@ -1052,8 +1036,8 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// With scaffolding discarded nothing is left to duplicate. One real duplicate keeps an
-    /// empty-report detector from passing.
+    // With scaffolding discarded nothing is left to duplicate. One real duplicate keeps an
+    // empty-report detector from passing.
     #[test]
     fn a_block_that_is_only_a_parameter_table_is_not_compared_at_all() {
         let table = "def send(payload, timeout):\n    \"\"\"\n    Args:\n        payload: the body to send, already encoded by the caller.\n        timeout: how long to wait for the server, in seconds.\n    \"\"\"\n\n\n\
@@ -1079,8 +1063,8 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// Discarding the `Args:` tables leaves each with the one word `send`; the exact path had no
-    /// floor and matched them at 1.000. `is_compared` adds it.
+    // Discarding the `Args:` tables leaves each with the one word `send`; the exact path had no
+    // floor and matched them at 1.000. `is_compared` adds it.
     #[test]
     fn two_unrelated_callables_sharing_a_one_word_summary_are_not_a_finding() {
         let source = "def send_email(to, subject, body, retries):\n    \"\"\"Send.\n\n\
@@ -1109,7 +1093,7 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// The floor counts the words compared: the table lifted a seven-word summary over it.
+    // The floor counts the words compared: the table lifted a seven-word summary over it.
     #[test]
     fn a_summary_under_the_word_floor_is_not_compared_whatever_its_table_holds() {
         let source = |summary: &str, table: &str| {
@@ -1131,8 +1115,8 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// `help()` shows a public docstring with its own object, so no copy of it can go. A copy that is
-    /// anything else can, and is reported with the public ones.
+    // `help()` shows a public docstring with its own object, so no copy of it can go. A copy that is
+    // anything else can, and is reported with the public ones.
     #[test]
     fn copies_that_are_all_public_reference_are_not_reported() {
         const WHY: &str = "\"\"\"The cache keeps the old value for a minute,\n    so callers may see both of them.\"\"\"";
@@ -1162,7 +1146,7 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// A class holds the code of its methods, so a change in one makes it another class.
+    // A class holds the code of its methods, so a change in one makes it another class.
     #[test]
     fn a_copied_class_is_compared_with_its_documented_methods() {
         let class = |name: &str, limit: usize| {
@@ -1193,7 +1177,7 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// Hashing a body once per enclosing class took 16 s on a 4 MiB file of 800 nested classes.
+    // Hashing a body once per enclosing class took 16 s on a 4 MiB file of 800 nested classes.
     #[test]
     fn nested_classes_do_not_hash_their_code_once_per_level() {
         const DEPTH: usize = 600;
@@ -1226,8 +1210,8 @@ preserve_existing_api_key: bool = False
         assert!(took < Duration::from_secs(3), "{took:?}");
     }
 
-    /// Two sources under one path, as a library caller can pass them: whichever arrives first, the
-    /// private copy counts.
+    // Two sources under one path, as a library caller can pass them: whichever arrives first, the
+    // private copy counts.
     #[test]
     fn a_private_copy_at_a_public_address_counts_in_either_order() {
         let source = |name: &str| {
@@ -1253,7 +1237,7 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// A function copied whole is one function to keep, however public its docstring is.
+    // A function copied whole is one function to keep, however public its docstring is.
     #[test]
     fn public_reference_over_copied_code_is_reported() {
         const WHY: &str = "\"\"\"The cache keeps the old value for a minute,\n    so callers may see both of them.\"\"\"";
@@ -1319,7 +1303,7 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// A heading between two rulings is one line of prose, below the two-line floor.
+    // A heading between two rulings is one line of prose, below the two-line floor.
     #[test]
     fn a_ruling_is_not_a_line_of_prose() {
         let title = "# Everything the retry loop needs to know about the upstream limits\n";
@@ -1342,7 +1326,7 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// Nobody can merge what a generator writes. Prose about generated things is not such a notice.
+    // Nobody can merge what a generator writes. Prose about generated things is not such a notice.
     #[test]
     fn a_file_that_says_it_is_generated_is_not_compared() {
         let note = "x = 1\n# The cache keeps the old value for a minute,\n# so callers may see both of them.\n";
@@ -1394,8 +1378,8 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// A lone summary line is a template filled in per callable, so one changed word is a
-    /// different claim; a byte-identical one still has an owner to cite.
+    // A lone summary line is a template filled in per callable, so one changed word is a
+    // different claim; a byte-identical one still has an owner to cite.
     #[test]
     fn a_lone_summary_line_joins_only_an_exact_twin() {
         let source = |verb: &str, rest: &str| {
@@ -1418,7 +1402,6 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// The string prefix opens the literal; it is not a line of the summary, nor a word of it.
     #[test]
     fn a_string_prefix_is_not_part_of_a_lone_summary() {
         let source = |prefix: &str, verb: &str| {
@@ -1439,7 +1422,6 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// An operator is compared but is not a word: it cannot be the eighth word of the floor.
     #[test]
     fn an_operator_does_not_lift_a_summary_over_the_word_floor() {
         for (summary, clusters) in [
@@ -1458,15 +1440,12 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// The normaliser used to erase `>`, scoring opposite claims at 1.000 (`corpus/annotations.md`
-    /// §3).
-    ///
-    /// Pins only that the score is below 1.0, not that nothing is reported: the pair scores 0.769,
-    /// the same as genuine findings, so suppressing it is a threshold question. The fix moves it
-    /// from the unthresholded exact path to the near path.
+    // The normaliser used to erase `>`, scoring opposite claims at 1.000 (`corpus/annotations.md`
+    // §3). Pins only that the score is below 1.0: the pair scores 0.769, the same as genuine
+    // findings, so suppressing it is a threshold question.
     #[test]
     fn two_statements_differing_only_by_a_comparison_operator_are_not_an_exact_match() {
-        // Arrange — two lines each, so both clear MIN_BLOCK_LINES; identical but for the operator.
+        // Two lines each, so both clear MIN_BLOCK_LINES; identical but for the operator.
         let greater = "import os\n# Ensure that a byte stream with size > 0 will not set both a Content-Length\n\
                        # and a Transfer-Encoding header on the outgoing request.\n";
         let less = "import os\n# Ensure that a byte stream with size < 0 will not set both a Content-Length\n\
@@ -1493,8 +1472,8 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// `members.len() == 5` stops "one finding" from being met by dropping blocks. Two copies are
-    /// wrapped differently, so `comparisons == 0` fails if groups are keyed on `raw`.
+    // `members.len() == 5` stops "one finding" from being met by dropping blocks. Two copies are
+    // wrapped differently, so `comparisons == 0` fails if groups are keyed on `raw`.
     #[test]
     fn a_group_of_identical_blocks_is_one_cluster_counted_without_comparing_them() {
         let flat = "import os\n# The retry budget here is deliberately small, and that matters because\n\
@@ -1536,8 +1515,8 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// One address handed in repeatedly (a symlink, a walker yielding a path twice) is not
-    /// duplicated prose. A genuine twin still yields a cluster of exactly two addresses.
+    // One address handed in repeatedly (a symlink, a walker yielding a path twice) is not
+    // duplicated prose. A genuine twin still yields a cluster of exactly two addresses.
     #[test]
     fn a_block_handed_in_twice_is_one_address_and_not_a_finding_by_itself() {
         let source = "import os\n# The retry budget here is deliberately small, and that matters because\n\
@@ -1571,7 +1550,7 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// The edge between two copies of one address must not leak back as `weakest a.py ~ a.py`.
+    // The edge between two copies of one address must not leak back as `weakest a.py ~ a.py`.
     #[test]
     fn the_weakest_link_is_never_a_block_against_itself() {
         let source = "import os\n# The retry budget here is deliberately small, and that matters because\n\
@@ -1586,11 +1565,11 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// The blocks agree on path and line but differ in `raw`, which `Display` hides: `weakest`
-    /// must point at members, and the dedup survivor must not depend on arrival order.
+    // The blocks agree on path and line but differ in `raw`, which `Display` hides: `weakest`
+    // must point at members, and the dedup survivor must not depend on arrival order.
     #[test]
     fn the_report_holds_the_same_blocks_whatever_order_they_arrive_in() {
-        // Arrange — same coordinate and normalised text, different `raw`; plus a twin elsewhere.
+        // Same coordinate and normalised text, different `raw`; plus a twin elsewhere.
         let loud = "Retry budget is SMALL, and that matters here for us!";
         let quiet = "retry budget is small and that matters here for us";
         let forward = vec![
@@ -1632,11 +1611,11 @@ preserve_existing_api_key: bool = False
         assert_eq!(raws(&forward_report), raws(&reversed_report));
     }
 
-    /// Two blocks can share a coordinate; the text breaks the tie. `raw` sorts the opposite way
-    /// (`Zebra` < `apple` in bytes), so the `raw` tie-break cannot stand in for the text.
+    // Two blocks can share a coordinate; the text breaks the tie. `raw` sorts the opposite way
+    // (`Zebra` < `apple` in bytes), so the `raw` tie-break cannot stand in for the text.
     #[test]
     fn members_are_ordered_by_what_they_say_when_the_coordinate_ties() {
-        // Arrange — two blocks on a.py:1-2 with different texts, plus a partner that clusters them.
+        // Two blocks on a.py:1-2 with different texts, plus a partner that clusters them.
         let tail = "rationale about the retry budget and the upstream rate limit here";
         let forward = vec![
             block("a.py", 1, 2, ProseKind::Comment, &format!("Zebra {tail}")),
@@ -1659,8 +1638,8 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// Eight clusters share the smallest coordinate; a coordinates-only key leaves their order to
-    /// a `HashMap`. Eight, because with two a broken key passes half the time.
+    // Eight clusters share the smallest coordinate; a coordinates-only key leaves their order to
+    // a `HashMap`. Eight, because with two a broken key passes half the time.
     #[test]
     fn clusters_are_ordered_by_what_their_smallest_member_says_when_the_coordinate_ties() {
         let mut blocks = Vec::new();
@@ -1694,7 +1673,7 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// One cluster, so only member order can move the bytes; blocks arrive in descending order.
+    // One cluster, so only member order can move the bytes; blocks arrive in descending order.
     #[test]
     fn members_are_ordered_by_where_they_are_not_by_when_they_arrived() {
         let source = "import os\n# The retry budget here is deliberately small, and that matters because\n\
@@ -1710,7 +1689,7 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// Two `HashMap`s in one process iterate in different orders, so hash order leaking is caught.
+    // Two `HashMap`s in one process iterate in different orders, so hash order leaking is caught.
     #[test]
     fn two_runs_over_the_same_corpus_give_byte_identical_output() {
         let blocks = synthetic_corpus(12, 40);
@@ -1726,8 +1705,8 @@ preserve_existing_api_key: bool = False
         assert_eq!(first, second);
     }
 
-    /// Catches arrival-order leaks the two-run test cannot: member order, star centre, first-seen
-    /// minimum.
+    // Catches arrival-order leaks the two-run test cannot: member order, star centre, first-seen
+    // minimum.
     #[test]
     fn permuting_the_input_gives_byte_identical_output() {
         let blocks = synthetic_corpus(12, 40);
@@ -1744,8 +1723,8 @@ preserve_existing_api_key: bool = False
         assert_eq!(forward, backward);
     }
 
-    /// `synthetic_corpus` has no exact groups. An arrival-order star centre keeps every score but
-    /// changes which all-1.0 pair is named weakest.
+    // `synthetic_corpus` has no exact groups. An arrival-order star centre keeps every score but
+    // changes which all-1.0 pair is named weakest.
     #[test]
     fn permuting_an_exact_group_gives_byte_identical_output() {
         let source = "import os\n# The retry budget here is deliberately small, and that matters because\n\
@@ -1769,11 +1748,11 @@ preserve_existing_api_key: bool = False
         assert_eq!(forward, backward);
     }
 
-    /// Asserts how comparisons grow, not their share of `n(n-1)/2`, which falls with `n` by
-    /// construction. Doubling `n` should roughly double them; full enumeration quadruples them.
+    // Asserts how comparisons grow, not their share of `n(n-1)/2`, which falls with `n` by
+    // construction. Doubling `n` should roughly double them; full enumeration quadruples them.
     #[test]
     fn bench_smoke_comparisons_grow_no_faster_than_the_corpus() {
-        // Arrange — n and 2n, families doubled with the filler.
+        // n and 2n, families doubled with the filler.
         let small = synthetic_corpus(250, 4_000);
         let large = synthetic_corpus(500, 8_000);
         assert_eq!((small.len(), large.len()), (5_000, 10_000));
@@ -1842,8 +1821,8 @@ preserve_existing_api_key: bool = False
         assert!((SIMILARITY_THRESHOLD - 0.75).abs() < f64::EPSILON);
     }
 
-    /// Pins `>=`: 14.2% of corpus near-findings sit exactly on 3/4. Seven shingles each, six
-    /// shared, eight in the union, so 6/8 is exact in floating point.
+    // Pins `>=`: 14.2% of corpus near-findings sit exactly on 3/4. Seven shingles each, six
+    // shared, eight in the union, so 6/8 is exact in floating point.
     #[test]
     fn a_pair_exactly_on_the_threshold_is_a_cluster() {
         let left = "import os\n# the retry budget here is small\n# because upstream throttles\n";
@@ -1853,7 +1832,7 @@ preserve_existing_api_key: bool = False
 
         let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
-        // Assert — the score first, so a fixture drifting off the boundary fails loudly.
+        // The score first, so a fixture drifting off the boundary fails loudly.
         assert_eq!(report.comparisons, 1, "the pair must have been scored");
         assert_eq!(report.clusters.len(), 1, "got {:?}", report.clusters);
         let score = report.clusters[0].weakest_score;
@@ -1863,8 +1842,6 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// `min_similarity` is the edge test: 6/8 joins at 0.75 and not at 0.8, and exact copies
-    /// join at any minimum.
     #[test]
     fn a_higher_minimum_drops_the_near_edge_but_keeps_exact_copies() {
         let left = "import os\n# the retry budget here is small\n# because upstream throttles\n";
@@ -1884,8 +1861,8 @@ preserve_existing_api_key: bool = False
         assert_eq!(sizes(1.0), [2]);
     }
 
-    /// `0.55 * 100` is `55.00000000000001`, so a bare `ceil` asks for 56 shared shingles and
-    /// cuts the long block's prefix to the 45 shingles the short block lacks.
+    // `0.55 * 100` is `55.00000000000001`, so a bare `ceil` asks for 56 shared shingles and
+    // cuts the long block's prefix to the 45 shingles the short block lacks.
     #[test]
     fn a_pair_on_a_minimum_that_rounds_up_in_floating_point_is_still_found() {
         let words: Vec<String> = (0..102).map(|index| format!("word{index}")).collect();
@@ -1911,7 +1888,6 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// The library takes any `f64`: above 1.0 or NaN no near pair qualifies, and nothing overflows.
     #[test]
     fn a_minimum_above_one_or_nan_finds_no_near_pair_and_does_not_panic() {
         let left = "import os\n# the retry budget here is small\n# because upstream throttles\n";
@@ -1929,10 +1905,10 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// Member identity is coordinate and text; keying on coordinate alone drops a real address.
+    // Member identity is coordinate and text; keying on coordinate alone drops a real address.
     #[test]
     fn blocks_sharing_a_coordinate_but_not_a_text_are_distinct_members() {
-        // Arrange — one path label, two different sources, so two blocks land on `a.py` lines 2-3.
+        // One path label, two different sources, so two blocks land on `a.py` lines 2-3.
         let base = "import os\n# the retry budget here is deliberately small\n# because upstream service rate limits";
         let blocks = corpus(&[
             ("a.py", &format!("{base} us often enough\n")),
@@ -1947,7 +1923,7 @@ preserve_existing_api_key: bool = False
         );
         assert_ne!(blocks[0].normalized, blocks[1].normalized);
 
-        // Act — twice: equal keys are where hash order leaks.
+        // Twice: equal keys are where hash order leaks.
         let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
         let first = render(&report);
         let second = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
@@ -1966,11 +1942,11 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// The exact and near paths meet in one union-find. The candidate exclusion must require both
-    /// ends in one group; checking only the lower end would drop `c.py`.
+    // The exact and near paths meet in one union-find. The candidate exclusion must require both
+    // ends in one group; checking only the lower end would drop `c.py`.
     #[test]
     fn an_exact_group_member_is_still_compared_with_a_non_twin() {
-        // Arrange — a.py and b.py are exact twins after normalisation; c.py is a near duplicate.
+        // a.py and b.py are exact twins after normalisation; c.py is a near duplicate.
         let twin = "import os\n# the retry budget here is deliberately small, and that matters because\n\
                     # the upstream service rate limits us on every fourth call.\n";
         let rewrapped = "import os\n#   the retry budget here is deliberately small, and that matters because\n\
@@ -2012,8 +1988,8 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// A dense near-duplicate family needs `n - 1` scores to connect; scoring every pair is the
-    /// quadratic the adversarial benchmark measured.
+    // A dense near-duplicate family needs `n - 1` scores to connect; scoring every pair is the
+    // quadratic the adversarial benchmark measured.
     #[test]
     fn a_dense_near_duplicate_family_is_connected_with_n_minus_one_scores() {
         let files: Vec<(String, String)> = (0..6)
@@ -2043,10 +2019,10 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// Unequal set sizes catch a union computed from one side's length twice.
+    // Unequal set sizes catch a union computed from one side's length twice.
     #[test]
     fn jaccard_is_intersection_over_union_for_unequal_sets() {
-        // Arrange — sixteen words and their own twelve-word prefix.
+        // Sixteen words and their own twelve-word prefix.
         let words: Vec<String> = (0..16).map(|index| format!("word{index}")).collect();
         let long = normalize(&words.join(" "));
         let short = normalize(&words[..12].join(" "));
@@ -2068,17 +2044,15 @@ preserve_existing_api_key: bool = False
 
         let score = jaccard(long_set, short_set);
 
-        // Assert — 10/14, and therefore BELOW the threshold: a false 1.0 would be a false finding.
+        // 10/14, and therefore BELOW the threshold: a false 1.0 would be a false finding.
         assert!((score - 10.0 / 14.0).abs() < 1e-12, "got {score}");
         assert!(score < SIMILARITY_THRESHOLD);
     }
 
-    /// `shingles` returns grams sorted and duplicate-free, as `jaccard`'s merge requires.
-    ///
-    /// The only test that fails if `dedup` is removed; repeated grams would inflate the union.
+    // The only test that fails if `dedup` is removed; repeated grams would inflate the union.
     #[test]
     fn shingles_are_sorted_and_duplicate_free() {
-        // Arrange — grams emitted out of sorted order, and one repeated phrase for the dedup.
+        // Grams emitted out of sorted order, and one repeated phrase for the dedup.
         let text = normalize("zebra yak xray whale zebra yak xray");
         let grams = &shingle_sets([text.as_str()])[0];
 
@@ -2100,8 +2074,8 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// Shingles are numbered by rank, not by first appearance, and across all texts at once: the
-    /// prefix filter breaks frequency ties by shingle order, which decides the edges scored.
+    // Shingles are numbered by rank, not by first appearance, and across all texts at once: the
+    // prefix filter breaks frequency ties by shingle order, which decides the edges scored.
     #[test]
     fn shingles_sort_as_their_words_do() {
         // In word order: "apple zebra yak" 0, "yak xray whale" 1, "zebra yak xray" 2.
@@ -2110,11 +2084,11 @@ preserve_existing_api_key: bool = False
         assert_eq!(sets, vec![vec![1, 2], vec![0, 2]]);
     }
 
-    /// Tested directly: the candidate index never emits a pair with an empty side, yet empty sets
-    /// are reachable (empty narrative). Returning 1.0 would make them duplicates of everything.
+    // Tested directly: the candidate index never emits a pair with an empty side, yet empty sets
+    // are reachable (empty narrative). Returning 1.0 would make them duplicates of everything.
     #[test]
     fn jaccard_is_zero_when_either_side_has_no_shingles() {
-        // Arrange — under SHINGLE_K = 3 a two-word text has no shingle at all.
+        // Under SHINGLE_K = 3 a two-word text has no shingle at all.
         let text = normalize("the retry budget here is deliberately small");
         let sets = shingle_sets(["two words", text.as_str()]);
         let (empty, full) = (&sets[0], &sets[1]);
@@ -2124,18 +2098,17 @@ preserve_existing_api_key: bool = False
         );
         assert!(!full.is_empty());
 
-        // Act & Assert — all three directions, including empty against empty.
         assert!(jaccard(empty, full).abs() < f64::EPSILON);
         assert!(jaccard(full, empty).abs() < f64::EPSILON);
         assert!(jaccard(empty, empty).abs() < f64::EPSILON);
     }
 
-    /// Each ordering fixture varies one coordinate component, with texts sorting the opposite way,
-    /// so dropping that component flips the order deterministically. Inline literals instead of
-    /// snapshots keep the expected order beside its fixture.
+    // Each ordering fixture varies one coordinate component, with texts sorting the opposite way,
+    // so dropping that component flips the order deterministically. Inline literals instead of
+    // snapshots keep the expected order beside its fixture.
     #[test]
     fn findings_are_ordered_by_line_start() {
-        // Arrange — "apple" starts later than "zebra", so text order and line order disagree.
+        // "apple" starts later than "zebra", so text order and line order disagree.
         let late = "zebra rationale about the retry budget and the upstream rate limit here";
         let early = "apple rationale about the queue depth and the downstream batch size here";
         let blocks = vec![
@@ -2147,7 +2120,6 @@ preserve_existing_api_key: bool = False
 
         let rendered = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
 
-        // Assert — a.py:1 before a.py:5, whatever the texts sort like.
         assert_eq!(
             rendered,
             "a.py:1-9, b.py:1-2: duplicate prose (weakest a.py:1-9 ~ b.py:1-2, similarity 1.000)\n\
@@ -2157,7 +2129,7 @@ preserve_existing_api_key: bool = False
 
     #[test]
     fn findings_are_ordered_by_line_end_when_the_start_ties() {
-        // Arrange — only the end separates them; texts sort the opposite way.
+        // Only the end separates them; texts sort the opposite way.
         let longer_span = "zebra rationale about the retry budget and the upstream rate limit here";
         let shorter_span =
             "apple rationale about the queue depth and the downstream batch size here";
@@ -2170,7 +2142,6 @@ preserve_existing_api_key: bool = False
 
         let rendered = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
 
-        // Assert — the block ending on line 2 comes first.
         assert_eq!(
             rendered,
             "a.py:1-2, z.py:1-2: duplicate prose (weakest a.py:1-2 ~ z.py:1-2, similarity 1.000)\n\
@@ -2180,7 +2151,7 @@ preserve_existing_api_key: bool = False
 
     #[test]
     fn findings_are_ordered_by_kind_when_the_span_ties() {
-        // Arrange — same path, same span, different kind; texts again sort the opposite way.
+        // Same path, same span, different kind; texts again sort the opposite way.
         let doc_text = "zebra rationale about the retry budget and the upstream rate limit here";
         let comment_text =
             "apple rationale about the queue depth and the downstream batch size here";
@@ -2193,7 +2164,7 @@ preserve_existing_api_key: bool = False
 
         let rendered = render(&duplicates(&blocks, SIMILARITY_THRESHOLD));
 
-        // Assert — `Docstring` precedes `Comment` in the enum, so its cluster comes first.
+        // `Docstring` precedes `Comment` in the enum, so its cluster comes first.
         assert_eq!(
             rendered,
             "a.py:1-2, z.py:1-2: duplicate prose (weakest a.py:1-2 ~ z.py:1-2, similarity 1.000)\n\
@@ -2201,9 +2172,9 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// A pair-shaped report put one component's pairs first, so its first page repeated two
-    /// rationales. 25 families of five (four identical, one variant); the first 20 clusters must
-    /// cover 40 texts. Hermetic: `corpus/checkouts/` is absent in CI.
+    // A pair-shaped report put one component's pairs first, so its first page repeated two
+    // rationales. 25 families of five (four identical, one variant); the first 20 clusters must
+    // cover 40 texts. Hermetic: `corpus/checkouts/` is absent in CI.
     #[test]
     fn the_first_twenty_findings_cover_twenty_different_rationales() {
         let families = 25;
@@ -2216,8 +2187,7 @@ preserve_existing_api_key: bool = False
             families,
             "one cluster per family, or the fixture is not the shape under test"
         );
-        // Pinned exactly, not as the AC's `>= 18`: dropping every near variant still leaves 20
-        // texts, above the floor.
+        // Pinned exactly: dropping every near variant still leaves 20 texts.
         assert!(
             report
                 .clusters
@@ -2243,7 +2213,7 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// No exact group: one token differs, so every pair takes the near path and is a candidate.
+    // No exact group: one token differs, so every pair takes the near path and is a candidate.
     #[test]
     fn a_near_identical_header_in_a_thousand_files_is_one_finding() {
         let files = 1_000;
@@ -2251,7 +2221,6 @@ preserve_existing_api_key: bool = False
 
         let report = duplicates(&blocks, SIMILARITY_THRESHOLD);
 
-        // Exactly one, stronger than the AC's `<= 2`.
         assert_eq!(
             report.clusters.len(),
             1,
@@ -2276,9 +2245,9 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// A licence header that differs in its year and module number: 21 shingles each, 3 unique to
-    /// the module, 3 shared by one year, 15 by all. Only same-year pairs can reach the threshold
-    /// (18/24 = 0.75 against 15/27 = 0.556).
+    // A licence header that differs in its year and module number: 21 shingles each, 3 unique to
+    // the module, 3 shared by one year, 15 by all. Only same-year pairs can reach the threshold
+    // (18/24 = 0.75 against 15/27 = 0.556).
     #[test]
     fn a_shared_boilerplate_phrase_does_not_make_every_pair_a_candidate() {
         let (years, per_year) = (6, 20);
@@ -2318,8 +2287,8 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// Membership must match scoring every pair. `weakest_score` need not: each run scores the
-    /// edges that join its own spanning forest.
+    // Membership must match scoring every pair. `weakest_score` need not: each run scores the
+    // edges that join its own spanning forest.
     #[test]
     fn the_candidate_filter_finds_exactly_what_scoring_every_pair_finds() {
         for seed in 1..=8_u64 {
@@ -2353,8 +2322,8 @@ preserve_existing_api_key: bool = False
         }
     }
 
-    /// The filter's own guarantee, which membership cannot show: a lost edge inside a clique
-    /// leaves the cluster whole.
+    // The filter's own guarantee, which membership cannot show: a lost edge inside a clique
+    // leaves the cluster whole.
     #[test]
     fn the_candidate_filter_keeps_every_pair_at_or_above_the_threshold() {
         // Every configurable step: 0.55 * 20 rounds above 11 in floating point.
@@ -2464,7 +2433,7 @@ preserve_existing_api_key: bool = False
             .collect()
     }
 
-    /// The rendered size is asserted too: one finding is worthless if its line is quadratic.
+    // The rendered size is asserted too: one finding is worthless if its line is quadratic.
     #[test]
     fn an_identical_header_in_two_thousand_files_is_one_finding() {
         let files = 2_000;
@@ -2539,7 +2508,6 @@ preserve_existing_api_key: bool = False
             .collect()
     }
 
-    /// `n` files carrying a byte-identical licence header.
     fn exact_header_corpus(n: usize) -> Vec<ProseBlock> {
         (0..n)
             .map(|file| {
@@ -2556,11 +2524,11 @@ preserve_existing_api_key: bool = False
             .collect()
     }
 
-    /// The representative is the star centre, and with all edges at 1.0 it decides which pair is
-    /// named weakest. Twins arrive in descending path order, so an arrival-order centre fails.
+    // The representative is the star centre, and with all edges at 1.0 it decides which pair is
+    // named weakest. Twins arrive in descending path order, so an arrival-order centre fails.
     #[test]
     fn an_exact_group_labels_only_twins_and_centres_on_the_smallest_member() {
-        // Arrange — two exact twins handed in as b.py then a.py, plus one unrelated block.
+        // Two exact twins handed in as b.py then a.py, plus one unrelated block.
         let twin = "import os\n# the retry budget here is deliberately small, and that matters because\n\
                     # the upstream service rate limits us on every fourth call.\n";
         let lone = "import os\n# the queue depth is bounded on purpose, and that matters because\n\
@@ -2585,11 +2553,11 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// `a ~ b` and `b ~ c` but `a !~ c`. Scores are pinned exactly, so a maximum (0.833) or mean
-    /// (0.797) fails.
+    // `a ~ b` and `b ~ c` but `a !~ c`. Scores are pinned exactly, so a maximum (0.833) or mean
+    // (0.797) fails.
     #[test]
     fn a_cluster_that_is_not_a_clique_names_its_weakest_link() {
-        // Arrange — 24 words, 22 shingles each; edits at words 0-1 and 21-23 share no shingle:
+        // 24 words, 22 shingles each; edits at words 0-1 and 21-23 share no shingle:
         //   left ~ middle = 20/24 = 0.833   middle ~ right = 19/25 = 0.760
         //   left ~ right  = 17/27 = 0.630, below the threshold.
         let words: Vec<String> = (0..24).map(|index| format!("word{index}")).collect();
@@ -2626,11 +2594,11 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// The weak edge arrives last, inside an already-merged component. `duplicates` never scores
-    /// such a pair, so `connect` must not let one move the weakest link either.
+    // The weak edge arrives last, inside an already-merged component. `duplicates` never scores
+    // such a pair, so `connect` must not let one move the weakest link either.
     #[test]
     fn an_edge_inside_one_component_does_not_move_the_weakest_link() {
-        // Arrange — a triangle: strong a-b, strong a-c, weak b-c, in that order.
+        // A triangle: strong a-b, strong a-c, weak b-c, in that order.
         let text = "the retry budget here is deliberately small and that matters a great deal";
         let blocks = [
             block("a.py", 1, 2, ProseKind::Comment, text),
@@ -2661,9 +2629,9 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// A module header (comments before the first statement after the module docstring: licence,
-    /// authorship, provenance) is per-file boilerplate, not an explanation. The same text after a
-    /// statement still clusters.
+    // A module header (comments before the first statement after the module docstring: licence,
+    // authorship, provenance) is per-file boilerplate, not an explanation. The same text after a
+    // statement still clusters.
     #[test]
     fn a_module_header_is_not_compared_but_the_same_comment_after_code_is() {
         let header = "# Copyright 2025 Example Corp. Licensed under the Apache License,\n\
@@ -2711,8 +2679,8 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// Commented-out code is not an explanation: two disabled copies of one call do not cluster,
-    /// indented or not. Prose that names a call is still prose.
+    // Commented-out code is not an explanation: two disabled copies of one call do not cluster,
+    // indented or not. Prose that names a call is still prose.
     #[test]
     fn commented_out_code_is_not_compared_but_prose_naming_a_call_is() {
         let code = "# planner = BuiltInPlanner(\n\
@@ -2760,8 +2728,8 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// Only the `#` marker goes: the space after it is indentation, and a `\` join between two
-    /// comments is a blank line, so both disabled suites still parse.
+    // Only the `#` marker goes: the space after it is indentation, and a `\` join between two
+    // comments is a blank line, so both disabled suites still parse.
     #[test]
     fn commented_out_code_keeps_its_indentation_across_markers_and_joins() {
         let suite = "#if the_primary_queue_is_ready:\n# send_the_pending_delivery_batch()\n";
@@ -2784,7 +2752,7 @@ preserve_existing_api_key: bool = False
         );
     }
 
-    /// Punctuation inside a nested `#` comment or a string literal is not code.
+    // Punctuation inside a nested `#` comment or a string literal is not code.
     #[test]
     fn prose_behind_a_doubled_marker_or_in_quotes_is_compared() {
         let doubled = "## Retry only after the first (temporary) failure.\n\

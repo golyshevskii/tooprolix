@@ -68,7 +68,6 @@ def uncommented(path: Path) -> str:
 
 
 def top_level_block(text: str, key: str) -> str:
-    """Return the indented body of the top-level mapping `key`."""
     opener = re.search(rf"^{re.escape(key)}:\s*$", text, re.MULTILINE)
     assert opener is not None, f"no top-level `{key}:` block"
     rest = text[opener.end() :]
@@ -77,7 +76,6 @@ def top_level_block(text: str, key: str) -> str:
 
 
 def keys_at(block: str, indent: int) -> list[str]:
-    """Return the mapping keys declared at exactly `indent` spaces, in file order."""
     return re.findall(rf"^ {{{indent}}}([A-Za-z][\w-]*):", block, re.MULTILINE)
 
 
@@ -100,7 +98,6 @@ def jobs(text: str) -> dict[str, str]:
 
 
 def job_condition(job: str) -> str | None:
-    """Return a job's own `if:` expression, or `None` when it carries none."""
     matched = re.search(r"^ {4}if:(?P<value>.*(?:\n {6,}\S.*)*)", job, re.MULTILINE)
     return matched.group("value").strip() if matched else None
 
@@ -173,7 +170,6 @@ def run_build_artifact_step(step: str, cwd: Path, environment: dict[str, str]) -
 
 
 def release_artifact_names(version: str) -> tuple[str, ...]:
-    """Return the five files the supported tag matrix publishes."""
     return (
         f"tooprolix-{version}.tar.gz",
         f"tooprolix-{version}-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",

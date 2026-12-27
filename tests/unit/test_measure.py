@@ -123,17 +123,14 @@ def test_no_corpus_number_can_be_born_below_the_floor(monkeypatch: pytest.Monkey
 
 @pytest.fixture
 def stats() -> measure.FileStats:
-    """Measure the hand-counted fixture once per test."""
     return measure.measure_file(FIXTURE)
 
 
 def test_docstring_sizes_include_module_and_class_docstrings(stats: measure.FileStats) -> None:
-    """Module (4 lines), class (1) and method (3) docstrings must all be counted."""
     assert sorted(stats.docstring_sizes) == EXPECTED_DOCSTRING_SIZES
 
 
 def test_comment_blocks_glue_runs_and_exclude_trailing_comments(stats: measure.FileStats) -> None:
-    """Adjacent own-line comments form one block; a comment beside code is not a block."""
     assert sorted(stats.comment_block_sizes) == EXPECTED_COMMENT_BLOCK_SIZES
     assert stats.trailing_comments == EXPECTED_TRAILING_COMMENTS
 
@@ -154,7 +151,6 @@ def test_prose_share_uses_all_physical_lines_as_denominator(stats: measure.FileS
 
 
 def test_blocks_are_sorted_by_position_and_normalised(stats: measure.FileStats) -> None:
-    """Block order is a sorted function of position (AC4), and text is normalised."""
     assert [b.start_line for b in stats.blocks] == sorted(b.start_line for b in stats.blocks)
     assert len(stats.blocks) == EXPECTED_BLOCK_COUNT
 
@@ -215,5 +211,4 @@ def test_percentile_uses_nearest_rank(series: list[int], percent: int, expected:
     ],
 )
 def test_looks_like_code_separates_commented_out_code_from_prose(raw: str, expected: bool) -> None:
-    """Disabled statements must be told apart from prose that merely parses."""
     assert measure.looks_like_code(raw) is expected

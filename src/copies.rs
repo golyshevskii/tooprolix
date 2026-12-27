@@ -31,7 +31,6 @@ pub(crate) struct Copies {
 }
 
 impl Copies {
-    /// Ready for the digest of each file of `files` whose name another of them has.
     pub(crate) fn of(files: &[PathBuf]) -> Self {
         let mut seen = HashSet::new();
         let repeated = files
@@ -190,7 +189,6 @@ impl Lines {
         Self(hashes.into_boxed_slice())
     }
 
-    /// How many lines the two files share: a merge of two sorted, distinct lists.
     fn shared_with(&self, other: &Self) -> usize {
         let (mut left, mut right, mut shared) = (0, 0, 0);
         while left < self.0.len() && right < other.0.len() {
@@ -223,7 +221,7 @@ mod tests {
         assert_eq!(right.shared_with(&left), 2);
     }
 
-    /// The verdict is on the text the run extracted: a file that became a copy since is none.
+    // The verdict is on the text the run extracted: a file that became a copy since is none.
     #[test]
     fn a_file_changed_since_extraction_is_no_copy() {
         let root = std::env::temp_dir().join(format!("tooprolix-copies-{}", std::process::id()));
@@ -259,8 +257,8 @@ mod tests {
         assert!(!changed);
     }
 
-    /// 4 000 copies of one file are 8 million pairs, and took 1.4 GB at 174 bytes a pair. The second
-    /// half of the files are copies in twos only: a table of every pair would be mostly empty.
+    // 4 000 copies of one file are 8 million pairs, and took 1.4 GB at 174 bytes a pair. The second
+    // half of the files are copies in twos only: a table of every pair would be mostly empty.
     #[test]
     fn a_remembered_pair_takes_a_few_bytes() {
         let paths: Vec<String> = (0..400).map(|index| format!("{index}/cfg.py")).collect();
