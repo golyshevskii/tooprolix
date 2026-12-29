@@ -292,6 +292,7 @@ fn new_tool_directive_prefixes_do_not_hide_comment_volume() {
     for (name, directive, expected_words) in [
         ("fmt", "# fmt: off", 153),
         ("pyright", "# pyright: reportUnusedImport=false", 154),
+        ("tooweak", "# !TWK004: why", 153),
     ] {
         let words = (1..=151)
             .map(|index| format!("w{index}"))

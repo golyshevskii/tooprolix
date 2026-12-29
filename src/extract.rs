@@ -1024,7 +1024,13 @@ fn is_tool_directive(text: &str) -> bool {
         body.get(..prefix.len())
             .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
     };
-    KEYS.iter().any(|key| starts_with(key)) || WORDS.iter().any(|word| opens_with_word(body, word))
+    // tooweak's opt-out, `# !TWK004`, in upper case only, as tooweak reads it.
+    let is_tooweak_marker = body
+        .strip_prefix("!TWK")
+        .is_some_and(|code| code.starts_with(|c: char| c.is_ascii_digit()));
+    is_tooweak_marker
+        || KEYS.iter().any(|key| starts_with(key))
+        || WORDS.iter().any(|word| opens_with_word(body, word))
 }
 
 fn opens_with_word(body: &str, word: &str) -> bool {
@@ -1739,10 +1745,31 @@ mod tests {
             "# ruff: noqa: E501",
             "# isort: skip",
             "# pylint: disable=invalid-name",
+            "# !TWK004",
+            "#!TWK004",
+            "# !TWK004: the sums are never equal",
+            "# !TWK004 !TWK005: why",
         ] {
             let source = format!("x = 1  {directive}\n");
 
             assert!(blocks("a.py", &source).is_empty(), "{directive}");
+        }
+    }
+
+    // The marker is `!TWK` in upper case, then a digit, first in the comment; the rest is a sentence.
+    #[test]
+    fn prose_that_resembles_a_tooweak_marker_is_kept() {
+        for prose in [
+            "# TWK004 is off here",
+            "# !TWK",
+            "# !TWKx is a name",
+            "# !twk004",
+            "# see !TWK004",
+            "# !HTTP2 is mandatory",
+        ] {
+            let source = format!("x = 1  {prose}\n");
+
+            assert_eq!(blocks("a.py", &source).len(), 1, "{prose}");
         }
     }
 
