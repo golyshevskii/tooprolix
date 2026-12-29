@@ -36,7 +36,7 @@ starts a new one.
 A trailing comment (`x = 1  # why`) is its own one-line comment block: it never joins a run, and
 `comment-max-volume = 0` reaches it like any other comment. Its opt-out marker goes on the line
 directly above the comment's own line, which is inside the statement when that spans several. Another
-tool's directive in that position — `# pragma`, `# fmt:`, `# ty:`, `# pyright:`, `# mypy:`, `# nosec`, `# ruff:`, `# isort:`, `# pylint:` — is not prose and
+tool's directive in that position — `# pragma`, `# fmt:`, `# ty:`, `# pyright:`, `# mypy:`, `# nosec`, `# ruff:`, `# isort:`, `# pylint:`, `# !TWK004` — is not prose and
 is not measured. On its own line it stays in its comment block, so it cannot split the block and
 hide its volume, but `TPX003` neither compares it nor counts it towards its two-line, eight-word
 floor.

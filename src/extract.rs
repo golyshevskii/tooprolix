@@ -1024,7 +1024,15 @@ fn is_tool_directive(text: &str) -> bool {
         body.get(..prefix.len())
             .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
     };
-    KEYS.iter().any(|key| starts_with(key)) || WORDS.iter().any(|word| opens_with_word(body, word))
+    // tooweak's opt-out, `# !TWK004: why`, with the same word ends and upper case as in tooweak.
+    let is_tooweak_marker = body
+        .split(|c: char| c.is_whitespace() || ",:;(#".contains(c))
+        .next()
+        .and_then(|word| word.strip_prefix("!TWK"))
+        .is_some_and(|code| code.len() == 3 && code.bytes().all(|b| b.is_ascii_digit()));
+    is_tooweak_marker
+        || KEYS.iter().any(|key| starts_with(key))
+        || WORDS.iter().any(|word| opens_with_word(body, word))
 }
 
 fn opens_with_word(body: &str, word: &str) -> bool {
@@ -1739,10 +1747,41 @@ mod tests {
             "# ruff: noqa: E501",
             "# isort: skip",
             "# pylint: disable=invalid-name",
+            "# !TWK004",
+            "#!TWK004",
+            "# !TWK004: the sums are never equal",
+            "# !TWK004 !TWK005: why",
+            "# !TWK004, !TWK005",
+            "# !TWK004;why",
+            "# !TWK004(why)",
+            "# !TWK004# why",
         ] {
             let source = format!("x = 1  {directive}\n");
 
             assert!(blocks("a.py", &source).is_empty(), "{directive}");
+        }
+    }
+
+    // A mistyped marker switches nothing off in tooweak, so it is reported. Words before a marker are prose.
+    #[test]
+    fn prose_that_resembles_a_tooweak_marker_is_kept() {
+        for prose in [
+            "# TWK004 is off here",
+            "# !TWK",
+            "# !TWKxyz is a name",
+            "# !TWK4",
+            "# !TWK0041",
+            "# !TWK004x",
+            "# !TWK004_old",
+            "# !TWK004/1",
+            "# !TWK004-1",
+            "# !twk004",
+            "# see !TWK004",
+            "# !HTTP2 is mandatory",
+        ] {
+            let source = format!("x = 1  {prose}\n");
+
+            assert_eq!(blocks("a.py", &source).len(), 1, "{prose}");
         }
     }
 
@@ -1755,7 +1794,7 @@ mod tests {
 
         let with = blocks(
             "a.py",
-            &format!("{note}# pylint: disable=wrong-import-position\nimport os\n"),
+            &format!("{note}# pylint: disable=wrong-import-position\n# !TWK004: why\nimport os\n"),
         );
         let without = blocks("b.py", &format!("{note}import os\n"));
 
