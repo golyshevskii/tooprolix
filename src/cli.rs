@@ -790,7 +790,12 @@ fn python_files(root: &Path, excluded: &Override) -> Result<(Walked, Directories
     };
 
     // Resolved before the walk: a root link that changes meanwhile must not vouch for its new target.
-    let identity = path_identity(root);
+    // A file root enters no directory, and a run may name thousands of them.
+    let identity = if is_file {
+        root.to_path_buf()
+    } else {
+        path_identity(root)
+    };
 
     let mut builder = WalkBuilder::new(&walked);
     builder.require_git(false);
@@ -824,7 +829,8 @@ fn python_files(root: &Path, excluded: &Override) -> Result<(Walked, Directories
 
     let shown = |path: PathBuf| reroot(root, &walked, path).display().to_string();
     let mut files = Vec::new();
-    let mut directories = Directories::default();
+    let mut entered = HashSet::new();
+    let mut links = Vec::new();
     let mut skipped = Vec::new();
     for entry in builder.build() {
         let entry = match entry {
@@ -855,15 +861,11 @@ fn python_files(root: &Path, excluded: &Override) -> Result<(Walked, Directories
         if entry.file_type().is_some_and(|kind| kind.is_dir())
             || may_link_to_directory && entry.depth() == 0
         {
-            directories
-                .entered
-                .insert(reroot(&identity, &walked, entry.into_path()));
+            entered.insert(reroot(&identity, &walked, entry.into_path()));
             continue;
         }
         if may_link_to_directory {
-            directories
-                .links
-                .push(reroot(root, &walked, entry.into_path()));
+            links.push(reroot(root, &walked, entry.into_path()));
             continue;
         }
         if !is_python_source(entry.path()) {
@@ -896,11 +898,10 @@ fn python_files(root: &Path, excluded: &Override) -> Result<(Walked, Directories
         excluded,
         skipped,
     };
-    Ok((walk, directories))
+    Ok((walk, Directories { entered, links }))
 }
 
 /// The directories one walk met.
-#[derive(Default)]
 struct Directories {
     /// The canonical path of every directory the walk entered, the root included.
     entered: HashSet<PathBuf>,
