@@ -4264,6 +4264,126 @@ fn a_tree_holding_a_symlinked_source_is_not_reported_as_a_clean_measurement() {
     );
 }
 
+/// Every `skipped` path of a JSON run over `arguments`, after checking that `complete` and the exit
+/// code agree with it. The tree must hold no finding.
+#[cfg(unix)]
+fn skipped_paths(scratch: &Scratch, arguments: &[&str]) -> Vec<String> {
+    let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+        .arg("check")
+        .args(arguments)
+        .args(["--format", "json"])
+        .current_dir(&scratch.root)
+        .output()
+        .expect("the binary cargo just built is executable");
+    let document = document_of(&output);
+    let skipped: Vec<String> = document["skipped"]
+        .as_array()
+        .expect("an array")
+        .iter()
+        .map(|entry| entry["path"].as_str().expect("a path").to_owned())
+        .collect();
+    assert_eq!(document["complete"], skipped.is_empty(), "{document}");
+    assert_eq!(
+        output.status.code(),
+        Some(i32::from(!skipped.is_empty())),
+        "{output:?}"
+    );
+    skipped
+}
+
+#[test]
+#[cfg(unix)]
+fn a_directory_link_is_skipped_unless_this_run_walked_its_target() {
+    let scratch = Scratch::new("directory-link");
+    for file in [
+        "app/main.py",
+        "app/pkg/deep/a.py",
+        "app/.hidden/b.py",
+        "shared/c.py",
+    ] {
+        scratch.write(file, "x = 1\n");
+    }
+    for (target, link) in [
+        ("../shared", "app/outside"),
+        ("../shared", "app/outside.py"),
+        (".hidden", "app/hidden"),
+        ("..", "app/parent"),
+        ("pkg/deep", "app/inside"),
+        ("pkg", "app/inside.py"),
+        (".", "app/itself"),
+        ("nothing-is-here", "app/dangling"),
+    ] {
+        std::os::unix::fs::symlink(target, scratch.root.join(link)).expect("a link");
+    }
+
+    let unread = ["hidden", "outside", "outside.py", "parent"].map(|link| format!("app/{link}"));
+    assert_eq!(skipped_paths(&scratch, &["app"]), unread);
+    // Another root of the same run reads `shared`, whatever the order and the spelling.
+    let still_unread = ["app/hidden", "app/parent"];
+    assert_eq!(skipped_paths(&scratch, &["app", "shared"]), still_unread);
+    assert_eq!(
+        skipped_paths(&scratch, &["app/outside.py", "app"]),
+        still_unread
+    );
+    assert_eq!(skipped_paths(&scratch, &["."]), ["./app/hidden"]);
+
+    let text = scratch.check_from("", "app");
+    assert_eq!(
+        stdout_of(&text),
+        "No findings; check incomplete: 4 files skipped.\n"
+    );
+    assert!(
+        stderr_of(&text).contains(
+            "  app/outside: symlinks are not followed, so this directory was not measured\n"
+        ),
+        "{text:?}"
+    );
+}
+
+#[test]
+#[cfg(unix)]
+fn a_directory_link_named_as_the_root_is_walked_and_not_skipped() {
+    let scratch = Scratch::new("directory-link-root");
+    scratch.write("shared/a.py", &long_comment("retry policy"));
+    for link in ["alias", "alias.py"] {
+        std::os::unix::fs::symlink("shared", scratch.root.join(link)).expect("a link");
+
+        let output = scratch.check_from("", link);
+
+        assert!(
+            stdout_of(&output).starts_with(&format!("{link}/a.py:")),
+            "{output:?}"
+        );
+        assert_eq!(stderr_of(&output), "");
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn an_excluded_directory_link_is_a_boundary_and_not_a_skip() {
+    let scratch = Scratch::new("directory-link-excluded");
+    scratch.write("shared/a.py", "x = 1\n");
+    scratch.write("app/main.py", "x = 1\n");
+    scratch.write(
+        "app/pyproject.toml",
+        "[tool.tooprolix]\nexclude = [\"shared\"]\n",
+    );
+    std::os::unix::fs::symlink("../shared", scratch.root.join("app/shared")).expect("a link");
+
+    let output = scratch.check_from("app", ".");
+    assert_eq!(stdout_of(&output), "All checks passed!\n", "{output:?}");
+
+    let document = document_of(
+        &Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+            .args(["check", "app", "--format", "json"])
+            .current_dir(&scratch.root)
+            .output()
+            .expect("the binary cargo just built is executable"),
+    );
+    assert_eq!(document["complete"], true, "{document}");
+    assert_eq!(document["excluded"], serde_json::json!(["app/shared"]));
+}
+
 // Not by a re-run: walk order is stable on one disk, so an unsorted output would match itself.
 #[test]
 fn the_marker_diagnostics_are_emitted_in_a_deterministic_order() {

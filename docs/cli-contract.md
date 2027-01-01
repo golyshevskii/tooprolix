@@ -186,6 +186,17 @@ warning: 1 file(s) skipped:
 Naming one directly (`tooprolix check alias.py`) still measures it — that is a request about one
 file, not a claim about a tree.
 
+A symlink to a directory, whatever its name, is not followed either. It is reported as skipped unless
+the same run walked its target under another path, because then nothing behind the link went unread:
+
+```console
+warning: 1 file(s) skipped:
+  ./shared: symlinks are not followed, so this directory was not measured
+```
+
+To leave the directory out on purpose, `exclude` the link as `shared`: `shared/` matches only a real
+directory.
+
 ## JSON contract
 
 `--format json` writes one versioned document, including on a clean run, so a consumer never has to

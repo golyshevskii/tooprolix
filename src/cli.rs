@@ -28,7 +28,7 @@ use std::process::ExitCode;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
-use ignore::{WalkBuilder, overrides::Override};
+use ignore::{DirEntry, WalkBuilder, overrides::Override};
 use ruff_source_file::UniversalNewlines;
 use thiserror::Error as ThisError;
 
@@ -464,6 +464,7 @@ pub fn execute<I: IntoIterator<Item = OsString>>(arguments: I) -> Result<ExitSta
         files,
         excluded,
         skipped: unwalkable,
+        ..
     } = merge_walks(&paths, walked_roots);
     let excluded_measurable = excluded.len();
     // A walk that hit an unreadable `.py` already reported it; "no Python files" would contradict.
@@ -758,6 +759,11 @@ fn parse_format(value: &str) -> Result<Format, Error> {
     }
 }
 
+/// Whether the entry is a symlink that resolves to a directory. Only a symlink costs a `stat`.
+fn links_to_directory(entry: &DirEntry) -> bool {
+    entry.path_is_symlink() && entry.path().is_dir()
+}
+
 /// Every Python file under `root`, in whatever order the walk produced.
 ///
 /// Deliberately unsorted, so a missing sort in [`findings`] cannot hide behind an ordered input.
@@ -798,7 +804,7 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
             }
             // Only paths that could have been measured. A directory counts without descending into
             // it, so excluding a directory of images still reports a removed path.
-            if is_dir || is_python_source(entry.path()) {
+            if is_dir || is_python_source(entry.path()) || links_to_directory(entry) {
                 let path = reroot(&typed, &canonical, entry.path().to_path_buf());
                 observed
                     .lock()
@@ -810,6 +816,8 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
     }
 
     let mut files = Vec::new();
+    let mut directories = Vec::new();
+    let mut directory_links = Vec::new();
     let mut skipped = Vec::new();
     for entry in builder.build() {
         let entry = match entry {
@@ -835,15 +843,25 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
             }
         };
 
+        let links_to_directory = links_to_directory(&entry);
+        // The walk follows a link only when it is the root.
+        if entry.file_type().is_some_and(|kind| kind.is_dir())
+            || links_to_directory && entry.depth() == 0
+        {
+            directories.push(reroot(root, &walked, entry.into_path()));
+            continue;
+        }
+        if links_to_directory {
+            directory_links.push(reroot(root, &walked, entry.into_path()));
+            continue;
+        }
         if !is_python_source(entry.path()) {
             continue;
         }
         match entry.file_type() {
             Some(kind) if kind.is_file() => files.push(reroot(root, &walked, entry.into_path())),
-            // A directory named `thing.py` is not an unread source.
-            Some(kind) if kind.is_dir() => {}
-            // Every `*.py` symlink is a skip, without exception: the walk does not follow links, so
-            // the tree was not read whole. Earlier guards on where the target lives all reopened a
+            // Every other `*.py` symlink is a skip, without exception: the walk does not follow links,
+            // so the tree was not read whole. Earlier guards on where the target lives all reopened a
             // false green. A symlink named directly as an argument is still measured.
             Some(kind) if kind.is_symlink() => skipped.push(Skipped {
                 path: reroot(root, &walked, entry.into_path())
@@ -868,6 +886,8 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
     );
     Ok(Walked {
         files,
+        directories,
+        directory_links,
         excluded,
         skipped,
     })
@@ -876,6 +896,11 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
 struct Walked {
     /// Every Python file the walk yielded, unsorted — see [`python_files`].
     files: Vec<PathBuf>,
+    /// Every directory the walk entered, the root included.
+    directories: Vec<PathBuf>,
+    /// Every symlink to a directory below the root. Only [`merge_walks`] can tell which are skips,
+    /// because another root may have read the target.
+    directory_links: Vec<PathBuf>,
     /// Every path the exclude matcher removed that could have been measured, observed during the
     /// walk, unsorted. A pruned directory is one path.
     excluded: Vec<PathBuf>,
@@ -888,9 +913,13 @@ struct Walked {
 ///
 /// Explicit files win over directory results whatever their CLI position. Canonical paths are
 /// identity keys only; reported paths stay as the winning walk reached them.
+///
+/// A link to a directory becomes a skip unless one of the walks entered its target.
 fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
     let mut explicit_files = Vec::new();
     let mut nested_files = Vec::new();
+    let mut entered = Vec::new();
+    let mut directory_links = Vec::new();
     let mut excluded = Vec::new();
     let mut skipped = Vec::new();
 
@@ -900,8 +929,20 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
         } else {
             nested_files.extend(walk.files);
         }
+        entered.extend(walk.directories);
+        directory_links.extend(walk.directory_links);
         excluded.extend(walk.excluded);
         skipped.extend(walk.skipped);
+    }
+
+    // Most trees hold no such link and must not pay for a `canonicalize` per directory.
+    if !directory_links.is_empty() {
+        let identities: HashSet<PathBuf> = entered.iter().map(|path| path_identity(path)).collect();
+        directory_links.retain(|link| !identities.contains(&path_identity(link)));
+        skipped.extend(directory_links.iter().map(|link| Skipped {
+            path: link.display().to_string(),
+            reason: "symlinks are not followed, so this directory was not measured".to_owned(),
+        }));
     }
 
     let mut measured = HashSet::new();
@@ -976,6 +1017,8 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
 
     Walked {
         files,
+        directories: entered,
+        directory_links,
         excluded,
         skipped,
     }
