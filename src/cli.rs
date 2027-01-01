@@ -912,21 +912,33 @@ struct Directories {
 /// Runs after every walk, because another root may have read a link's target. A link into an excluded
 /// directory is excluded; one that leads to unread Python is a skip.
 fn settle_links(walks: Vec<(Walked, Directories)>, excluded: &Override) -> Vec<Walked> {
+    // Resolving thousands of named files is only worth it for a link to compare them with.
+    if walks
+        .iter()
+        .all(|(_, directories)| directories.links.is_empty())
+    {
+        return walks.into_iter().map(|(walk, _)| walk).collect();
+    }
     let mut accounted = HashSet::new();
-    for (_, directories) in &walks {
+    let mut unread = HashSet::new();
+    for (walk, directories) in &walks {
         accounted.extend(directories.entered.iter().cloned());
+        // A walk that entered no directory had a file as its root.
+        if directories.entered.is_empty() {
+            accounted.extend(walk.files.iter().map(|file| path_identity(file)));
+        }
     }
     walks
         .into_iter()
         .map(|(mut walk, directories)| {
             for link in directories.links {
                 let target = path_identity(&link);
-                if accounted.contains(&target) {
-                    continue;
-                }
                 if lies_in_excluded(&target, excluded) {
                     walk.excluded.push(link);
-                } else if leads_to_unread_python(&link, excluded, &mut accounted) {
+                } else if unread.contains(&target)
+                    || leads_to_unread_python(&link, excluded, &mut accounted)
+                {
+                    unread.insert(target);
                     walk.skipped.push(Skipped {
                         path: link.display().to_string(),
                         reason:
@@ -940,18 +952,23 @@ fn settle_links(walks: Vec<(Walked, Directories)>, excluded: &Override) -> Vec<W
         .collect()
 }
 
-/// Whether `exclude` covers the directory or one above it. The search stops at the configuration's own
-/// directory: a project below some `vendor/` is not excluded by its `vendor` entry.
+/// Whether `exclude` covers a path that may lie outside the configuration's directory. The matcher
+/// alone cuts that directory off by bytes and would read `appgen/a.py` as `gen/a.py` below `app`.
+fn is_excluded(path: &Path, is_dir: bool, excluded: &Override) -> bool {
+    excluded.matched(path, is_dir).is_ignore()
+        && path != excluded.path()
+        && path.starts_with(excluded.path())
+}
+
+/// Whether `exclude` covers the directory or one above it.
 fn lies_in_excluded(directory: &Path, excluded: &Override) -> bool {
-    directory.starts_with(excluded.path())
-        && directory
-            .ancestors()
-            .take_while(|ancestor| *ancestor != excluded.path())
-            .any(|ancestor| excluded.matched(ancestor, true).is_ignore())
+    directory
+        .ancestors()
+        .any(|ancestor| is_excluded(ancestor, true, excluded))
 }
 
 /// Searches behind a directory link as if its target were named on the command line, up to the first
-/// Python file outside `accounted`. What cannot be examined counts as Python.
+/// Python file not in `accounted`, by itself or by its directory. What cannot be examined counts as Python.
 ///
 /// A search that finds none adds its directories to `accounted`, so none is searched twice.
 fn leads_to_unread_python(
@@ -976,7 +993,7 @@ fn leads_to_unread_python(
         let excluded = excluded.clone();
         builder.filter_entry(move |entry| {
             let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
-            !excluded.matched(entry.path(), is_dir).is_ignore()
+            !is_excluded(entry.path(), is_dir, &excluded)
         });
         for entry in builder.build() {
             let Ok(entry) = entry else {
@@ -996,7 +1013,7 @@ fn leads_to_unread_python(
             }
             if may_link_to_directory(&entry) {
                 pending.push(entry.into_path());
-            } else if is_python_source(entry.path()) {
+            } else if is_python_source(entry.path()) && !accounted.contains(entry.path()) {
                 return true;
             }
         }

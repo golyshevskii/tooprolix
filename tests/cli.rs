@@ -4466,19 +4466,57 @@ fn a_link_into_an_excluded_directory_is_excluded_too() {
         std::os::unix::fs::symlink(target, link).expect("a link");
     }
 
-    let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
-        .args(["check", "app", "--format", "json"])
-        .current_dir(scratch.root.join("vendor/project"))
-        .output()
-        .expect("the binary cargo just built is executable");
+    // Naming a target measures it, but the link stays what it is.
+    for roots in [&["app"][..], &["app", "vendor"]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+            .arg("check")
+            .args(roots)
+            .args(["--format", "json"])
+            .current_dir(scratch.root.join("vendor/project"))
+            .output()
+            .expect("the binary cargo just built is executable");
 
-    let document = document_of(&output);
-    assert_eq!(
-        document["excluded"],
-        serde_json::json!(["app/third", "app/third-deep"])
+        let document = document_of(&output);
+        assert_eq!(
+            document["excluded"],
+            serde_json::json!(["app/third", "app/third-deep"]),
+            "{roots:?}"
+        );
+        assert_eq!(document["skipped"].as_array().map(Vec::len), Some(1));
+        assert_eq!(document["skipped"][0]["path"], "app/lib");
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn a_directory_link_is_not_skipped_when_every_file_behind_it_was_named() {
+    let scratch = Scratch::new("directory-link-named-files");
+    for file in ["app/main.py", "shared/a.py", "shared/b.py"] {
+        scratch.write(file, "x = 1\n");
+    }
+    std::os::unix::fs::symlink("../shared", scratch.root.join("app/link")).expect("a link");
+
+    let one = skipped_paths(&scratch, &["app", "shared/a.py"]);
+    let both = skipped_paths(&scratch, &["app/link/b.py", "app", "shared/a.py"]);
+
+    assert_eq!(one, ["app/link"]);
+    assert_eq!(both, [""; 0]);
+}
+
+// The matcher cuts its base off by bytes, so `appgen/a.py` would read as `gen/a.py` below `app`.
+#[test]
+#[cfg(unix)]
+fn exclude_does_not_reach_behind_a_link_out_of_its_own_directory() {
+    let scratch = Scratch::new("directory-link-prefix");
+    scratch.write(
+        "app/pyproject.toml",
+        "[tool.tooprolix]\nexclude = [\"gen/*.py\"]\n",
     );
-    assert_eq!(document["skipped"].as_array().map(Vec::len), Some(1));
-    assert_eq!(document["skipped"][0]["path"], "app/lib");
+    scratch.write("app/main.py", "x = 1\n");
+    scratch.write("appgen/a.py", "x = 1\n");
+    std::os::unix::fs::symlink("../appgen", scratch.root.join("app/link")).expect("a link");
+
+    assert_eq!(skipped_paths(&scratch, &["app"]), ["app/link"]);
 }
 
 #[test]
