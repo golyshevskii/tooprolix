@@ -1961,6 +1961,27 @@ fn the_walk_respects_gitignore_and_the_fixture_can_prove_it() {
     );
 }
 
+// A linked worktree's `.git` is a file, and its excludes live in the main checkout's git directory.
+#[test]
+fn a_linked_worktree_respects_the_shared_info_exclude() {
+    let scratch = Scratch::new("worktree-exclude");
+    scratch.write("main/.git/info/exclude", "scratch/\n");
+    scratch.write("main/.git/worktrees/linked/commondir", "../..\n");
+    scratch.write("linked/visible.py", &long_comment("visible"));
+    scratch.write("linked/scratch/notes.py", &long_comment("scratch"));
+
+    // Without the `.git` file first, to show both files really are findings.
+    let unlinked = scratch.check_from("linked", ".");
+    let git_dir = scratch.root.join("main/.git/worktrees/linked");
+    scratch.write("linked/.git", &format!("gitdir: {}\n", git_dir.display()));
+    let linked = scratch.check_from("linked", ".");
+
+    assert!(stdout_of(&unlinked).contains("visible.py"), "{unlinked:?}");
+    assert!(stdout_of(&unlinked).contains("notes.py"), "{unlinked:?}");
+    assert!(stdout_of(&linked).contains("visible.py"), "{linked:?}");
+    assert!(!stdout_of(&linked).contains("notes.py"), "{linked:?}");
+}
+
 // `0` bans every comment and docstring, a wordless one too: `# ---` and `"..."` passed as 0 words.
 #[test]
 fn a_zero_limit_bans_prose_without_words() {
