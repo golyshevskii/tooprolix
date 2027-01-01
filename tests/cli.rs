@@ -4264,6 +4264,305 @@ fn a_tree_holding_a_symlinked_source_is_not_reported_as_a_clean_measurement() {
     );
 }
 
+/// Every `skipped` path of a JSON run over `arguments`, after checking that `complete` and the exit
+/// code agree with it. The tree must hold no finding.
+#[cfg(unix)]
+fn skipped_paths(scratch: &Scratch, arguments: &[&str]) -> Vec<String> {
+    let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+        .arg("check")
+        .args(arguments)
+        .args(["--format", "json"])
+        .current_dir(&scratch.root)
+        .output()
+        .expect("the binary cargo just built is executable");
+    let document = document_of(&output);
+    let skipped: Vec<String> = document["skipped"]
+        .as_array()
+        .expect("an array")
+        .iter()
+        .map(|entry| entry["path"].as_str().expect("a path").to_owned())
+        .collect();
+    assert_eq!(document["complete"], skipped.is_empty(), "{document}");
+    assert_eq!(
+        output.status.code(),
+        Some(i32::from(!skipped.is_empty())),
+        "{output:?}"
+    );
+    skipped
+}
+
+#[test]
+#[cfg(unix)]
+fn a_directory_link_is_skipped_unless_this_run_walked_its_target() {
+    let scratch = Scratch::new("directory-link");
+    for file in [
+        "app/main.py",
+        "app/pkg/deep/a.py",
+        "app/.hidden/b.py",
+        "shared/c.py",
+    ] {
+        scratch.write(file, "x = 1\n");
+    }
+    for (target, link) in [
+        ("../shared", "app/outside"),
+        ("../shared", "app/outside.py"),
+        (".hidden", "app/hidden"),
+        ("..", "app/parent"),
+        ("pkg/deep", "app/inside"),
+        ("pkg", "app/inside.py"),
+        (".", "app/itself"),
+        ("nothing-is-here", "app/dangling"),
+    ] {
+        std::os::unix::fs::symlink(target, scratch.root.join(link)).expect("a link");
+    }
+
+    let unread = ["hidden", "outside", "outside.py", "parent"].map(|link| format!("app/{link}"));
+    assert_eq!(skipped_paths(&scratch, &["app"]), unread);
+    // Another root of the same run reads `shared`, whatever the order and the spelling.
+    let still_unread = ["app/hidden"];
+    assert_eq!(skipped_paths(&scratch, &["app", "shared"]), still_unread);
+    assert_eq!(
+        skipped_paths(&scratch, &["app/outside.py", "app"]),
+        still_unread
+    );
+    assert_eq!(skipped_paths(&scratch, &["."]), ["./app/hidden"]);
+
+    let text = scratch.check_from("", "app");
+    assert_eq!(
+        stdout_of(&text),
+        "No findings; check incomplete: 4 files skipped.\n"
+    );
+    assert!(
+        stderr_of(&text).contains(
+            "  app/outside: symlinks are not followed, so nothing behind this one was measured\n"
+        ),
+        "{text:?}"
+    );
+}
+
+#[test]
+#[cfg(unix)]
+fn a_link_whose_target_cannot_be_examined_is_skipped() {
+    use std::os::unix::fs::PermissionsExt;
+    let scratch = Scratch::new("directory-link-locked");
+    scratch.write("app/main.py", "x = 1\n");
+    scratch.write("locked/shared/a.py", "x = 1\n");
+    std::os::unix::fs::symlink("../locked/shared", scratch.root.join("app/shared"))
+        .expect("a link");
+    let locked = scratch.root.join("locked");
+    let set_mode = |mode| {
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(mode))
+            .expect("the mode is settable");
+    };
+
+    set_mode(0o000);
+    // Root ignores the mode, so the link resolves and is a skip all the same.
+    let skipped = skipped_paths(&scratch, &["app"]);
+    set_mode(0o755);
+
+    assert_eq!(skipped, ["app/shared"]);
+}
+
+// The target is searched as if it were named on the command line.
+#[test]
+#[cfg(unix)]
+fn a_directory_link_is_skipped_only_when_unread_python_is_behind_it() {
+    use std::os::unix::fs::PermissionsExt;
+    let scratch = Scratch::new("directory-link-python");
+    for file in [
+        "app/main.py",
+        "assets/logo.png",
+        "assets/.hidden/a.py",
+        "generated/a.py",
+        "ring/readme.md",
+        "sources/deep/a.py",
+        "chain/readme.md",
+        "aliases/readme.md",
+        "build/a.py",
+        "partly/locked/readme.md",
+    ] {
+        scratch.write(file, "x = 1\n");
+    }
+    scratch.write("generated/.gitignore", "*.py\n");
+    scratch.write(".gitignore", "build\n");
+    for (target, link) in [
+        ("../ring", "ring/again"),
+        ("../sources", "chain/next"),
+        ("../sources/deep/a.py", "aliases/a.py"),
+    ] {
+        std::os::unix::fs::symlink(target, scratch.root.join(link)).expect("a link");
+    }
+    for target in [
+        "aliases",
+        "assets",
+        "build",
+        "chain",
+        "generated",
+        "partly",
+        "ring",
+        "sources",
+    ] {
+        let link = scratch.root.join("app").join(format!("to-{target}"));
+        std::os::unix::fs::symlink(format!("../{target}"), link).expect("a link");
+    }
+    let locked = scratch.root.join("partly/locked");
+    let set_mode = |mode| {
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(mode))
+            .expect("the mode is settable");
+    };
+
+    let readable = skipped_paths(&scratch, &["app"]);
+    set_mode(0o000);
+    let partly_locked = skipped_paths(&scratch, &["app"]);
+    let refused = std::fs::read_dir(&locked).is_err();
+    set_mode(0o755);
+
+    assert_eq!(
+        readable,
+        [
+            "app/to-aliases",
+            "app/to-build",
+            "app/to-chain",
+            "app/to-sources"
+        ]
+    );
+    assert!(refused, "running as root? `chmod 000` stopped nobody");
+    assert_eq!(
+        partly_locked,
+        [
+            "app/to-aliases",
+            "app/to-build",
+            "app/to-chain",
+            "app/to-partly",
+            "app/to-sources"
+        ]
+    );
+}
+
+// The project sits below a directory with the excluded name, which must not exclude everything in it.
+#[test]
+#[cfg(unix)]
+fn a_link_into_an_excluded_directory_is_excluded_too() {
+    let scratch = Scratch::new("directory-link-to-excluded");
+    scratch.write(
+        "vendor/project/pyproject.toml",
+        "[tool.tooprolix]\nexclude = [\"vendor\", \"*_pb2.py\"]\n",
+    );
+    for file in [
+        "app/main.py",
+        "vendor/deep/a.py",
+        "protos/a_pb2.py",
+        "lib/a.py",
+    ] {
+        scratch.write(&format!("vendor/project/{file}"), "x = 1\n");
+    }
+    for (target, link) in [
+        ("../vendor", "third"),
+        ("../vendor/deep", "third-deep"),
+        ("../protos", "protos"),
+        ("../lib", "lib"),
+    ] {
+        let link = scratch.root.join("vendor/project/app").join(link);
+        std::os::unix::fs::symlink(target, link).expect("a link");
+    }
+
+    // Naming a target measures it, but the link stays what it is.
+    for roots in [&["app"][..], &["app", "vendor"]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+            .arg("check")
+            .args(roots)
+            .args(["--format", "json"])
+            .current_dir(scratch.root.join("vendor/project"))
+            .output()
+            .expect("the binary cargo just built is executable");
+
+        let document = document_of(&output);
+        assert_eq!(
+            document["excluded"],
+            serde_json::json!(["app/third", "app/third-deep"]),
+            "{roots:?}"
+        );
+        assert_eq!(document["skipped"].as_array().map(Vec::len), Some(1));
+        assert_eq!(document["skipped"][0]["path"], "app/lib");
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn a_directory_link_is_not_skipped_when_every_file_behind_it_was_named() {
+    let scratch = Scratch::new("directory-link-named-files");
+    for file in ["app/main.py", "shared/a.py", "shared/b.py"] {
+        scratch.write(file, "x = 1\n");
+    }
+    std::os::unix::fs::symlink("../shared", scratch.root.join("app/link")).expect("a link");
+
+    let one = skipped_paths(&scratch, &["app", "shared/a.py"]);
+    let both = skipped_paths(&scratch, &["app/link/b.py", "app", "shared/a.py"]);
+
+    assert_eq!(one, ["app/link"]);
+    assert_eq!(both, [""; 0]);
+}
+
+// The matcher cuts its base off by bytes, so `appgen/a.py` would read as `gen/a.py` below `app`.
+#[test]
+#[cfg(unix)]
+fn exclude_does_not_reach_behind_a_link_out_of_its_own_directory() {
+    let scratch = Scratch::new("directory-link-prefix");
+    scratch.write(
+        "app/pyproject.toml",
+        "[tool.tooprolix]\nexclude = [\"gen/*.py\"]\n",
+    );
+    scratch.write("app/main.py", "x = 1\n");
+    scratch.write("appgen/a.py", "x = 1\n");
+    std::os::unix::fs::symlink("../appgen", scratch.root.join("app/link")).expect("a link");
+
+    assert_eq!(skipped_paths(&scratch, &["app"]), ["app/link"]);
+}
+
+#[test]
+#[cfg(unix)]
+fn a_directory_link_named_as_the_root_is_walked_and_not_skipped() {
+    let scratch = Scratch::new("directory-link-root");
+    scratch.write("shared/a.py", &long_comment("retry policy"));
+    for link in ["alias", "alias.py"] {
+        std::os::unix::fs::symlink("shared", scratch.root.join(link)).expect("a link");
+
+        let output = scratch.check_from("", link);
+
+        assert!(
+            stdout_of(&output).starts_with(&format!("{link}/a.py:")),
+            "{output:?}"
+        );
+        assert_eq!(stderr_of(&output), "");
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn an_excluded_directory_link_is_a_boundary_and_not_a_skip() {
+    let scratch = Scratch::new("directory-link-excluded");
+    scratch.write("shared/a.py", "x = 1\n");
+    scratch.write("app/main.py", "x = 1\n");
+    scratch.write(
+        "app/pyproject.toml",
+        "[tool.tooprolix]\nexclude = [\"shared\"]\n",
+    );
+    std::os::unix::fs::symlink("../shared", scratch.root.join("app/shared")).expect("a link");
+
+    let output = scratch.check_from("app", ".");
+    assert_eq!(stdout_of(&output), "All checks passed!\n", "{output:?}");
+
+    let document = document_of(
+        &Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+            .args(["check", "app", "--format", "json"])
+            .current_dir(&scratch.root)
+            .output()
+            .expect("the binary cargo just built is executable"),
+    );
+    assert_eq!(document["complete"], true, "{document}");
+    assert_eq!(document["excluded"], serde_json::json!(["app/shared"]));
+}
+
 // Not by a re-run: walk order is stable on one disk, so an unsorted output would match itself.
 #[test]
 fn the_marker_diagnostics_are_emitted_in_a_deterministic_order() {

@@ -22,13 +22,13 @@
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
-use std::io::{IsTerminal, Write};
+use std::io::{ErrorKind, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
-use ignore::{WalkBuilder, overrides::Override};
+use ignore::{DirEntry, WalkBuilder, overrides::Override};
 use ruff_source_file::UniversalNewlines;
 use thiserror::Error as ThisError;
 
@@ -575,7 +575,7 @@ fn prepare_walks(paths: &[PathBuf]) -> Result<(Config, Vec<Walked>), Error> {
         .iter()
         .map(|path| python_files(path, &excluded))
         .collect::<Result<Vec<_>, _>>()?;
-    Ok((config, walks))
+    Ok((config, settle_links(walks, &excluded)))
 }
 
 /// The final human-readable line for a non-clean run.
@@ -758,10 +758,20 @@ fn parse_format(value: &str) -> Result<Format, Error> {
     }
 }
 
+/// Whether a directory may be behind this symlink: a target that exists but cannot be examined counts,
+/// a dangling link does not. Only a symlink costs a `stat`.
+fn may_link_to_directory(entry: &DirEntry) -> bool {
+    entry.path_is_symlink()
+        && entry.path().metadata().map_or_else(
+            |error| !matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory),
+            |target| target.is_dir(),
+        )
+}
+
 /// Every Python file under `root`, in whatever order the walk produced.
 ///
 /// Deliberately unsorted, so a missing sort in [`findings`] cannot hide behind an ordered input.
-fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
+fn python_files(root: &Path, excluded: &Override) -> Result<(Walked, Directories), Error> {
     let is_file = root.is_file();
     if is_file && !is_python_source(root) {
         return Err(Error::NotPython(root.to_path_buf()));
@@ -777,6 +787,14 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
             path: root.to_path_buf(),
             message: error.to_string(),
         })?
+    };
+
+    // Resolved before the walk: a root link that changes meanwhile must not vouch for its new target.
+    // A file root enters no directory, and a run may name thousands of them.
+    let identity = if is_file {
+        root.to_path_buf()
+    } else {
+        path_identity(root)
     };
 
     let mut builder = WalkBuilder::new(&walked);
@@ -798,7 +816,7 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
             }
             // Only paths that could have been measured. A directory counts without descending into
             // it, so excluding a directory of images still reports a removed path.
-            if is_dir || is_python_source(entry.path()) {
+            if is_dir || is_python_source(entry.path()) || may_link_to_directory(entry) {
                 let path = reroot(&typed, &canonical, entry.path().to_path_buf());
                 observed
                     .lock()
@@ -809,7 +827,10 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
         });
     }
 
+    let shown = |path: PathBuf| reroot(root, &walked, path).display().to_string();
     let mut files = Vec::new();
+    let mut entered = HashSet::new();
+    let mut links = Vec::new();
     let mut skipped = Vec::new();
     for entry in builder.build() {
         let entry = match entry {
@@ -822,7 +843,7 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
                     && err.depth().is_some_and(|depth| depth > 0)
                 {
                     skipped.push(Skipped {
-                        path: reroot(root, &walked, path.clone()).display().to_string(),
+                        path: shown(path.clone()),
                         // The inner error: `Skipped` already carries the path.
                         reason: err.to_string(),
                     });
@@ -835,27 +856,33 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
             }
         };
 
+        let may_link_to_directory = may_link_to_directory(&entry);
+        // The walk follows a link only when it is the root.
+        if entry.file_type().is_some_and(|kind| kind.is_dir())
+            || may_link_to_directory && entry.depth() == 0
+        {
+            entered.insert(reroot(&identity, &walked, entry.into_path()));
+            continue;
+        }
+        if may_link_to_directory {
+            links.push(reroot(root, &walked, entry.into_path()));
+            continue;
+        }
         if !is_python_source(entry.path()) {
             continue;
         }
         match entry.file_type() {
             Some(kind) if kind.is_file() => files.push(reroot(root, &walked, entry.into_path())),
-            // A directory named `thing.py` is not an unread source.
-            Some(kind) if kind.is_dir() => {}
-            // Every `*.py` symlink is a skip, without exception: the walk does not follow links, so
-            // the tree was not read whole. Earlier guards on where the target lives all reopened a
+            // Every other `*.py` symlink is a skip, without exception: the walk does not follow links,
+            // so the tree was not read whole. Earlier guards on where the target lives all reopened a
             // false green. A symlink named directly as an argument is still measured.
             Some(kind) if kind.is_symlink() => skipped.push(Skipped {
-                path: reroot(root, &walked, entry.into_path())
-                    .display()
-                    .to_string(),
+                path: shown(entry.into_path()),
                 reason: "symlinks are not followed, so this file was not measured".to_owned(),
             }),
             // A FIFO, socket or device named `*.py` (or an unknown kind): not read, so not complete.
             _ => skipped.push(Skipped {
-                path: reroot(root, &walked, entry.into_path())
-                    .display()
-                    .to_string(),
+                path: shown(entry.into_path()),
                 reason: "not a regular file".to_owned(),
             }),
         }
@@ -866,11 +893,133 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
             .lock()
             .expect("the walk is serial and nothing in the filter panics"),
     );
-    Ok(Walked {
+    let walk = Walked {
         files,
         excluded,
         skipped,
-    })
+    };
+    Ok((walk, Directories { entered, links }))
+}
+
+/// The directories one walk met.
+struct Directories {
+    /// The canonical path of every directory the walk entered, the root included.
+    entered: HashSet<PathBuf>,
+    /// Every symlink below the root that may lead to a directory, for [`settle_links`].
+    links: Vec<PathBuf>,
+}
+
+/// Runs after every walk, because another root may have read a link's target. A link into an excluded
+/// directory is excluded; one that leads to unread Python is a skip.
+fn settle_links(walks: Vec<(Walked, Directories)>, excluded: &Override) -> Vec<Walked> {
+    // Resolving thousands of named files is only worth it for a link to compare them with.
+    if walks
+        .iter()
+        .all(|(_, directories)| directories.links.is_empty())
+    {
+        return walks.into_iter().map(|(walk, _)| walk).collect();
+    }
+    let mut accounted = HashSet::new();
+    let mut unread = HashSet::new();
+    for (walk, directories) in &walks {
+        accounted.extend(directories.entered.iter().cloned());
+        // A walk that entered no directory had a file as its root.
+        if directories.entered.is_empty() {
+            accounted.extend(walk.files.iter().map(|file| path_identity(file)));
+        }
+    }
+    walks
+        .into_iter()
+        .map(|(mut walk, directories)| {
+            for link in directories.links {
+                let target = path_identity(&link);
+                if lies_in_excluded(&target, excluded) {
+                    walk.excluded.push(link);
+                } else if unread.contains(&target)
+                    || leads_to_unread_python(&link, excluded, &mut accounted)
+                {
+                    unread.insert(target);
+                    walk.skipped.push(Skipped {
+                        path: link.display().to_string(),
+                        reason:
+                            "symlinks are not followed, so nothing behind this one was measured"
+                                .to_owned(),
+                    });
+                }
+            }
+            walk
+        })
+        .collect()
+}
+
+/// Whether `exclude` covers a path that may lie outside the configuration's directory. The matcher
+/// alone cuts that directory off by bytes and would read `appgen/a.py` as `gen/a.py` below `app`.
+fn is_excluded(path: &Path, is_dir: bool, excluded: &Override) -> bool {
+    excluded.matched(path, is_dir).is_ignore()
+        && path != excluded.path()
+        && path.starts_with(excluded.path())
+}
+
+/// Whether `exclude` covers the directory or one above it.
+fn lies_in_excluded(directory: &Path, excluded: &Override) -> bool {
+    directory
+        .ancestors()
+        .any(|ancestor| is_excluded(ancestor, true, excluded))
+}
+
+/// Searches behind a directory link as if its target were named on the command line, up to the first
+/// Python file not in `accounted`, by itself or by its directory. What cannot be examined counts as Python.
+///
+/// A search that finds none adds its directories to `accounted`, so none is searched twice.
+fn leads_to_unread_python(
+    link: &Path,
+    excluded: &Override,
+    accounted: &mut HashSet<PathBuf>,
+) -> bool {
+    let mut searched = HashSet::new();
+    let mut pending = vec![link.to_path_buf()];
+    while let Some(link) = pending.pop() {
+        let Ok(target) = std::fs::canonicalize(link) else {
+            return true;
+        };
+        if accounted.contains(&target)
+            || searched.contains(&target)
+            || lies_in_excluded(&target, excluded)
+        {
+            continue;
+        }
+        let mut builder = WalkBuilder::new(target);
+        builder.require_git(false);
+        let excluded = excluded.clone();
+        builder.filter_entry(move |entry| {
+            let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
+            !is_excluded(entry.path(), is_dir, &excluded)
+        });
+        for entry in builder.build() {
+            let Ok(entry) = entry else {
+                return true;
+            };
+            if entry.file_type().is_some_and(|kind| kind.is_dir()) {
+                searched.insert(entry.into_path());
+                continue;
+            }
+            // Whatever lies directly in an accounted directory has its own verdict already.
+            if entry
+                .path()
+                .parent()
+                .is_some_and(|parent| accounted.contains(parent))
+            {
+                continue;
+            }
+            if may_link_to_directory(&entry) {
+                pending.push(entry.into_path());
+            } else if is_python_source(entry.path()) && !accounted.contains(entry.path()) {
+                return true;
+            }
+        }
+    }
+    accounted.extend(searched);
+    false
 }
 
 struct Walked {
@@ -1842,7 +1991,8 @@ mod tests {
     fn the_walk_finds_python_and_refuses_everything_else() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/dup-corpus");
 
-        let walked = python_files(&root, &Override::empty()).expect("the fixture tree is readable");
+        let (walked, _) =
+            python_files(&root, &Override::empty()).expect("the fixture tree is readable");
         assert!(
             walked.excluded.is_empty(),
             "a walk with no `exclude` configured reported that it excluded something: {:?}",
