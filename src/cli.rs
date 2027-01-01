@@ -1000,8 +1000,9 @@ fn leads_to_unread_python(
         {
             continue;
         }
+        let in_repository = lies_in_repository(&target);
         let mut builder = WalkBuilder::new(&target);
-        builder.require_git(lies_in_repository(&target));
+        builder.require_git(in_repository);
         let excluded = excluded.clone();
         builder.filter_entry(move |entry| {
             let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
@@ -1012,7 +1013,10 @@ fn leads_to_unread_python(
                 return true;
             };
             if entry.file_type().is_some_and(|kind| kind.is_dir()) {
-                searched.insert(entry.into_path());
+                // From outside git, a `.gitignore` above a repository hid files that its own search reads.
+                if in_repository || !lies_in_repository(entry.path()) {
+                    searched.insert(entry.into_path());
+                }
                 continue;
             }
             // Whatever lies directly in an accounted directory has its own verdict already.

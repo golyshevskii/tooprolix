@@ -1961,7 +1961,7 @@ fn the_walk_respects_gitignore_and_the_fixture_can_prove_it() {
     );
 }
 
-// Otherwise one commit passes or fails by the directory it was cloned into.
+// Otherwise one commit can pass or fail by the directory it was cloned into.
 #[test]
 fn a_gitignore_above_the_repository_root_is_not_applied() {
     let scratch = Scratch::new("gitignore-above");
@@ -4416,6 +4416,13 @@ fn a_directory_link_into_a_repository_ignores_the_gitignore_above_it() {
     assert!(skipped_paths(&scratch, &["app"]).is_empty());
     scratch.write("libs/repo/.git/HEAD", "");
     assert_eq!(skipped_paths(&scratch, &["app"]), ["app/repo"]);
+
+    // A search of `libs`, outside git, hides `build` and must not vouch for the repository in it.
+    std::fs::create_dir(scratch.root.join("other")).expect("a directory");
+    std::os::unix::fs::symlink("../libs", scratch.root.join("other/libs")).expect("a link");
+    for roots in [["app", "other"], ["other", "app"]] {
+        assert_eq!(skipped_paths(&scratch, &roots), ["app/repo"], "{roots:?}");
+    }
 }
 
 // The target is searched as if it were named on the command line.
