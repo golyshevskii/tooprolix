@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.3](https://github.com/golyshevskii/tooprolix/compare/v0.8.2...v0.8.3) - 2027-01-01
+
+### Fixed
+
+- *(walk)* stop the .gitignore search at the repository root ([#145](https://github.com/golyshevskii/tooprolix/pull/145))
+- *(walk)* report a symlinked directory that was not read ([#144](https://github.com/golyshevskii/tooprolix/pull/144))
+- *(walk)* respect .git/info/exclude in a linked worktree ([#143](https://github.com/golyshevskii/tooprolix/pull/143))
+- *(extract)* treat a trailing tooweak marker as a tool directive ([#137](https://github.com/golyshevskii/tooprolix/pull/137))
+
+### Other
+
+- *(issues)* add a template with rules for people and AI agents ([#139](https://github.com/golyshevskii/tooprolix/pull/139))
+
 ## [0.8.2](https://github.com/golyshevskii/tooprolix/compare/v0.8.1...v0.8.2) - 2026-12-27
 
 ### Other
