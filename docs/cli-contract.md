@@ -186,18 +186,18 @@ warning: 1 file(s) skipped:
 Naming one directly (`tooprolix check alias.py`) still measures it — that is a request about one
 file, not a claim about a tree.
 
-A symlink to a directory, whatever its name, is not followed either. It is reported as skipped unless
-the same run walked its target under another path, because then nothing behind the link went unread.
-A link whose target cannot be examined, say for lack of permission, counts as one to a directory; a
-dangling link does not:
+A symlink to a directory, whatever its name, is not followed either. It is reported as skipped when
+its target, searched as if it were named on the command line, holds a `*.py` file that this run did
+not read under another path. A link without such a file is not reported. A target that cannot be
+searched, say for lack of permission, counts as holding one; a dangling link does not.
 
 ```console
 warning: 1 file(s) skipped:
   ./shared: symlinks are not followed, so nothing behind this one was measured
 ```
 
-To leave the directory out on purpose, `exclude` the link as `shared`: `shared/` matches only a real
-directory.
+To leave the directory out on purpose, `exclude` the link as `shared` (`shared/` matches only a real
+directory) or its target. Either way the link is listed in `excluded`.
 
 ## JSON contract
 
