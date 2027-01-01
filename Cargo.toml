@@ -44,7 +44,7 @@ ruff_text_size = "=0.0.23"
 #     so an unknown key is an error naming it.
 #   * `serde` + `serde_json` — the JSON schema is the `#[derive(Serialize)]` types in `src/finding.rs`.
 # No `clap`: the grammar is small enough for the loop in `cli::parse`, with one source of help text.
-ignore = "0.4.31"
+ignore = "0.4.34"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 toml = { version = "1.1.3", default-features = false, features = ["parse", "serde"] }
