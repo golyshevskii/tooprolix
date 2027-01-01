@@ -1961,6 +1961,47 @@ fn the_walk_respects_gitignore_and_the_fixture_can_prove_it() {
     );
 }
 
+// Otherwise one commit can pass or fail by the directory it was cloned into.
+#[test]
+fn a_gitignore_above_the_repository_root_is_not_applied() {
+    let scratch = Scratch::new("gitignore-above");
+    scratch.write(".gitignore", "build/\n");
+    scratch.write("repo/.gitignore", "own/\n");
+    for file in ["build/a.py", "own/b.py", "pkg/build/c.py"] {
+        scratch.write(&format!("repo/{file}"), &long_comment(file));
+    }
+    let found = |from: &str, target: &str| {
+        let output = scratch.check_from(from, target);
+        ["a.py", "b.py", "c.py"]
+            .into_iter()
+            .filter(|name| stdout_of(&output).contains(&format!("{name}:")))
+            .collect::<Vec<_>>()
+    };
+
+    // Without git there is no root to stop at, so every `.gitignore` above counts.
+    assert!(found("repo", ".").is_empty());
+
+    // A linked worktree and a submodule have a `.git` file.
+    scratch.write("repo/.git", "gitdir: elsewhere\n");
+    assert_eq!(found("repo", "."), ["a.py", "c.py"]);
+    assert_eq!(found("", "repo/pkg"), ["c.py"]);
+
+    std::fs::remove_file(scratch.root.join("repo/.git")).expect("the file was just written");
+    for marker in ["repo/.jj", "repo/.git"] {
+        let marker = scratch.root.join(marker);
+        std::fs::create_dir(&marker).expect("a directory");
+        assert_eq!(found("repo", "."), ["a.py", "c.py"], "{marker:?}");
+        std::fs::remove_dir(&marker).expect("the directory was just created");
+    }
+    scratch.write("repo/.git/HEAD", "");
+
+    // A nested repository ends the search for its own files only.
+    scratch.write(".git/HEAD", "");
+    scratch.write("build/d.py", &long_comment("d"));
+    assert_eq!(found("", "."), ["a.py", "c.py"]);
+    assert!(!stdout_of(&scratch.check(&[])).contains("d.py"));
+}
+
 // A linked worktree's `.git` is a file, and its excludes live in the main checkout's git directory.
 #[test]
 fn a_linked_worktree_respects_the_shared_info_exclude() {
@@ -4361,6 +4402,27 @@ fn a_link_whose_target_cannot_be_examined_is_skipped() {
     set_mode(0o755);
 
     assert_eq!(skipped, ["app/shared"]);
+}
+
+#[test]
+#[cfg(unix)]
+fn a_directory_link_into_a_repository_ignores_the_gitignore_above_it() {
+    let scratch = Scratch::new("directory-link-repository");
+    scratch.write("app/main.py", "x = 1\n");
+    scratch.write("libs/.gitignore", "build/\n");
+    scratch.write("libs/repo/build/a.py", "x = 1\n");
+    std::os::unix::fs::symlink("../libs/repo", scratch.root.join("app/repo")).expect("a link");
+
+    assert!(skipped_paths(&scratch, &["app"]).is_empty());
+    scratch.write("libs/repo/.git/HEAD", "");
+    assert_eq!(skipped_paths(&scratch, &["app"]), ["app/repo"]);
+
+    // A search of `libs`, outside git, hides `build` and must not vouch for the repository in it.
+    std::fs::create_dir(scratch.root.join("other")).expect("a directory");
+    std::os::unix::fs::symlink("../libs", scratch.root.join("other/libs")).expect("a link");
+    for roots in [["app", "other"], ["other", "app"]] {
+        assert_eq!(skipped_paths(&scratch, &roots), ["app/repo"], "{roots:?}");
+    }
 }
 
 // The target is searched as if it were named on the command line.
