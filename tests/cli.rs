@@ -4334,10 +4334,33 @@ fn a_directory_link_is_skipped_unless_this_run_walked_its_target() {
     );
     assert!(
         stderr_of(&text).contains(
-            "  app/outside: symlinks are not followed, so this directory was not measured\n"
+            "  app/outside: symlinks are not followed, so nothing behind this one was measured\n"
         ),
         "{text:?}"
     );
+}
+
+#[test]
+#[cfg(unix)]
+fn a_link_whose_target_cannot_be_examined_is_skipped() {
+    use std::os::unix::fs::PermissionsExt;
+    let scratch = Scratch::new("directory-link-locked");
+    scratch.write("app/main.py", "x = 1\n");
+    scratch.write("locked/shared/a.py", "x = 1\n");
+    std::os::unix::fs::symlink("../locked/shared", scratch.root.join("app/shared"))
+        .expect("a link");
+    let locked = scratch.root.join("locked");
+    let set_mode = |mode| {
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(mode))
+            .expect("the mode is settable");
+    };
+
+    set_mode(0o000);
+    // Root ignores the mode, so the link resolves and is a skip all the same.
+    let skipped = skipped_paths(&scratch, &["app"]);
+    set_mode(0o755);
+
+    assert_eq!(skipped, ["app/shared"]);
 }
 
 #[test]

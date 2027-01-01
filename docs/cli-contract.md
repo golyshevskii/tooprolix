@@ -174,9 +174,9 @@ whole document, or use the text format for streaming.
 
 ### Symlinked sources
 
-A `*.py` symlink is not followed. It is reported as skipped, which makes the document incomplete and
-the run exit 1. With no reachable findings, stdout is `No findings; check incomplete: 1 file
-skipped.` and stderr carries the detail:
+A `*.py` symlink to anything but a directory is not followed. It is reported as skipped, which makes
+the document incomplete and the run exit 1. With no reachable findings, stdout is `No findings; check
+incomplete: 1 file skipped.` and stderr carries the detail:
 
 ```console
 warning: 1 file(s) skipped:
@@ -187,11 +187,13 @@ Naming one directly (`tooprolix check alias.py`) still measures it — that is a
 file, not a claim about a tree.
 
 A symlink to a directory, whatever its name, is not followed either. It is reported as skipped unless
-the same run walked its target under another path, because then nothing behind the link went unread:
+the same run walked its target under another path, because then nothing behind the link went unread.
+A link whose target cannot be examined, say for lack of permission, counts as one to a directory; a
+dangling link does not:
 
 ```console
 warning: 1 file(s) skipped:
-  ./shared: symlinks are not followed, so this directory was not measured
+  ./shared: symlinks are not followed, so nothing behind this one was measured
 ```
 
 To leave the directory out on purpose, `exclude` the link as `shared`: `shared/` matches only a real

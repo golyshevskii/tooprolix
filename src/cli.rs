@@ -22,7 +22,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
-use std::io::{IsTerminal, Write};
+use std::io::{ErrorKind, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -759,9 +759,14 @@ fn parse_format(value: &str) -> Result<Format, Error> {
     }
 }
 
-/// Whether the entry is a symlink that resolves to a directory. Only a symlink costs a `stat`.
-fn links_to_directory(entry: &DirEntry) -> bool {
-    entry.path_is_symlink() && entry.path().is_dir()
+/// Whether a directory may be behind this symlink: a target that exists but cannot be examined counts,
+/// a dangling link does not. Only a symlink costs a `stat`.
+fn may_link_to_directory(entry: &DirEntry) -> bool {
+    entry.path_is_symlink()
+        && entry.path().metadata().map_or_else(
+            |error| !matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory),
+            |target| target.is_dir(),
+        )
 }
 
 /// Every Python file under `root`, in whatever order the walk produced.
@@ -785,6 +790,9 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
         })?
     };
 
+    // Resolved before the walk: a root link that changes meanwhile must not vouch for its new target.
+    let identity = path_identity(root);
+
     let mut builder = WalkBuilder::new(&walked);
     builder.require_git(false);
 
@@ -804,7 +812,7 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
             }
             // Only paths that could have been measured. A directory counts without descending into
             // it, so excluding a directory of images still reports a removed path.
-            if is_dir || is_python_source(entry.path()) || links_to_directory(entry) {
+            if is_dir || is_python_source(entry.path()) || may_link_to_directory(entry) {
                 let path = reroot(&typed, &canonical, entry.path().to_path_buf());
                 observed
                     .lock()
@@ -816,7 +824,7 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
     }
 
     let mut files = Vec::new();
-    let mut directories = Vec::new();
+    let mut directories = HashSet::new();
     let mut directory_links = Vec::new();
     let mut skipped = Vec::new();
     for entry in builder.build() {
@@ -843,15 +851,15 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
             }
         };
 
-        let links_to_directory = links_to_directory(&entry);
+        let may_link_to_directory = may_link_to_directory(&entry);
         // The walk follows a link only when it is the root.
         if entry.file_type().is_some_and(|kind| kind.is_dir())
-            || links_to_directory && entry.depth() == 0
+            || may_link_to_directory && entry.depth() == 0
         {
-            directories.push(reroot(root, &walked, entry.into_path()));
+            directories.insert(reroot(&identity, &walked, entry.into_path()));
             continue;
         }
-        if links_to_directory {
+        if may_link_to_directory {
             directory_links.push(reroot(root, &walked, entry.into_path()));
             continue;
         }
@@ -896,10 +904,10 @@ fn python_files(root: &Path, excluded: &Override) -> Result<Walked, Error> {
 struct Walked {
     /// Every Python file the walk yielded, unsorted — see [`python_files`].
     files: Vec<PathBuf>,
-    /// Every directory the walk entered, the root included.
-    directories: Vec<PathBuf>,
-    /// Every symlink to a directory below the root. Only [`merge_walks`] can tell which are skips,
-    /// because another root may have read the target.
+    /// The canonical path of every directory the walk entered, the root included.
+    directories: HashSet<PathBuf>,
+    /// Every symlink below the root that may lead to a directory. Only [`merge_walks`] can tell which
+    /// are skips, because another root may have read the target.
     directory_links: Vec<PathBuf>,
     /// Every path the exclude matcher removed that could have been measured, observed during the
     /// walk, unsorted. A pruned directory is one path.
@@ -918,7 +926,7 @@ struct Walked {
 fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
     let mut explicit_files = Vec::new();
     let mut nested_files = Vec::new();
-    let mut entered = Vec::new();
+    let mut entered = HashSet::new();
     let mut directory_links = Vec::new();
     let mut excluded = Vec::new();
     let mut skipped = Vec::new();
@@ -935,15 +943,11 @@ fn merge_walks(paths: &[PathBuf], walks: Vec<Walked>) -> Walked {
         skipped.extend(walk.skipped);
     }
 
-    // Most trees hold no such link and must not pay for a `canonicalize` per directory.
-    if !directory_links.is_empty() {
-        let identities: HashSet<PathBuf> = entered.iter().map(|path| path_identity(path)).collect();
-        directory_links.retain(|link| !identities.contains(&path_identity(link)));
-        skipped.extend(directory_links.iter().map(|link| Skipped {
-            path: link.display().to_string(),
-            reason: "symlinks are not followed, so this directory was not measured".to_owned(),
-        }));
-    }
+    directory_links.retain(|link| !entered.contains(&path_identity(link)));
+    skipped.extend(directory_links.iter().map(|link| Skipped {
+        path: link.display().to_string(),
+        reason: "symlinks are not followed, so nothing behind this one was measured".to_owned(),
+    }));
 
     let mut measured = HashSet::new();
     let mut files = Vec::new();
