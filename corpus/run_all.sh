@@ -5,8 +5,8 @@
 # `corpus/runs/`; `corpus/runs.sha256` pins the JSON bytes. Each row pins the exit code, skipped
 # files (cross-checked against `complete`) and counts per rule.
 #
-# CORPUS_ROOT must have no ancestor `.gitignore`: the walk reads them even outside git
-# (`require_git(false)`), and a stock `lib/` line hid 1264 of crewAI's 1269 files.
+# CORPUS_ROOT must have no ancestor `.gitignore`: `rg` below reads them, as the CLI did up to 0.8.2,
+# and a stock `lib/` line hid 1264 of crewAI's 1269 files.
 #
 # Usage:
 #   CORPUS_ROOT=/somewhere/outside ./corpus/run_all.sh

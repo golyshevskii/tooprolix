@@ -32,7 +32,10 @@ startup error (see [repository configuration](rules-and-configuration.md#reposit
 
 A directory is walked for `*.py` files, in any case; stubs (`.pyi`) and notebooks are not read. The walk
 leaves out hidden entries and whatever `.gitignore`, `.ignore`, `.git/info/exclude` or git's global
-excludes file ignores, and an ignore file above the directory counts too. Patterns are read as ruff and
+excludes file ignores, and an ignore file above the directory counts too. When the directory is in a git
+repository, a `.gitignore` or `.git/info/exclude` counts only inside its own repository, so the place of
+the clone does not change the result; `.ignore` has no such limit. When it is not, every `.gitignore`
+counts, also for repositories below the directory. Patterns are read as ruff and
 ripgrep read them, which differs from git in places: `*.{py,pyi}` ignores both kinds, `[[:lower:]]`
 matches nothing, and `!*.py` brings hidden files back. That is the boundary of "the
 tree" below: what it leaves out is neither reported nor counted as skipped. A file named directly is

@@ -225,8 +225,8 @@ def walked_files(corpus_root: Path, root: str) -> list[str]:
     """
     Return the `.py` files under `root` that the CLI's walk reaches, relative to `corpus_root`.
 
-    `rg --no-require-git` uses the same `ignore` crate and settings as the CLI walk (ancestor
-    `.gitignore`, hidden skipped, no symlinks); the CLI itself reports findings, not the file set.
+    `rg --no-require-git` uses the same `ignore` crate as the CLI walk (hidden skipped, no symlinks), and
+    under a root with no ancestor `.gitignore` the same files; the CLI reports findings, not the file set.
     """
     result = subprocess.run(
         ["rg", "--no-require-git", "--files", "--glob", "*.py", root],

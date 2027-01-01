@@ -15,10 +15,10 @@
 //!
 //! # The walk
 //!
-//! `.gitignore` is respected without git, symlinks are not followed, hidden entries are skipped
-//! (the only defence against linting a virtualenv). A path named directly is always checked; a
-//! non-Python one is an error. Output paths are as typed. A single-file run finds `TPX003` only
-//! inside that file ([`help`]).
+//! `.gitignore` is respected without git, and inside a repository only up to its root. Symlinks are
+//! not followed, hidden entries are skipped (the only defence against linting a virtualenv). A path
+//! named directly is always checked; a non-Python one is an error. Output paths are as typed. A
+//! single-file run finds `TPX003` only inside that file ([`help`]).
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
@@ -768,6 +768,17 @@ fn may_link_to_directory(entry: &DirEntry) -> bool {
         )
 }
 
+/// The value for [`WalkBuilder::require_git`], which stops the `.gitignore` search at a repository root
+/// but, outside a repository, reads no `.gitignore` at all. The markers are the crate's own.
+///
+/// shortcut: a walk that starts outside git has no boundary at a repository below it; split the walk
+/// there if that matters.
+fn lies_in_repository(canonical: &Path) -> bool {
+    canonical
+        .ancestors()
+        .any(|directory| directory.join(".git").exists() || directory.join(".jj").exists())
+}
+
 /// Every Python file under `root`, in whatever order the walk produced.
 ///
 /// Deliberately unsorted, so a missing sort in [`findings`] cannot hide behind an ordered input.
@@ -798,7 +809,8 @@ fn python_files(root: &Path, excluded: &Override) -> Result<(Walked, Directories
     };
 
     let mut builder = WalkBuilder::new(&walked);
-    builder.require_git(false);
+    // No ignore rule applies to a file named directly.
+    builder.require_git(!is_file && lies_in_repository(&identity));
 
     // `filter_entry`, not `overrides`: `overrides` prunes before our code runs, so we could not
     // record what `exclude` actually removed. Pruning, root visiting and `.gitignore` precedence
@@ -988,8 +1000,8 @@ fn leads_to_unread_python(
         {
             continue;
         }
-        let mut builder = WalkBuilder::new(target);
-        builder.require_git(false);
+        let mut builder = WalkBuilder::new(&target);
+        builder.require_git(lies_in_repository(&target));
         let excluded = excluded.clone();
         builder.filter_entry(move |entry| {
             let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
