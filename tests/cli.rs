@@ -637,10 +637,16 @@ fn a_code_after_a_comma_and_a_space_warns_and_still_silences_nothing() {
         ("# !TPX001 TPX003 was fixed above", &[]),
         ("# !TPX001, because TPX003 is noisy", &[]),
         ("# !TPX001, because, TPX003 is noisy", &[]),
+        ("# !TPX001, TPX001,see, TPX003 below", &[]),
         ("# !TPX001, HTTP2 needs it", &[]),
         ("# !TPX001,", &[]),
     ] {
         let scratch = Scratch::new("marker-space-after-comma");
+        // Low enough for TPX001 to fire unless the marker silences it.
+        scratch.write(
+            "pyproject.toml",
+            "[tool.tooprolix]\ncomment-max-volume = 10\n",
+        );
         // An import first, or the comment is a module header; a different last line, or the files are
         // copies. TPX003 reports neither.
         for name in ["refund", "retry"] {
@@ -679,7 +685,7 @@ fn a_code_after_a_comma_and_a_space_warns_and_still_silences_nothing() {
     let blanket = Scratch::new("marker-space-after-blanket");
     blanket.write(
         "long.py",
-        "# !TPX*, TPX003 is deliberate\n# one two three four five\n# six seven eight nine ten\n",
+        "# !TPX*, TPX003, TPX* is deliberate\n# one two three four five\n# six seven eight nine ten\n",
     );
     let output = blanket.check(&[]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");

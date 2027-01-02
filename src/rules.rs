@@ -197,7 +197,9 @@ pub fn parse_marker(line: &str) -> Option<Suppression> {
     // Nothing is lost when the list already silences the rule.
     suppression.spaced = codes_after_a_space(directive)
         .into_iter()
-        .filter(|code| Rule::from_code(code).is_none_or(|rule| !suppression.silences(rule)))
+        .filter(|code| {
+            !suppression.all && Rule::from_code(code).is_none_or(|rule| !suppression.silences(rule))
+        })
         .map(str::to_owned)
         .collect();
     Some(suppression)
@@ -222,16 +224,21 @@ fn tokens(list: &str) -> impl Iterator<Item = &str> {
     list.split(',').filter(|token| !token.is_empty())
 }
 
-/// The codes in the words after the code list, while each word before them ends with a comma.
+/// The codes after the code list, up to a word with no comma before it or a token that is not a code.
 fn codes_after_a_space(directive: &str) -> Vec<&str> {
     let mut words = directive.split_whitespace();
     let mut previous = words.next().unwrap_or_default();
     let mut codes = Vec::new();
     for word in words {
-        if !previous.ends_with(',') || !tokens(word).next().is_some_and(names_a_code) {
+        if !previous.ends_with(',') {
             break;
         }
-        codes.extend(tokens(word));
+        for token in tokens(word) {
+            if !names_a_code(token) {
+                return codes;
+            }
+            codes.push(token);
+        }
         previous = word;
     }
     codes
@@ -333,7 +340,10 @@ fn collect_codes(list: &str) -> Suppression {
         if token == BLANKET {
             suppression.all = true;
         } else if let Some(rule) = Rule::from_code(token) {
-            suppression.codes.push(rule);
+            // Without repeats `silences` stays constant-time on a long list.
+            if !suppression.codes.contains(&rule) {
+                suppression.codes.push(rule);
+            }
         } else {
             // Inside the comma list, so meant as a code; `crate::cli` names it.
             suppression.unknown.push(token.to_owned());
@@ -666,6 +676,15 @@ mod tests {
             !reasoned_code.silences(Rule::CommentVolume),
             "a word in the reason silenced a second rule"
         );
+
+        let spaced_list = parse_marker("# !TPX001, TPX002, TPX*").expect("marker");
+        assert!(spaced_list.silences(Rule::CommentVolume));
+        for rule in [Rule::DocstringVolume, Rule::DuplicateProse] {
+            assert!(
+                !spaced_list.silences(rule),
+                "a code after a comma and a space silenced a rule: {rule:?}"
+            );
+        }
 
         // ... but inside the comma list, an unrecognised token is a code attempt and must warn.
         let starred = parse_marker("# !TPX002,TPX0*").expect("marker");
