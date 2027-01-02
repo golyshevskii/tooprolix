@@ -631,14 +631,24 @@ fn a_code_after_a_comma_and_a_space_warns_and_still_silences_nothing() {
         ("# !TPX001, TPX*", &["TPX*"]),
         ("# !TPX001, tpx003", &["tpx003"]),
         ("# !TPX001, TPX003 TPX002 was fixed above", &["TPX003"]),
+        // A colon after the code; what follows it is the reason.
+        ("# !TPX001, TPX003: each module", &["TPX003"]),
+        (
+            "# !TPX001, TPX002, TPX003: each module",
+            &["TPX002", "TPX003"],
+        ),
+        ("# !TPX001, TPX003:, TPX002 was fixed", &["TPX003"]),
         // The list already names this code, so nothing is lost.
+        ("# !TPX001, TPX001: deliberate", &[]),
         ("# !TPX001, TPX001 is deliberate", &[]),
         // Reasons: no comma before the code, or another word after the comma.
         ("# !TPX001 TPX003 was fixed above", &[]),
         ("# !TPX001, because TPX003 is noisy", &[]),
         ("# !TPX001, because, TPX003 is noisy", &[]),
         ("# !TPX001, TPX001,see, TPX003 below", &[]),
+        ("# !TPX001, because: TPX003 is noisy", &[]),
         ("# !TPX001, HTTP2 needs it", &[]),
+        ("# !TPX001, HTTP2: needs it", &[]),
         ("# !TPX001,", &[]),
     ] {
         let scratch = Scratch::new("marker-space-after-comma");
@@ -672,8 +682,8 @@ fn a_code_after_a_comma_and_a_space_warns_and_still_silences_nothing() {
                 reported.iter().map(move |code| {
                     format!(
                         "warning: ./{name}:2: `{code}` after a comma and a space is part of the \
-                         reason and silences nothing; separate codes with a comma alone: \
-                         `# !TPX001,TPX002`\n"
+                         reason and silences nothing; separate codes with a comma alone and the \
+                         reason with a space: `# !TPX001,TPX002 reason`\n"
                     )
                 })
             })
@@ -685,7 +695,7 @@ fn a_code_after_a_comma_and_a_space_warns_and_still_silences_nothing() {
     let blanket = Scratch::new("marker-space-after-blanket");
     blanket.write(
         "long.py",
-        "# !TPX*, TPX003, TPX* is deliberate\n# one two three four five\n# six seven eight nine ten\n",
+        "# !TPX*, TPX003, TPX*: deliberate\n# one two three four five\n# six seven eight nine ten\n",
     );
     let output = blanket.check(&[]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");

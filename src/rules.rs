@@ -224,7 +224,8 @@ fn tokens(list: &str) -> impl Iterator<Item = &str> {
     list.split(',').filter(|token| !token.is_empty())
 }
 
-/// The codes after the code list, up to a word with no comma before it or a token that is not a code.
+/// The codes after the code list, up to a word with no comma before it, a token that is not a code, or
+/// a colon after a code.
 fn codes_after_a_space(directive: &str) -> Vec<&str> {
     let mut words = directive.split_whitespace();
     let mut previous = words.next().unwrap_or_default();
@@ -234,10 +235,15 @@ fn codes_after_a_space(directive: &str) -> Vec<&str> {
             break;
         }
         for token in tokens(word) {
-            if !names_a_code(token) {
+            // `TPX003: why` names a code too, and the colon starts the reason.
+            let code = token.strip_suffix(':').unwrap_or(token);
+            if !names_a_code(code) {
                 return codes;
             }
-            codes.push(token);
+            codes.push(code);
+            if code != token {
+                return codes;
+            }
         }
         previous = word;
     }

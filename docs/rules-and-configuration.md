@@ -204,8 +204,10 @@ The space after `#` is required: `#!TPX002` is not a marker. That is deliberate 
 shebang like `#!/usr/bin/env python` sitting above a module docstring would parse as a marker with an
 unrecognised code.
 
-Codes are separated by a comma without a space. In `# !TPX001, TPX003` the second code is already part
-of the reason and silences nothing; above a block where a typo in a code would warn, this warns too.
+Codes are separated by a comma without a space, and the reason by a space without a colon. In
+`# !TPX001, TPX003` and `# !TPX001, TPX003: why` the second code is already part of the reason and
+silences nothing; above a block where a typo in a code would warn, this warns too. The working form is
+`# !TPX001,TPX003 why`.
 
 `TPX*` is a **literal token, not a glob**. `TPX0*`, `TP*` and any other starred form are simply
 unrecognised codes: they warn and suppress nothing.

@@ -1443,7 +1443,8 @@ fn report_unknown_marker_codes(sources: &[Source], config: &Config, warnings: &m
         for code in source.suppressed.spaced_codes() {
             warnings.push(format!(
                 "warning: {path}:{line}: `{code}` after a comma and a space is part of the reason \
-                 and silences nothing; separate codes with a comma alone: `# !TPX001,TPX002`",
+                 and silences nothing; separate codes with a comma alone and the reason with a \
+                 space: `# !TPX001,TPX002 reason`",
             ));
         }
     }
