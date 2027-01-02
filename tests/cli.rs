@@ -1272,6 +1272,57 @@ fn explicit_paths_without_tool_tables_share_the_default_configuration() {
     }
 }
 
+// A workspace keeps one `pyproject.toml` per package, and only the root one configures tooprolix.
+#[test]
+fn a_nested_pyproject_without_the_table_leaves_the_one_above_in_force() {
+    let scratch = Scratch::new("nested-without-table");
+    scratch.write(
+        "pyproject.toml",
+        "[tool.tooprolix]\ncomment-max-volume = 10\nexclude = [\"./packages/billing/gen\"]\n",
+    );
+    scratch.write("app.py", "NAME = \"shop\"\n");
+    let long = "# The bank declines a fourth attempt on one day, so the charge waits.\nx = 1\n";
+    scratch.write("packages/billing/charge.py", long);
+    scratch.write("packages/billing/gen/stub.py", long);
+    let check = |arguments: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_tooprolix"))
+            .arg("check")
+            .args(arguments)
+            .args(["--format", "json"])
+            .current_dir(&scratch.root)
+            .output()
+            .expect("the binary cargo just built is executable");
+        assert_eq!(stderr_of(&output), "", "{arguments:?}");
+        let paths: Vec<_> = document_of(&output)["findings"]
+            .as_array()
+            .expect("findings is an array")
+            .iter()
+            .map(|finding| finding["path"].as_str().expect("a path").to_owned())
+            .collect();
+        (output.status.code(), paths)
+    };
+    let reported = (Some(1), vec!["packages/billing/charge.py".to_owned()]);
+
+    for tableless in ["", "[project]\nname = \"billing\"\n", "[tool.ruff]\n"] {
+        scratch.write("packages/billing/pyproject.toml", tableless);
+        for arguments in [
+            &["packages/billing"][..],
+            &["packages/billing/charge.py"],
+            &["app.py", "packages/billing/charge.py"],
+            &["packages/billing/charge.py", "app.py"],
+        ] {
+            assert_eq!(check(arguments), reported, "{tableless:?} {arguments:?}");
+        }
+    }
+
+    scratch.write("packages/billing/pyproject.toml", "[tool.tooprolix]\n");
+    assert_eq!(
+        check(&["packages/billing"]),
+        (Some(0), vec![]),
+        "an empty table is how a package asks for the defaults"
+    );
+}
+
 #[test]
 fn explicit_path_configuration_errors_preserve_argument_order_before_walking() {
     let scratch = Scratch::new("config-error-order");

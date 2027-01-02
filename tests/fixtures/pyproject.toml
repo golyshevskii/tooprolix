@@ -1,1 +1,2 @@
-# The search for a configuration stops here: the fixtures are checked with the default limits.
+# The search for a configuration stops at this table: the fixtures are checked with the default limits.
+[tool.tooprolix]
