@@ -1415,7 +1415,8 @@ fn sources_of(
         .collect()
 }
 
-/// Says which relevant blocks have markers naming a code no rule answers to.
+/// Says which relevant blocks have markers naming a code that does not work: one no rule answers to,
+/// or one after a comma and a space.
 ///
 /// A warning, not a failure; the finding still appears, so the typo fails closed. A block is
 /// relevant if it exceeds an active volume limit or clears the old TPX003 size floor (regardless
@@ -1431,12 +1432,19 @@ fn report_unknown_marker_codes(sources: &[Source], config: &Config, warnings: &m
         if !relevant_to_volume && !relevant_to_old_floor {
             continue;
         }
+        let path = source.block.path.display();
+        let line = source.block.line_start.saturating_sub(1);
         for code in source.suppressed.unknown_codes() {
             warnings.push(format!(
-                "warning: {}:{}: `{code}` in an opt-out marker is not a rule code; it silences \
-                 nothing",
-                source.block.path.display(),
-                source.block.line_start.saturating_sub(1),
+                "warning: {path}:{line}: `{code}` in an opt-out marker is not a rule code; it \
+                 silences nothing",
+            ));
+        }
+        for code in source.suppressed.spaced_codes() {
+            warnings.push(format!(
+                "warning: {path}:{line}: `{code}` after a comma and a space is part of the reason \
+                 and silences nothing; separate codes with a comma alone and the reason with a \
+                 space: `# !TPX001,TPX002 reason`",
             ));
         }
     }

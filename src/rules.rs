@@ -128,6 +128,8 @@ pub struct Suppression {
     codes: Vec<Rule>,
     /// Code-shaped tokens that match no rule, kept so the caller can name them.
     unknown: Vec<String>,
+    /// Codes lost to a space after a comma, `TPX003` in `# !TPX001, TPX003`; they silence nothing.
+    spaced: Vec<String>,
 }
 
 impl Suppression {
@@ -141,6 +143,11 @@ impl Suppression {
     #[must_use]
     pub fn unknown_codes(&self) -> &[String] {
         &self.unknown
+    }
+
+    /// Codes the reason starts with because a space follows the comma before them.
+    pub(crate) fn spaced_codes(&self) -> &[String] {
+        &self.spaced
     }
 }
 
@@ -182,12 +189,20 @@ pub fn parse_marker(line: &str) -> Option<Suppression> {
 
     // The first token must be code shaped, or this is prose (`# !important: ...`). Cost:
     // `# !nonsense` is not reported as a typo; a shape test cannot tell typos from sentences.
-    let first = tokens(list).next()?;
-    if first != BLANKET && !is_code_shaped(first) {
+    if !names_a_code(tokens(list).next()?) {
         return None;
     }
 
-    Some(collect_codes(list))
+    let mut suppression = collect_codes(list);
+    // Nothing is lost when the list already silences the rule.
+    suppression.spaced = codes_after_a_space(directive)
+        .into_iter()
+        .filter(|code| {
+            !suppression.all && Rule::from_code(code).is_none_or(|rule| !suppression.silences(rule))
+        })
+        .map(str::to_owned)
+        .collect();
+    Some(suppression)
 }
 
 /// The text of `line` after its `#`, or `None` when `line` is not a comment.
@@ -207,6 +222,32 @@ fn code_list(directive: &str) -> Option<&str> {
 /// A comma, and nothing else, separates codes.
 fn tokens(list: &str) -> impl Iterator<Item = &str> {
     list.split(',').filter(|token| !token.is_empty())
+}
+
+/// The codes after the code list, up to a word with no comma before it, a token that is not a code, or
+/// a colon after a code.
+fn codes_after_a_space(directive: &str) -> Vec<&str> {
+    let mut words = directive.split_whitespace();
+    let mut previous = words.next().unwrap_or_default();
+    let mut codes = Vec::new();
+    for word in words {
+        if !previous.ends_with(',') {
+            break;
+        }
+        for token in tokens(word) {
+            // `TPX003: why` names a code too, and the colon starts the reason.
+            let code = token.strip_suffix(':').unwrap_or(token);
+            if !names_a_code(code) {
+                return codes;
+            }
+            codes.push(code);
+            if code != token {
+                return codes;
+            }
+        }
+        previous = word;
+    }
+    codes
 }
 
 /// Whether `line` was *trying* to be an opt-out marker and failed.
@@ -305,7 +346,10 @@ fn collect_codes(list: &str) -> Suppression {
         if token == BLANKET {
             suppression.all = true;
         } else if let Some(rule) = Rule::from_code(token) {
-            suppression.codes.push(rule);
+            // Without repeats `silences` stays constant-time on a long list.
+            if !suppression.codes.contains(&rule) {
+                suppression.codes.push(rule);
+            }
         } else {
             // Inside the comma list, so meant as a code; `crate::cli` names it.
             suppression.unknown.push(token.to_owned());
@@ -313,6 +357,10 @@ fn collect_codes(list: &str) -> Suppression {
     }
 
     suppression
+}
+
+fn names_a_code(token: &str) -> bool {
+    token == BLANKET || is_code_shaped(token)
 }
 
 /// `TPX` then digits: a code in our namespace only.
@@ -634,6 +682,15 @@ mod tests {
             !reasoned_code.silences(Rule::CommentVolume),
             "a word in the reason silenced a second rule"
         );
+
+        let spaced_list = parse_marker("# !TPX001, TPX002, TPX*").expect("marker");
+        assert!(spaced_list.silences(Rule::CommentVolume));
+        for rule in [Rule::DocstringVolume, Rule::DuplicateProse] {
+            assert!(
+                !spaced_list.silences(rule),
+                "a code after a comma and a space silenced a rule: {rule:?}"
+            );
+        }
 
         // ... but inside the comma list, an unrecognised token is a code attempt and must warn.
         let starred = parse_marker("# !TPX002,TPX0*").expect("marker");
