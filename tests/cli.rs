@@ -621,6 +621,71 @@ fn unknown_marker_relevance_preserves_the_old_floor_and_gates_new_one_line_block
     );
 }
 
+// A word in the reason never silences a rule, so every case keeps its finding; only stderr differs.
+#[test]
+fn a_code_after_a_comma_and_a_space_warns_and_still_silences_nothing() {
+    for (marker, reported) in [
+        ("# !TPX001, TPX003 read on its own", &["TPX003"][..]),
+        ("# !TPX001, TPX002, TPX003", &["TPX002", "TPX003"]),
+        ("# !TPX001, TPX002,TPX003", &["TPX002", "TPX003"]),
+        ("# !TPX001, TPX*", &["TPX*"]),
+        ("# !TPX001, tpx003", &["tpx003"]),
+        ("# !TPX001, TPX003 TPX002 was fixed above", &["TPX003"]),
+        // The list already names this code, so nothing is lost.
+        ("# !TPX001, TPX001 is deliberate", &[]),
+        // Reasons: no comma before the code, or another word after the comma.
+        ("# !TPX001 TPX003 was fixed above", &[]),
+        ("# !TPX001, because TPX003 is noisy", &[]),
+        ("# !TPX001, because, TPX003 is noisy", &[]),
+        ("# !TPX001, HTTP2 needs it", &[]),
+        ("# !TPX001,", &[]),
+    ] {
+        let scratch = Scratch::new("marker-space-after-comma");
+        // An import first, or the comment is a module header; a different last line, or the files are
+        // copies. TPX003 reports neither.
+        for name in ["refund", "retry"] {
+            scratch.write(
+                &format!("{name}.py"),
+                &format!(
+                    "import time\n{marker}\n# The bank declines a fourth attempt on one day,\n\
+                     # so the charge waits until the next morning.\n{name} = 1\n"
+                ),
+            );
+        }
+
+        let output = scratch.check(&[]);
+
+        assert_eq!(output.status.code(), Some(1), "{marker}: {output:?}");
+        assert!(
+            stdout_of(&output).ends_with("Found 1 findings (TPX003: 1).\n"),
+            "{marker}: {output:?}"
+        );
+        let expected: String = ["refund.py", "retry.py"]
+            .iter()
+            .flat_map(|name| {
+                reported.iter().map(move |code| {
+                    format!(
+                        "warning: ./{name}:2: `{code}` after a comma and a space is part of the \
+                         reason and silences nothing; separate codes with a comma alone: \
+                         `# !TPX001,TPX002`\n"
+                    )
+                })
+            })
+            .collect();
+        assert_eq!(stderr_of(&output), expected, "{marker}");
+    }
+
+    // The blanket already silences everything the reason could name.
+    let blanket = Scratch::new("marker-space-after-blanket");
+    blanket.write(
+        "long.py",
+        "# !TPX*, TPX003 is deliberate\n# one two three four five\n# six seven eight nine ten\n",
+    );
+    let output = blanket.check(&[]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert_eq!(stderr_of(&output), "", "{output:?}");
+}
+
 #[test]
 fn volume_marker_warnings_share_eligibility_but_not_suppression() {
     for (kind, code) in [("comment", "TPX001"), ("docstring", "TPX002")] {

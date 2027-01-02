@@ -128,6 +128,8 @@ pub struct Suppression {
     codes: Vec<Rule>,
     /// Code-shaped tokens that match no rule, kept so the caller can name them.
     unknown: Vec<String>,
+    /// Codes lost to a space after a comma, `TPX003` in `# !TPX001, TPX003`; they silence nothing.
+    spaced: Vec<String>,
 }
 
 impl Suppression {
@@ -141,6 +143,11 @@ impl Suppression {
     #[must_use]
     pub fn unknown_codes(&self) -> &[String] {
         &self.unknown
+    }
+
+    /// Codes the reason starts with because a space follows the comma before them.
+    pub(crate) fn spaced_codes(&self) -> &[String] {
+        &self.spaced
     }
 }
 
@@ -182,12 +189,18 @@ pub fn parse_marker(line: &str) -> Option<Suppression> {
 
     // The first token must be code shaped, or this is prose (`# !important: ...`). Cost:
     // `# !nonsense` is not reported as a typo; a shape test cannot tell typos from sentences.
-    let first = tokens(list).next()?;
-    if first != BLANKET && !is_code_shaped(first) {
+    if !names_a_code(tokens(list).next()?) {
         return None;
     }
 
-    Some(collect_codes(list))
+    let mut suppression = collect_codes(list);
+    // Nothing is lost when the list already silences the rule.
+    suppression.spaced = codes_after_a_space(directive)
+        .into_iter()
+        .filter(|code| Rule::from_code(code).is_none_or(|rule| !suppression.silences(rule)))
+        .map(str::to_owned)
+        .collect();
+    Some(suppression)
 }
 
 /// The text of `line` after its `#`, or `None` when `line` is not a comment.
@@ -207,6 +220,21 @@ fn code_list(directive: &str) -> Option<&str> {
 /// A comma, and nothing else, separates codes.
 fn tokens(list: &str) -> impl Iterator<Item = &str> {
     list.split(',').filter(|token| !token.is_empty())
+}
+
+/// The codes in the words after the code list, while each word before them ends with a comma.
+fn codes_after_a_space(directive: &str) -> Vec<&str> {
+    let mut words = directive.split_whitespace();
+    let mut previous = words.next().unwrap_or_default();
+    let mut codes = Vec::new();
+    for word in words {
+        if !previous.ends_with(',') || !tokens(word).next().is_some_and(names_a_code) {
+            break;
+        }
+        codes.extend(tokens(word));
+        previous = word;
+    }
+    codes
 }
 
 /// Whether `line` was *trying* to be an opt-out marker and failed.
@@ -313,6 +341,10 @@ fn collect_codes(list: &str) -> Suppression {
     }
 
     suppression
+}
+
+fn names_a_code(token: &str) -> bool {
+    token == BLANKET || is_code_shaped(token)
 }
 
 /// `TPX` then digits: a code in our namespace only.
