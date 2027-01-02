@@ -27,7 +27,7 @@ resolved path (two hard links are two files), while findings retain the winning 
 the same file found by a directory walk, and the first explicit spelling wins between repeats. A
 missing or unsupported explicit target stops the whole invocation before any report is written.
 
-All targets must resolve to the same configuration, or all to the defaults; anything else is an exit-2
+All targets must resolve to the same configuration file, or all to none; anything else is an exit-2
 startup error (see [repository configuration](rules-and-configuration.md#repository-configuration)).
 
 A directory is walked for `*.py` files, in any case; stubs (`.pyi`) and notebooks are not read. The walk

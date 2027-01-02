@@ -1302,6 +1302,8 @@ fn a_nested_pyproject_without_the_table_leaves_the_one_above_in_force() {
         (output.status.code(), paths)
     };
     let reported = (Some(1), vec!["packages/billing/charge.py".to_owned()]);
+    // A second one on the way up: the search must not stop after skipping the first.
+    scratch.write("packages/pyproject.toml", "[project]\n");
 
     for tableless in ["", "[project]\nname = \"billing\"\n", "[tool.ruff]\n"] {
         scratch.write("packages/billing/pyproject.toml", tableless);
@@ -1335,6 +1337,8 @@ fn explicit_path_configuration_errors_preserve_argument_order_before_walking() {
     }
     scratch.write("malformed/pyproject.toml", "[tool.tooprolix\n");
     scratch.write("malformed/x.py", "x = 1\n");
+    scratch.write("malformed/package/pyproject.toml", "[project]\n");
+    scratch.write("malformed/package/x.py", "x = 1\n");
     scratch.write(
         "bad-glob/pyproject.toml",
         "[tool.tooprolix]\nexclude = [\"[\"]\n",
@@ -1346,6 +1350,11 @@ fn explicit_path_configuration_errors_preserve_argument_order_before_walking() {
     let cases: &[(&[&str], &str, &str)] = &[
         (
             &["one/x.py", "malformed/x.py"],
+            "TOML parse error",
+            "different configuration sources",
+        ),
+        (
+            &["one/x.py", "malformed/package/x.py"],
             "TOML parse error",
             "different configuration sources",
         ),

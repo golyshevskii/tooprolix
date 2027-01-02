@@ -290,11 +290,12 @@ named on the command line is checked even when an entry matches it. Excluding
 every measurable file is legal and reported on stderr.
 
 At **most one configuration source** is used per run: every selected path must resolve to the same
-one. The search skips a `pyproject.toml` without a `[tool.tooprolix]` table and goes on upwards, so a
-workspace package is checked with the root table. An empty table gives a package the defaults, as
-finding no table does. Paths that all resolve to the defaults share them. A configured and an
+one. The search skips a `pyproject.toml` without a `[tool.tooprolix]` table and goes on upwards, past a
+repository root too, so a workspace package is checked with the root table. A file on the way that
+cannot be read or parsed is an exit-2 error. An empty table gives a package the defaults, and is still
+a source of its own. Paths for which no table is found share the defaults. A configured and an
 unconfigured path, or paths configured by different files, are refused with exit 2 rather than making
-argument order choose limits or exclusions. The file is read and validated once per invocation.
+argument order choose limits or exclusions. Each file is read once per invocation.
 Configuration is not hierarchical: a `pyproject.toml` that sits *below a selected directory* is never read, and its `exclude` does not
 apply to a run started above it.
 
