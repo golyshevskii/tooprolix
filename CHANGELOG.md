@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0](https://github.com/golyshevskii/tooprolix/compare/v0.8.3...v0.9.0) - 2027-01-02
+
+### Fixed
+
+- *(cli)* warn about a code after a comma and a space in a marker ([#150](https://github.com/golyshevskii/tooprolix/pull/150))
+- *(config)* [**breaking**] look above a pyproject.toml without the tooprolix table ([#148](https://github.com/golyshevskii/tooprolix/pull/148))
+
 ## [0.8.3](https://github.com/golyshevskii/tooprolix/compare/v0.8.2...v0.8.3) - 2027-01-01
 
 ### Fixed
