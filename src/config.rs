@@ -1,8 +1,8 @@
 //! `[tool.tooprolix]` in `pyproject.toml`: eight keys, and every way of getting them wrong.
 //!
-//! Keys: `docs/rules-and-configuration.md`. No file, or no `[tool.tooprolix]`, means
-//! [`Limits::default`]. The file is the nearest `pyproject.toml` at or above the canonicalised
-//! checked path, so `cd` cannot change it.
+//! Keys: `docs/rules-and-configuration.md`. The file is the nearest `pyproject.toml` with
+//! `[tool.tooprolix]` at or above the canonicalised checked path, so `cd` cannot change it. No such
+//! file means [`Limits::default`].
 //!
 //! | situation | behaviour |
 //! |---|---|
@@ -206,21 +206,49 @@ impl Prepared {
     }
 }
 
-/// One invocation's snapshots, keyed by discovered path rather than effective source.
+impl Default for Prepared {
+    fn default() -> Self {
+        Self {
+            config: Config::default(),
+            excluded: Override::empty(),
+        }
+    }
+}
+
+/// One invocation's snapshots, so each file is read once.
 #[derive(Default)]
 pub(crate) struct Loader {
-    prepared: HashMap<Option<PathBuf>, Prepared>,
+    /// By path; `None` for a file without `[tool.tooprolix]`.
+    prepared: HashMap<PathBuf, Option<Prepared>>,
+    defaults: Prepared,
 }
 
 impl Loader {
+    /// The nearest [`CONFIG_FILE`] with `[tool.tooprolix]` at or above `target`, canonicalising
+    /// first; the defaults if there is none or `target` does not resolve.
     pub(crate) fn load(&mut self, target: &Path) -> Result<&Prepared, Error> {
-        match self.prepared.entry(discover(target)) {
-            Entry::Occupied(entry) => Ok(entry.into_mut()),
-            Entry::Vacant(entry) => {
-                let prepared = prepare(entry.key().clone())?;
-                Ok(entry.insert(prepared))
+        let resolved = std::fs::canonicalize(target).ok();
+        let mut source = None;
+        for directory in resolved.iter().flat_map(|path| path.ancestors()) {
+            let candidate = directory.join(CONFIG_FILE);
+            if !candidate.is_file() {
+                continue;
+            }
+            let prepared = match self.prepared.entry(candidate.clone()) {
+                Entry::Occupied(entry) => entry.into_mut(),
+                Entry::Vacant(entry) => {
+                    let prepared = prepare(entry.key())?;
+                    entry.insert(prepared)
+                }
+            };
+            if prepared.is_some() {
+                source = Some(candidate);
+                break;
             }
         }
+        Ok(source
+            .and_then(|path| self.prepared.get(&path)?.as_ref())
+            .unwrap_or(&self.defaults))
     }
 }
 
@@ -298,51 +326,31 @@ pub enum Error {
 ///
 /// Every variant of [`Error`]: a configuration file that exists and is wrong is fatal.
 pub fn load(target: &Path) -> Result<Config, Error> {
-    prepare(discover(target)).map(|prepared| prepared.config)
+    Loader::default()
+        .load(target)
+        .map(|prepared| prepared.config.clone())
 }
 
-fn prepare(path: Option<PathBuf>) -> Result<Prepared, Error> {
-    let Some(path) = path else {
-        return Prepared::new(Config::default());
-    };
-
+/// `None` if the file has no `[tool.tooprolix]`.
+fn prepare(path: &Path) -> Result<Option<Prepared>, Error> {
     #[cfg(test)]
     CONFIG_READS.set(CONFIG_READS.get() + 1);
-    let text = std::fs::read_to_string(&path).map_err(|source| Error::Read {
-        path: path.clone(),
+    let text = std::fs::read_to_string(path).map_err(|source| Error::Read {
+        path: path.to_path_buf(),
         source,
     })?;
     // `to_string()`, not `message()`: only `Display` includes the line, column and snippet.
     let document: toml::Table = text
         .parse()
         .map_err(|error: toml::de::Error| Error::Parse {
-            path: path.clone(),
+            path: path.to_path_buf(),
             message: error.to_string(),
         })?;
 
-    from_document(&document, path)
+    from_document(&document, path.to_path_buf())
 }
 
-/// The nearest [`CONFIG_FILE`] at or above `target`, canonicalising first; `None` if `target`
-/// does not resolve.
-fn discover(target: &Path) -> Option<PathBuf> {
-    let resolved = std::fs::canonicalize(target).ok()?;
-    let mut directory: &Path = if resolved.is_dir() {
-        &resolved
-    } else {
-        resolved.parent()?
-    };
-
-    loop {
-        let candidate = directory.join(CONFIG_FILE);
-        if candidate.is_file() {
-            return Some(candidate);
-        }
-        directory = directory.parent()?;
-    }
-}
-
-fn from_document(document: &toml::Table, path: PathBuf) -> Result<Prepared, Error> {
+fn from_document(document: &toml::Table, path: PathBuf) -> Result<Option<Prepared>, Error> {
     let mut config = Config {
         source: Some(path.clone()),
         ..Config::default()
@@ -359,13 +367,7 @@ fn from_document(document: &toml::Table, path: PathBuf) -> Result<Prepared, Erro
                     problem: format!("expected a table, found {}", value.type_str()),
                 })?;
             }
-            // No `[tool]`, or no `[tool.tooprolix]` inside it: the defaults, and no complaint.
-            None => {
-                return Prepared::new(Config {
-                    source: None,
-                    ..config
-                });
-            }
+            None => return Ok(None),
         }
     }
 
@@ -418,7 +420,7 @@ fn from_document(document: &toml::Table, path: PathBuf) -> Result<Prepared, Erro
     }
 
     // Validate before comparing sources so a malformed configuration keeps its diagnostic.
-    Prepared::new(config)
+    Prepared::new(config).map(Some)
 }
 
 /// Reads `ignore`, deduplicated in registry order so equal files give equal [`Config`]s.
@@ -602,7 +604,7 @@ fn normalise_glob(glob: &str) -> Result<String, String> {
 /// The walk filter for [`Config::exclude`], based at the configuration file's directory so an
 /// entry means the same from any working directory.
 ///
-/// Only the one file [`discover`] finds applies; a `pyproject.toml` below the walk root is never
+/// Only the one file [`Loader::load`] finds applies; a `pyproject.toml` below the walk root is never
 /// read. Empty ([`Override::is_empty`]) when nothing is excluded.
 ///
 /// # Errors
@@ -756,7 +758,8 @@ mod tests {
 
     fn parse(toml_text: &str) -> Result<Config, Error> {
         let document: toml::Table = toml_text.parse().expect("the fixture is valid TOML");
-        from_document(&document, PathBuf::from("pyproject.toml")).map(|prepared| prepared.config)
+        from_document(&document, PathBuf::from("pyproject.toml"))
+            .map(|prepared| prepared.unwrap_or_default().config)
     }
 
     #[test]

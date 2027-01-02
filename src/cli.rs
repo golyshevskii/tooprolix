@@ -185,11 +185,11 @@ Opt out of a rule for the whole project, in pyproject.toml:
   `plugins/<name>` bundles; anywhere, it skips clusters held only by copies of one
   file. `skip-self-contained-trees = false` compares them too.
 
-  The nearest pyproject.toml at or above each selected path is found, and every path
-  must resolve to the same configuration source. No pyproject.toml means the shared
-  default context. At MOST one source is used for the combined run, never a second one
-  further down, so configuration is not hierarchical. A rule listed in `ignore` cannot
-  be switched back on by a marker.
+  The nearest pyproject.toml with a [tool.tooprolix] table at or above each selected
+  path is found, and every path must resolve to the same configuration source. No such
+  file means the shared default context. At MOST one source is used for the combined
+  run, never a second one further down, so configuration is not hierarchical. A rule
+  listed in `ignore` cannot be switched back on by a marker.
 
   `exclude` takes .gitignore-syntax globs, resolved relative to the directory of
   the pyproject.toml they are written in — so one rule means the same thing from
@@ -1875,7 +1875,12 @@ mod tests {
             "[tool.tooprolix]\nexclude = [\"vendor\"]\n",
         )
         .expect("write config");
-        let paths: Vec<_> = ["first.py", "second.py", "third.py"]
+        for package in ["one", "two"] {
+            std::fs::create_dir_all(root.join(package)).expect("create package");
+            std::fs::write(root.join(package).join("pyproject.toml"), "[project]\n")
+                .expect("write a config without the table");
+        }
+        let paths: Vec<_> = ["first.py", "second.py", "one/a.py", "one/b.py", "two/c.py"]
             .into_iter()
             .map(|name| {
                 let path = root.join(name);
@@ -1894,7 +1899,11 @@ mod tests {
         assert_eq!(config.exclude, ["vendor"]);
         let files: Vec<_> = walks.into_iter().flat_map(|walk| walk.files).collect();
         assert_eq!(files, paths);
-        assert_eq!(counts, (1, 1), "shared config reads and matcher builds");
+        assert_eq!(
+            counts,
+            (3, 1),
+            "each of the three files is read once, and the one table gives one matcher"
+        );
     }
 
     // Workers never parse more than the budget at once, except one file larger than it, alone.

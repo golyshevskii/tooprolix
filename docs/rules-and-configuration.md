@@ -214,8 +214,8 @@ a marker but is not one also warns, so a forgotten `!` does not fail silently.
 
 ## Repository configuration
 
-Turn a rule off repository-wide, or move a limit, in `pyproject.toml`. The nearest one at or above
-each selected path is resolved before any source is read:
+Turn a rule off repository-wide, or move a limit, in `pyproject.toml`. The nearest one with a
+`[tool.tooprolix]` table, at or above each selected path, is resolved before any source is read:
 
 ```toml
 [tool.tooprolix]
@@ -290,12 +290,13 @@ named on the command line is checked even when an entry matches it. Excluding
 every measurable file is legal and reported on stderr.
 
 At **most one configuration source** is used per run: every selected path must resolve to the same
-one. The search stops at the nearest `pyproject.toml`; one without a `[tool.tooprolix]` table means the
-defaults, as finding no file does, even when a file further up has the table. Paths that all resolve
-to the defaults share them. A configured and an unconfigured path, or paths configured by different
-files, are refused with exit 2 rather than making argument order choose limits or exclusions. The file
-is read and validated once per invocation. Configuration is not hierarchical:
-a `pyproject.toml` that sits *below a selected directory* is never read, and its `exclude` does not
+one. The search skips a `pyproject.toml` without a `[tool.tooprolix]` table and goes on upwards, past a
+repository root too, so a workspace package is checked with the root table. A file on the way that
+cannot be read or parsed is an exit-2 error. An empty table gives a package the defaults, and is still
+a source of its own. Paths for which no table is found share the defaults. A configured and an
+unconfigured path, or paths configured by different files, are refused with exit 2 rather than making
+argument order choose limits or exclusions. Each file is read once per invocation.
+Configuration is not hierarchical: a `pyproject.toml` that sits *below a selected directory* is never read, and its `exclude` does not
 apply to a run started above it.
 
 ### `exclude` path shapes
